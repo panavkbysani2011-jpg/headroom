@@ -79,7 +79,7 @@ jobs:
           name: unsigned
           path: out/Headroom-Setup.exe
 
-  # Asks SignPath for a signature. It waits until a person approves it there. Left out until SignPath has accepted Headroom.
+  # Asks SignPath for a signature. It waits until a person approves it there. Left out as long as SignPath has not accepted Headroom.
   sign:
     needs: [test, program]
     if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION != ''

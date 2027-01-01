@@ -23,7 +23,7 @@ a{color:var(--link);text-underline-offset:3px}
 .bar a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;gap:10px}
 .bar .logo{font-weight:600;font-size:18px;margin-right:auto}
 
-.bar .text{background:linear-gradient(currentColor,currentColor) 0 calc(50% + 12px)/0 1.5px no-repeat;transition:background-size .3s var(--ease)}
+.bar .text{white-space:nowrap;background:linear-gradient(currentColor,currentColor) 0 calc(50% + 12px)/0 1.5px no-repeat;transition:background-size .3s var(--ease)}
 .bar .text:hover,.bar .text[aria-current]{background-size:100% 1.5px}
 .get{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;border-radius:11px;background:#fff;color:var(--blue)!important;font-weight:600;text-decoration:none;transition:box-shadow .25s var(--ease),background .2s}
 .get:hover{box-shadow:0 8px 24px #06235480}.get:active{background:#d6e6ff;box-shadow:none}
@@ -68,7 +68,7 @@ footer a{color:inherit;min-height:44px;display:inline-flex;align-items:center}fo
 .menu summary::-webkit-details-marker{display:none}
 .menu div{position:absolute;right:var(--side);top:calc(100% + 4px);width:230px;background:#fff;color:#14151a;border-radius:14px;padding:8px;box-shadow:0 16px 40px #06235466}
 .menu div a{display:flex;padding:0 14px;min-height:48px;border-radius:9px}.menu div a:hover,.menu div a[aria-current]{background:#e8effb;color:#1460d2}
-@media(max-width:980px){.bar .hide{display:none}.menu{display:block}.bar .get{padding:0 14px}}
+@media(max-width:1120px){.bar .hide{display:none}.menu{display:block}.bar .get{padding:0 14px}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* The character out of dots. */
