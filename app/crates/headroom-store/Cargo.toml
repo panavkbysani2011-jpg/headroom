@@ -1,0 +1,16 @@
+[package]
+name = "headroom-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+headroom-core = { path = "../headroom-core" }
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[dev-dependencies]
+headroom-win = { path = "../headroom-win" }

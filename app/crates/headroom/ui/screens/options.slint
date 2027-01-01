@@ -1,0 +1,140 @@
+// Settings of Windows that people look for, in one place, each with a way back.
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Rule } from "../components/basics.slint";
+import { Button, ButtonKind, Switch, SearchBox, SettingRow } from "../components/controls.slint";
+import { EmptyState } from "../components/messages.slint";
+
+// `heading` is only there on the first line of a group.
+export struct ChoiceRow { heading: string, title: string, detail: string, on: bool }
+
+// An app that came with Windows. `key` is how Windows calls it.
+export struct ExtraRow { key: string, title: string, detail: string }
+
+export global Choices {
+    // The apps that came with Windows, closed until somebody opens them.
+    in-out property <bool> extras-shown;
+    in-out property <bool> away-shown;
+    in property <[ExtraRow]> extras;
+    in property <[ExtraRow]> extras-away;
+    // What is happening right now, in words. Empty when nothing is.
+    in property <string> extras-busy;
+    in property <bool> extras-silent;
+    // Why Edge stays or how it goes. Empty when it is not there.
+    in property <string> edge;
+    in property <bool> edge-starts;
+    callback open-extras();
+    callback remove-extra(string);
+    callback get-extra(string);
+    callback extra-told(string);
+    callback other-browser();
+    in property <[ChoiceRow]> rows;
+    in-out property <string> search;
+    // How many were changed here, in words. Empty when none were.
+    in property <string> changed;
+    // Something was changed that only shows after the taskbar restarts.
+    in property <bool> taskbar;
+    callback searched(string);
+    callback set(int, bool);
+    callback back-all();
+}
+
+component Extras inherits VerticalLayout {
+    callback ask-remove(int);
+    callback go-startup();
+    callback go-programs();
+    spacing: Tokens.s3;
+    SettingRow {
+        name: "Apps that came with Windows";
+        detail: "Copilot, News, Widgets and others that you may never open. Remove what you do not want, and get it back from the Store.";
+        Button {
+            text: Choices.extras-shown ? "Hide" : "Show";
+            accessible-label: Choices.extras-shown ? "Hide the apps that came with Windows" : "Show the apps that came with Windows";
+            clicked => {
+                Choices.extras-shown = !Choices.extras-shown;
+                if (Choices.extras-shown) { Choices.open-extras(); }
+            }
+        }
+    }
+    if Choices.extras-shown: VerticalLayout {
+        spacing: Tokens.s3;
+        if Choices.extras-busy != "": Caption { text: Choices.extras-busy; }
+        if Choices.extras-silent: Body { text: "Windows did not answer. Try it again in a moment."; wrap: word-wrap; }
+        if Choices.edge != "": VerticalLayout {
+            spacing: Tokens.s2;
+            Rule { }
+            Strong { text: "Microsoft Edge"; }
+            Body { text: Choices.edge; wrap: word-wrap; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Tokens.s2;
+                Button { text: "Choose another browser"; clicked => { Choices.other-browser(); } }
+                if Choices.edge-starts: Button { text: "It starts by itself"; accessible-label: "Edge starts by itself. Go to startup apps"; kind: ButtonKind.quiet; clicked => { root.go-startup(); } }
+                Button { text: "Installed apps"; kind: ButtonKind.quiet; clicked => { root.go-programs(); } }
+            }
+        }
+        for item[i] in Choices.extras: VerticalLayout {
+            spacing: Tokens.s3;
+            Rule { }
+            SettingRow {
+                name: item.title;
+                detail: item.detail;
+                Button { text: "Remove"; accessible-label: "Remove " + item.title; enabled: Choices.extras-busy == ""; clicked => { root.ask-remove(i); } }
+            }
+        }
+        if Choices.extras-away.length > 0: VerticalLayout {
+            spacing: Tokens.s3;
+            Rule { }
+            HorizontalLayout {
+                alignment: start;
+                Button { text: Choices.away-shown ? "Hide those that are not here" : "Show those that are not here"; kind: ButtonKind.quiet; clicked => { Choices.away-shown = !Choices.away-shown; } }
+            }
+        }
+        for item in Choices.away-shown ? Choices.extras-away : []: VerticalLayout {
+            spacing: Tokens.s3;
+            Rule { }
+            SettingRow {
+                name: item.title;
+                detail: item.detail;
+                Button { text: "Open in the Store"; accessible-label: "Open " + item.title + " in the Store"; kind: ButtonKind.quiet; clicked => { Choices.get-extra(item.key); } }
+            }
+        }
+    }
+}
+
+export component OptionsScreen inherits VerticalLayout {
+    callback leave();
+    callback ask-remove(int);
+    callback go-startup();
+    callback go-programs();
+    callback go-taskbar();
+    spacing: Tokens.s4;
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Title { text: "Windows settings"; }
+        Body { text: "What people usually look for in many places. Only your own settings, never those of the whole laptop. They make Windows calmer and handier, not faster."; wrap: word-wrap; }
+    }
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        SearchBox { horizontal-stretch: 1; placeholder: "For example: shift, tips or taskbar"; text <=> Choices.search; edited(text) => { Choices.searched(text); } }
+        Button { text: "Back"; kind: ButtonKind.quiet; clicked => { root.leave(); } }
+    }
+    if Choices.changed != "": HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s3;
+        Button { text: "Put everything back"; clicked => { Choices.back-all(); } }
+        if Choices.taskbar: Button { text: "Restart the taskbar"; clicked => { root.go-taskbar(); } }
+        Caption { text: Choices.changed; vertical-alignment: center; }
+    }
+    if Choices.search == "": Extras { ask-remove(i) => { root.ask-remove(i); } go-startup => { root.go-startup(); } go-programs => { root.go-programs(); } }
+    if Choices.rows.length == 0: EmptyState { title: "No setting matches"; detail: "Try another word, such as start, dark, printer or files."; action: "Show all"; act => { Choices.search = ""; Choices.searched(""); } }
+    for item[i] in Choices.rows: VerticalLayout {
+        spacing: Tokens.s3;
+        if item.heading != "": VerticalLayout { padding-top: Tokens.s4; Strong { text: item.heading; } }
+        Rule { }
+        SettingRow {
+            name: item.title;
+            detail: item.detail;
+            Switch { label: item.title; on: item.on; clicked => { Choices.set(i, !item.on); } }
+        }
+    }
+}

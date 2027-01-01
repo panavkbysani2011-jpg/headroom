@@ -1,0 +1,67 @@
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Status, StatusMark, Card, Shape } from "../components/basics.slint";
+import { Button, SettingRow } from "../components/controls.slint";
+import { AppPicture } from "../components/data.slint";
+import { EmptyState } from "../components/messages.slint";
+
+export struct ChangeRow { kind: int, batch: int, app: string, what: string, when: string, word: string, note: string, status: Status, active: bool }
+
+export global Changes {
+    in property <[ChangeRow]> rows;
+    in property <bool> any-active;
+    callback calm(string);
+    callback protect(string);
+    callback undo(int, int);
+    callback undo-all();
+}
+
+export component HistoryScreen inherits VerticalLayout {
+    in property <bool> advanced;
+    callback open-trial();
+    spacing: Tokens.s4;
+    HorizontalLayout {
+        spacing: Tokens.s4;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.s2;
+            Title { text: "Changes made"; }
+            Body { text: "Everything Headroom changed on this laptop, newest first. Finished lines are kept for 90 days."; wrap: word-wrap; }
+        }
+        if Changes.any-active: VerticalLayout {
+            alignment: start;
+            Button { text: "Undo everything"; clicked => { Changes.undo-all(); } }
+        }
+    }
+    if Changes.rows.length == 0: EmptyState {
+        shape: Shape.history;
+        title: "Nothing has been changed";
+        detail: "Headroom changes something when you pause an app, switch off a startup app or move old files, or by itself if you turned on automatic help in Settings. It is then listed here with an Undo button.";
+    }
+    if Changes.rows.length > 0: Card {
+    for row in Changes.rows: HorizontalLayout {
+        spacing: Tokens.s4;
+        padding-top: Tokens.s1;
+        padding-bottom: Tokens.s1;
+        VerticalLayout { alignment: center; AppPicture { key: row.app; side: Tokens.badge - Tokens.s1; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Tokens.s1;
+            Text { text: row.app; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; min-width: 0px; overflow: elide; }
+            Caption { text: row.what + ", " + row.when; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+            if row.note != "": Caption { text: row.note; font-weight: Tokens.regular; wrap: word-wrap; }
+        }
+        StatusMark { width: Tokens.value-column; status: row.status; text: row.word; }
+        VerticalLayout {
+            width: Tokens.label-column;
+            alignment: center;
+            if row.active: Button { text: "Undo"; accessible-label: "Undo for " + row.app; clicked => { Changes.undo(row.kind, row.batch); } }
+        }
+    }
+    }
+    if root.advanced: Card { SettingRow {
+        name: "Does the help really work?";
+        detail: "Take a blind test: you say which run was faster before Headroom tells you in which one it helped.";
+        Button { text: "Take the blind test"; clicked => { root.open-trial(); } }
+    } }
+}

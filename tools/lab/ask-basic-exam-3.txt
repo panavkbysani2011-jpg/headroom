@@ -1,0 +1,53 @@
+# The third exam: written after everything was changed for the second one, and never used for a change.
+Hello|hello computer
+You are welcome,hello|cheers mate
+You are welcome|yay it is faster now thank you
+I am Headroom|who am i speaking with
+I am Headroom|are you alive
+What I can do|what stuff can you help with
+What I can do|how to use headroom
+Who made|which person coded this
+Is it free|is there any fee
+Do I need|can you answer without wifi
+Is Headroom safe|can i trust this software
+What Headroom sends|will others see my files because of you
+memory,specs|ram size of my laptop
+memory|how much memory is used at the moment
+space|how much room is left on the c drive
+battery|how much charge is left
+processor,specs|which intel chip is in here
+It is|current time please
+Today is|which day is it today
+Memory or storage|storage and ram are they the same thing
+SSD or hard|is ssd really faster
+How much memory,upgrade|is 8gb okay for a student
+Wi-Fi,internet|how does wireless internet work
+Browser|explain what a browser is
+Gigabyte|how many megabytes is one gigabyte
+Copy and paste|copy paste shortcut
+Shut down|shut down my laptop how
+Restart|how can i reboot this thing
+order|make the sound quieter how
+Remove an app|how to remove programs i dont use
+Update Windows,update|how do i get the newest windows
+Update or shut down|is sleep mode okay every night
+Charging,Care for the battery|does leaving it on charge ruin the battery
+Tabs|does chrome with many tabs eat ram
+Keep it fast|tips so that my laptop does not get slow
+Signs of a virus,virus|how would i notice a virus
+Strong password|how long should a password be
+Take a screenshot|take picture of screen how
+slow|my laptop takes forever for everything
+slow|why is it so laggy
+heat|the laptop gets super warm
+internet|cant connect to wifi
+crash|the game crashed
+none|who is the prime minister of india
+none|write an email to my teacher
+none|what is 5th standard science
+none|which phone should i buy
+none|sing a song
+Memory (RAM)|what exactly is ram
+Router|what is a router
+Cache|what is cache
+6 - 4 = 2|what is 6 - 4

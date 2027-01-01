@@ -1,0 +1,54 @@
+import { Tokens, Modal } from "../tokens.slint";
+
+export enum Jump { none, page-up, page-down, top, bottom }
+
+// The window counts key presses here; the scroll bar on the open page follows them.
+export global ScrollKeys {
+    in-out property <Jump> jump;
+    in-out property <int> count;
+    public function press(jump: Jump) { root.jump = jump; root.count += 1; }
+}
+
+// Replaces the built-in bar, which is too faint on dark and in high contrast.
+export component ScrollBar inherits Rectangle {
+    in property <length> seen;
+    in property <length> total;
+    // Zero at the top, negative further down.
+    in-out property <length> offset;
+    property <length> hidden: max(0px, root.total - root.seen);
+    property <length> thumb: max(Tokens.control, root.height * root.seen / max(root.total, Tokens.line));
+    property <length> travel: root.height - root.thumb;
+    property <length> grabbed;
+    property <int> count: ScrollKeys.count;
+    function move(to: length) { root.offset = clamp(to, -root.hidden, 0px); }
+
+    changed count => {
+        if (Modal.open) { return; }
+        if (ScrollKeys.jump == Jump.page-up) { root.move(root.offset + root.seen * 0.9); }
+        if (ScrollKeys.jump == Jump.page-down) { root.move(root.offset - root.seen * 0.9); }
+        if (ScrollKeys.jump == Jump.top) { root.move(0px); }
+        if (ScrollKeys.jump == Jump.bottom) { root.move(-root.hidden); }
+    }
+
+    width: Tokens.s3;
+    visible: root.hidden > 0px;
+    touch := TouchArea {
+        enabled: !Modal.open;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                // A press on the bar beside the thumb brings the thumb to the pointer.
+                root.grabbed = self.mouse-y >= bar.y && self.mouse-y <= bar.y + bar.height ? self.mouse-y - bar.y : root.thumb / 2;
+                root.move(-(self.mouse-y - root.grabbed) / max(root.travel, Tokens.line) * root.hidden);
+            }
+        }
+        moved => { root.move(-(self.mouse-y - root.grabbed) / max(root.travel, Tokens.line) * root.hidden); }
+    }
+    bar := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: root.hidden > 0px ? -root.offset / root.hidden * root.travel : 0px;
+        width: touch.has-hover || touch.pressed ? Tokens.s2 : Tokens.s1;
+        height: root.thumb;
+        border-radius: self.width / 2;
+        background: Tokens.c.control;
+    }
+}

@@ -1,0 +1,250 @@
+// The box where a person asks in their own words, and the answers under it. On Home and on "Fix a problem".
+import { Tokens } from "../tokens.slint";
+import { Body, Caption, Strong, Panel, Press, Shape, Icon, Status, StatusMark } from "../components/basics.slint";
+import { Button, ButtonKind, SearchBox, IconButton } from "../components/controls.slint";
+import { Meter } from "../components/data.slint";
+import { Busy } from "../components/blocks.slint";
+import { Report } from "report.slint";
+
+export struct TalkBar { name: string, value: string, share: float }
+// One thing of a plan.
+export struct TalkStep { text: string, done: bool }
+// `undo`: it is done, and the button puts it back. `busy`: Windows is being asked.
+export struct TalkRow { title: string, text: string, urgent: bool, bars: [TalkBar], button: string, done: bool, undo: bool, busy: bool, steps: [TalkStep] }
+
+// Something that fits the words, and where it leads.
+export struct TalkFound { title: string, detail: string, leads: string }
+
+export global Talk {
+    in-out property <string> text;
+    // What the answers below belong to.
+    in property <string> asked;
+    in property <[TalkRow]> answers;
+    // Questions that fit next, and what else could have been meant.
+    in property <[string]> next;
+    in property <[string]> others;
+    // It did not understand, so it only asks.
+    in property <bool> unsure;
+    in property <[TalkFound]> found;
+    callback open-found(int);
+    // Somebody begins to type.
+    callback typing();
+    callback ask(string);
+    callback press(int);
+    callback meant(int);
+    callback close();
+}
+
+// A thing of a plan. What is done gets its tick, one after the other.
+component PlanStep inherits HorizontalLayout {
+    in property <TalkStep> item;
+    in property <int> place;
+    spacing: Tokens.s3;
+    accessible-role: list-item;
+    accessible-label: root.item.text + (root.item.done ? ". Done" : "");
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: Tokens.icon + Tokens.s2;
+            height: Tokens.icon + Tokens.s2;
+            border-radius: self.height / 2;
+            border-width: Tokens.line;
+            border-color: root.item.done ? Tokens.c.accent : Tokens.c.control;
+            background: root.item.done ? Tokens.c.accent : transparent;
+            animate background { duration: Tokens.slow; delay: Tokens.still ? 0ms : root.place * 220ms; easing: ease-out; }
+            Icon {
+                shape: Shape.tick;
+                ink: Tokens.c.on-accent;
+                opacity: root.item.done ? 1 : 0;
+                animate opacity { duration: Tokens.fast; delay: Tokens.still ? 0ms : root.place * 220ms + 120ms; }
+            }
+        }
+    }
+    Text { text: root.item.text; color: Tokens.c.text; font-size: Tokens.body; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+}
+
+component AnswerPart inherits VerticalLayout {
+    in property <TalkRow> item;
+    in property <bool> tight;
+    callback press();
+    // The bars grow once, when the answer comes.
+    property <bool> here;
+    init => { root.here = true; }
+    spacing: Tokens.s3;
+    if root.item.busy: HorizontalLayout { alignment: start; Busy { about: "Reading"; } }
+    if root.item.urgent: HorizontalLayout { alignment: start; StatusMark { status: Status.danger; text: "Safety first"; } }
+    VerticalLayout {
+        spacing: Tokens.s1;
+        Text {
+            text: root.item.title;
+            color: Tokens.c.text;
+            font-size: Tokens.lead * 1.15;
+            font-weight: Tokens.strong;
+            wrap: word-wrap;
+            accessible-role: text;
+            accessible-label: self.text + ". " + root.item.text;
+        }
+        Body { text: root.item.text; wrap: word-wrap; }
+    }
+    if root.item.steps.length > 0: VerticalLayout {
+        spacing: Tokens.s2;
+        for step[i] in root.item.steps: PlanStep { item: step; place: i; }
+    }
+    if root.item.bars.length > 0: VerticalLayout {
+        spacing: Tokens.s2;
+        for bar in root.item.bars: HorizontalLayout {
+            spacing: Tokens.s3;
+            accessible-role: list-item;
+            accessible-label: bar.name + ", " + bar.value;
+            Text { width: root.tight ? Tokens.label-column : Tokens.value-column * 1.5; text: bar.name; color: Tokens.c.text; font-size: Tokens.body; overflow: elide; vertical-alignment: center; }
+            if bar.share >= 0: VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Meter {
+                    property <float> grown: root.here ? bar.share : 0;
+                    share: self.grown;
+                    label: bar.name;
+                    animate grown { duration: Tokens.glide; easing: ease-out; }
+                }
+            }
+            if bar.share >= 0: Text { width: Tokens.label-column * 0.8; text: bar.value; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+            // Nothing to compare, so the words have all the room.
+            if bar.share < 0: Text { horizontal-stretch: 1; min-width: 0px; text: bar.value; color: Tokens.c.text-2; font-size: Tokens.body; vertical-alignment: center; overflow: elide; }
+        }
+    }
+    if root.item.button != "": HorizontalLayout {
+        alignment: start;
+        Button { text: root.item.button; kind: root.item.undo ? ButtonKind.secondary : ButtonKind.primary; enabled: !root.item.done || root.item.undo; clicked => { root.press(); } }
+    }
+}
+
+component Chip inherits Press {
+    in property <string> text;
+    label: root.text;
+    height: Tokens.control;
+    width: word.preferred-width + 2 * Tokens.s3;
+    border-radius: Tokens.r2 == 0px ? 0px : root.height / 2;
+    ring-radius: root.border-radius;
+    border-width: Tokens.line;
+    border-color: root.has-hover ? Tokens.c.accent : Tokens.c.control.with-alpha(Tokens.plain ? 100% : 45%);
+    background: root.pressed ? Tokens.press : root.has-hover ? Tokens.hover : Tokens.c.surface;
+    animate background { duration: Tokens.fast; easing: ease-out; }
+    word := Text { text: root.text; color: Tokens.c.text; font-size: Tokens.body; vertical-alignment: center; }
+}
+
+// Short questions to press. Two in a row where four do not fit: in a small window, or with wide letters.
+component Questions inherits Rectangle {
+    in property <[string]> items;
+    in property <bool> tight;
+    // The width there is, if the page knows it.
+    in property <length> room;
+    callback chosen(int);
+    property <length> needs: all.preferred-width + root.items.length * (2 * Tokens.s3 + Tokens.s2) - Tokens.s2;
+    property <int> wide: root.tight || (root.room > 0px && root.needs > root.room) ? 2 : 4;
+    // Only measures how long all of them are together.
+    Rectangle {
+        width: 0px;
+        height: 0px;
+        visible: false;
+        all := HorizontalLayout { for item in root.items: Text { text: item; font-size: Tokens.body; } }
+    }
+    VerticalLayout {
+        spacing: Tokens.s2;
+        for line in ceil(root.items.length / root.wide): HorizontalLayout {
+            alignment: start;
+            for item[i] in root.items: Rectangle {
+                property <bool> here: floor(i / root.wide) == line;
+                visible: self.here;
+                width: self.here ? ask.width + Tokens.s2 : 0px;
+                height: Tokens.control;
+                ask := Chip { visible: parent.here; x: 0px; text: item; clicked => { root.chosen(i); } }
+            }
+        }
+    }
+}
+
+export component TalkBox inherits VerticalLayout {
+    in property <bool> tight;
+    in property <length> room;
+    // Shown while nothing was asked yet.
+    in property <bool> ideas: true;
+    callback edited(string);
+    // "Why is it slow?" is a button above this box already.
+    property <[string]> first: ["Speed everything up", "Get ready for a game", "Which devices are in my wifi?", "What can I ask?"];
+    public function begin() { box.select(); }
+    spacing: Tokens.s2;
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        box := SearchBox {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            placeholder: root.tight ? "Ask about this laptop" : "Ask about this laptop, or say what should be done";
+            text <=> Talk.text;
+            edited(text) => { Talk.typing(); root.edited(text); if (text == "") { Talk.close(); } }
+            accepted(text) => { Talk.ask(text); }
+        }
+        Button { text: "Ask"; enabled: Talk.text != ""; clicked => { Talk.ask(Talk.text); } }
+    }
+    if root.ideas && Talk.answers.length == 0 && !Talk.unsure: Questions {
+        tight: root.tight;
+        room: root.room;
+        items: root.first;
+        chosen(i) => { Talk.text = root.first[i]; Talk.ask(root.first[i]); }
+    }
+    if Talk.answers.length > 0 || Talk.unsure: Panel { VerticalLayout {
+        padding: Tokens.pad;
+        padding-top: Tokens.s3;
+        spacing: Tokens.s4;
+        HorizontalLayout {
+            spacing: Tokens.s2;
+            Caption { text: "You asked: " + Talk.asked; horizontal-stretch: 1; min-width: 0px; overflow: elide; vertical-alignment: center; }
+            IconButton { label: "Close the answer"; shape: Shape.close; tip-on-left: true; clicked => { Talk.text = ""; root.edited(""); Talk.close(); } }
+        }
+        for item[i] in Talk.answers: VerticalLayout {
+            spacing: Tokens.s4;
+            if i > 0: Rectangle { height: Tokens.line; background: Tokens.c.rule; }
+            AnswerPart { item: item; tight: root.tight; press => { Talk.press(i); } }
+        }
+        if Talk.unsure: VerticalLayout {
+            spacing: Tokens.s1;
+            Strong { text: "What do you mean?"; }
+            Body { text: "Headroom is not sure it understood. Choose one, and it remembers how you say it."; wrap: word-wrap; }
+        }
+        if Talk.others.length > 0: VerticalLayout {
+            spacing: Tokens.s1;
+            if !Talk.unsure: Caption { text: "Not what you meant? Choose, and Headroom learns it:"; font-weight: Tokens.regular; wrap: word-wrap; }
+            Questions { tight: root.tight; room: root.room - 2 * Tokens.pad; items: Talk.others; chosen(i) => { Talk.meant(i); } }
+        }
+        if Talk.found.length > 0: VerticalLayout {
+            spacing: Tokens.s1;
+            Caption { text: Talk.unsure ? "Or is it one of these?" : "This fits too:"; font-weight: Tokens.regular; }
+            for item[i] in Talk.found: Press {
+                label: item.title + ". " + item.detail + " Opens: " + item.leads;
+                height: line.preferred-height;
+                background: self.pressed ? Tokens.press : self.has-hover ? Tokens.hover : transparent;
+                clicked => { Talk.open-found(i); }
+                line := HorizontalLayout {
+                    padding: Tokens.s2;
+                    spacing: Tokens.s3;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Tokens.pen;
+                        Text { text: item.title; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+                        Caption { text: item.detail; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+                    }
+                    Text { text: item.leads; color: Tokens.c.accent; font-size: Tokens.body; font-weight: Tokens.medium; vertical-alignment: center; }
+                    VerticalLayout { alignment: center; Icon { shape: Shape.unfold; ink: Tokens.c.accent; } }
+                }
+            }
+        }
+        if Talk.next.length > 0 && !Talk.unsure: VerticalLayout {
+            spacing: Tokens.s1;
+            Caption { text: "You could ask next:"; font-weight: Tokens.regular; }
+            Questions { tight: root.tight; room: root.room - 2 * Tokens.pad; items: Talk.next; chosen(i) => { Talk.text = Talk.next[i]; Talk.ask(Talk.next[i]); } }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button { text: "Wrong answer? Report it"; kind: ButtonKind.quiet; clicked => { Report.begin(1, "I asked: " + Talk.asked + "\nThis would have been right: "); } }
+        }
+    } }
+}

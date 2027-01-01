@@ -1,0 +1,49 @@
+# The exam. Written apart from the teaching sentences, with other words. Also made up, not from users.
+slow: my laptop is crawling today | ugh this thing is so laggy bro | there is a delay every time i press a key | whenever i play it stutters like mad | why is my machine acting so sluggish | after an hour of work it turns slow | it takes 10 seconds to open a folder | laptp is vry slow
+memory: how come my ram is nearly full | tell me which program hogs ram | is there any memory left | 7 of 8 gb used why | do 8 gigs suffice for me | memry usage
+free: please clean the ram | can u boost my pc | make my laptop run faster pls | get me some free ram | speed this up | freee memory
+processor: something is eating my cpu | cpu at 98 why | what is going on in the background | who uses the processor most | proccessor usage high
+heat: my lap is burning because of this laptop | the fan goes crazy | is 90 degrees ok | why does it get so warm | fan is too noisy | overheeting
+battery: my battery runs out super quickly | how many minutes until it dies | what is draining my power | charger is in but the percent does not go up | how do i get more battery life | batery drains
+wear: is it time to replace my battery | how worn is the battery | what is the health of my battery
+space: i ran out of disk space | c is nearly full | get rid of temp files | clean the junk from my drive | how many gb are free on my drive | my storge is full
+big: what is taking all my storage | what files should i delete | show the largest folders | where did all the gigabytes go
+internet: my wifi is so bad | why wont google load | the connection is lost all the time | ping spikes in valorant | is it the router | intrnet not working | netflix keeps buffering
+startup: it needs three minutes to boot | why does spotify open when i log in | what launches at startup | turning it on takes forever | stop teams from starting automatically
+crash: photoshop just closed by itself | my pc rebooted out of nowhere | i saw a blue screen yesterday | why does minecraft keep crashing | word stopped working | what has crashed lately
+safe: is this computer protected | am i safe from hackers | is my firewall working | what happens if a thief takes my laptop | tighten the security of my laptop | is encryption turned on | secure my pc
+update: do i have the newest windows | update hangs at 60 | my windows update failed again | how old are my drivers | does windows need updating
+restart: when was the last reboot | since when is my laptop on | would a restart help
+check: give my laptop a full checkup | is my laptop in good shape | what is broken here | please analyse everything | is there anything i should fix | deep analysis of my laptop | run diagnostics
+specs: which cpu do i have | how much ram is in this laptop | what gpu is this | tell me the specs of my computer | what model is this laptop
+did: what have you changed on my pc | undo that | did headroom do something today | please revert | how often have you helped me
+lag: do you think it will stutter soon | at which time of day is my laptop slow | what do you predict | which app do i open next
+app: what is discord | does chrome need a lot of ram | is anydesk dangerous | what is runtimebroker | how heavy is teams | whats msedgewebview2
+close: please close chrome | end spotify | kill discord now | shut down teams app | close whatever i am not using
+calm: make chrome use less | hold spotify back | limit teams in the background | put discord to sleep | throttle chrome
+class: my online lesson starts soon is everything fine | will my call work | i have a teams meeting now | check my laptop before the exam
+leave: may i shut the lid now | is anything still running before i switch it off | can i turn off my laptop now | is my download finished
+sound: i cant hear a thing | my speaker is silent | sound disappeared | no audio in my headphones | youtube has no sound
+microphone: they say they cant hear me | mic isnt working | my microphone is dead | is an app listening to me
+camera: my webcam does not show my face | camera stays black in zoom | is somebody watching me with my camera
+bluetooth: my headphones wont pair | bluetooth is gone | cant connect my earbuds | wireless headphones dont connect
+usb: the laptop does not see my usb stick | my pendrive isnt detected | external hard disk does not appear | sd card not showing
+display: my monitor stays black when i plug it in | the beamer shows nothing | no signal on hdmi | how to use two screens
+printer: my printer refuses to print | it says printer offline | print queue stuck
+black: my display went black | the whole laptop is frozen | the start button does nothing | my taskbar vanished
+open: photoshop refuses to start | when i click word nothing happens | the game wont launch | i cannot open this pdf
+popups: how can i get rid of these popups | ads are everywhere | windows keeps sending me notifications
+virus: maybe there is a virus on here | i opened a weird attachment | my pc has malware | was i hacked
+scam: a guy on the phone wants to control my laptop | the screen says i need to pay to unlock | is it ok to give microsoft support my password
+danger: i spilt juice over my laptop | my battery looks bloated | something smells like burning | smoke is coming out
+failing: all my photos are gone | i accidentally deleted my homework | my disk makes clicking sounds | my files got lost
+backup: do i have a copy of my files | how can i save my photos in case it breaks | is my stuff backed up
+learned: do you have artificial intelligence | what did you find out about me | how do you learn | what model do you use | how good are your predictions
+privacy: does this app send data to someone | what do you store about me | are you spying | is my information private
+option: i want dark mode | put the start button on the left | show me the file endings | turn off the widgets | make the taskbar smaller
+remove: how can i uninstall games | throw out apps i never open | delete bloatware | which programs do i not need | is there an update for my apps
+hands: my keyboard has a broken key | check my touchpad | are there dead pixels on my screen | the letter e does not work
+auto: just keep my laptop fast on your own | switch on automatic help | stop helping me automatically
+today: how many hours did i use chrome today | reopen everything i had before | what apps did i use the most
+hello: yo | hey there | what are you able to do | thx | i need help | how does this work
+none: what is the best football team | make me a sandwich | how far is the moon | when does the train leave | do my maths homework | is it raining | zxcvb | who invented the telephone | how to tie a tie | what is 15 times 4

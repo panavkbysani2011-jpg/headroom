@@ -1,0 +1,52 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.7.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true
+codegen-units = 4
+panic = "abort"
+
+# The language network is all arithmetic: made for speed, also in tests.
+[profile.release.package.headroom-net]
+opt-level = 3
+
+[profile.dev.package.headroom-net]
+opt-level = 3
+
+# The code made from the screens is very large. With full debug information its compiler needs almost 4 GB of memory.
+[profile.dev.package.headroom]
+debug = false
+
+[profile.dev.package.headroom-ui]
+debug = false
+debug-assertions = false
+overflow-checks = false
+
+# Drawing in tests is far too slow without this.
+[profile.dev.package.i-slint-renderer-software]
+opt-level = 2
+
+[profile.dev.package.i-slint-core]
+opt-level = 2
+
+# Writing test pictures is most of the test time.
+[profile.dev.package.miniz_oxide]
+opt-level = 2
+
+[profile.dev.package.fdeflate]
+opt-level = 2
+
+[profile.dev.package.png]
+opt-level = 2

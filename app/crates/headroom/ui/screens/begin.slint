@@ -1,0 +1,65 @@
+// The list for a new or a messy laptop. It only looks, and every button leads to the place where you decide.
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Rule, Status, StatusMark, Card } from "../components/basics.slint";
+import { Button, ButtonKind } from "../components/controls.slint";
+import { Meter } from "../components/data.slint";
+
+export struct BeginRow { title: string, now: string, why: string, button: string, status: Status, word: string, ticked: bool, can-tick: bool }
+
+export global Begin {
+    in property <[BeginRow]> rows;
+    in property <float> share;
+    in property <string> text;
+    callback go(int);
+    // The person says it is done, or takes that back.
+    callback tick(int);
+}
+
+export component BeginScreen inherits VerticalLayout {
+    in property <bool> narrow;
+    spacing: Tokens.s5;
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Title { text: "Set up this laptop"; }
+        Body { text: "What matters on a new or a messy laptop, in the order in which it is worth doing. Headroom only looks. Nothing changes until you press something."; wrap: word-wrap; }
+    }
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Strong { text: Begin.text; accessible-live-region: polite; }
+        Meter { share: Begin.share; label: Begin.text; }
+    }
+    Card {
+        for item[i] in Begin.rows: VerticalLayout {
+            accessible-role: list-item;
+            accessible-label: item.title + ", " + item.word + ". " + item.now + ". " + item.why;
+            spacing: Tokens.s3;
+            if i > 0: Rule { }
+            HorizontalLayout {
+                spacing: Tokens.s4;
+                VerticalLayout { width: Tokens.value-column; alignment: start; StatusMark { status: item.status; text: item.word; } }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    spacing: Tokens.s1;
+                    Strong { text: item.title; }
+                    Body { text: item.now; color: Tokens.c.text; wrap: word-wrap; }
+                    Caption { text: item.why; font-weight: Tokens.regular; wrap: word-wrap; }
+                    if root.narrow: HorizontalLayout {
+                        alignment: start;
+                        spacing: Tokens.s2;
+                        padding-top: Tokens.s1;
+                        if item.button != "": Button { text: item.button; clicked => { Begin.go(i); } }
+                        if item.can-tick: Button { text: item.ticked ? "Not done yet" : "Mark as done"; accessible-label: self.text + ": " + item.title; kind: ButtonKind.quiet; clicked => { Begin.tick(i); } }
+                    }
+                }
+                if !root.narrow: VerticalLayout {
+                    width: Tokens.sidebar;
+                    alignment: start;
+                    spacing: Tokens.s1;
+                    if item.button != "": Button { text: item.button; clicked => { Begin.go(i); } }
+                    if item.can-tick: Button { text: item.ticked ? "Not done yet" : "Mark as done"; accessible-label: self.text + ": " + item.title; kind: ButtonKind.quiet; clicked => { Begin.tick(i); } }
+                }
+            }
+        }
+    }
+}

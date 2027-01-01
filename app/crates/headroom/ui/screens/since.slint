@@ -1,0 +1,166 @@
+// "It was fine before. What changed?" Thirty days from left to right. Each line has its own scale.
+import { Tokens, Modal } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Panel, Press, Status, StatusMark, Card } from "../components/basics.slint";
+import { Button, ButtonKind } from "../components/controls.slint";
+import { PointCard } from "../components/hover.slint";
+
+// Shares from 0 to 1. Less than 0 means that nothing is known.
+export struct SinceDay { when: string, stutters: float, crashes: float, new: int, text: string, names: string }
+export struct NewRow { name: string, kind: string, when: string, hint: bool, program: bool }
+
+export global Since {
+    in-out property <bool> open;
+    in property <bool> running;
+    in property <bool> ready;
+    in property <string> title;
+    in property <string> text;
+    in property <[SinceDay]> days;
+    // The first day of the new time, or -1.
+    in property <int> at: -1;
+    in property <bool> worse;
+    in property <[NewRow]> hints;
+    in property <[NewRow]> others;
+    callback start();
+    // True for the list of apps, false for the updates of Windows.
+    callback go(bool);
+}
+
+component Lane inherits Caption {
+    x: 0px;
+    width: Tokens.label-column;
+    vertical-alignment: center;
+    font-weight: Tokens.regular;
+    overflow: elide;
+}
+
+component Picture inherits Rectangle {
+    property <int> pointed: -1;
+    property <length> side: Tokens.label-column;
+    property <length> step: (root.width - root.side) / max(1, Since.days.length);
+    property <length> tall: Tokens.core;
+    property <length> low: Tokens.core * 0.6;
+    property <length> second: root.tall + Tokens.s4;
+    property <length> third: root.second + root.low + Tokens.s3;
+    property <length> foot: root.third + Tokens.s5;
+    property <color> after: Since.worse ? Tokens.c.warning : Tokens.c.good;
+    height: root.foot + Tokens.s5;
+    accessible-role: image;
+    accessible-label: "The last 30 days. " + Since.title + ". " + Since.text;
+
+    // The time since it changed.
+    if Since.at >= 0: Rectangle {
+        x: root.side + Since.at * root.step - Tokens.pen;
+        y: 0px;
+        width: root.width - self.x;
+        height: root.foot;
+        background: Tokens.plain ? transparent : root.after.with-alpha(10%);
+        Rectangle { x: 0px; width: Tokens.pen; background: root.after; }
+    }
+    if root.pointed >= 0: Rectangle { x: root.side + root.pointed * root.step; y: 0px; width: root.step; height: root.foot; background: Tokens.hover; }
+
+    Lane { y: 0px; height: root.tall; text: "Stutters"; }
+    Lane { y: root.second; height: root.low; text: "Crashes"; }
+    Lane { y: root.third; height: Tokens.s5; text: "New or updated"; }
+    for day[i] in Since.days: Rectangle {
+        x: root.side + i * root.step;
+        y: 0px;
+        width: root.step;
+        height: root.foot;
+        Rectangle {
+            x: Tokens.line;
+            width: max(Tokens.line, parent.width - Tokens.pen);
+            height: day.stutters > 0 ? max(Tokens.pen, root.tall * day.stutters) : Tokens.line;
+            y: root.tall - self.height;
+            border-top-left-radius: Tokens.pen;
+            border-top-right-radius: Tokens.pen;
+            background: day.stutters > 0 ? Tokens.heat : day.stutters == 0 ? Tokens.c.control : Tokens.c.rule;
+        }
+        Rectangle {
+            x: Tokens.line;
+            width: max(Tokens.line, parent.width - Tokens.pen);
+            height: day.crashes > 0 ? max(Tokens.pen, root.low * day.crashes) : Tokens.line;
+            y: root.second + root.low - self.height;
+            border-top-left-radius: Tokens.pen;
+            border-top-right-radius: Tokens.pen;
+            background: day.crashes > 0 ? Tokens.c.danger : day.crashes == 0 ? Tokens.c.control : Tokens.c.rule;
+        }
+        if day.new > 0: Rectangle {
+            property <length> wide: min(parent.width - Tokens.pen, Tokens.s2 + min(day.new, 4) * Tokens.pen);
+            width: self.wide;
+            height: self.wide;
+            y: root.third + (Tokens.s5 - self.height) / 2;
+            border-radius: self.width / 2;
+            background: Tokens.storage;
+        }
+    }
+    Caption { x: root.side; y: root.foot + Tokens.s1; text: "30 days ago"; font-weight: Tokens.regular; }
+    Caption { x: root.width - self.width; y: root.foot + Tokens.s1; text: "Today"; font-weight: Tokens.regular; }
+    TouchArea {
+        x: root.side;
+        y: 0px;
+        width: root.step * Since.days.length;
+        height: root.foot;
+        enabled: !Modal.open;
+        property <int> at: clamp(floor(self.mouse-x / root.step), 0, Since.days.length - 1);
+        moved => { root.pointed = self.at; }
+        changed mouse-x => { if (self.has-hover) { root.pointed = self.at; } }
+        changed has-hover => { root.pointed = self.has-hover ? self.at : -1; }
+    }
+    if root.pointed >= 0 && root.pointed < Since.days.length: PointCard {
+        y: 0px;
+        room: root.width;
+        at: root.side + (root.pointed + 0.5) * root.step;
+        gap: root.step;
+        value: Since.days[root.pointed].when;
+        note: Since.days[root.pointed].text;
+        about: "New or updated";
+        names: Since.days[root.pointed].names;
+    }
+}
+
+component NewLine inherits HorizontalLayout {
+    in property <NewRow> item;
+    spacing: Tokens.s4;
+    padding-top: Tokens.s1;
+    padding-bottom: Tokens.s1;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ". " + root.item.kind + ", " + root.item.when;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        Text { text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+        Caption { text: root.item.kind; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+    }
+    Caption { text: root.item.when; font-weight: Tokens.regular; vertical-alignment: center; }
+    if root.item.hint: VerticalLayout { alignment: center; Button { text: root.item.program ? "See the apps" : "Windows Update"; accessible-label: self.text + ". " + root.item.name; clicked => { Since.go(root.item.program); } } }
+}
+
+export component SincePart inherits VerticalLayout {
+    property <bool> all;
+    spacing: Tokens.s5;
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Caption { text: "It was fine before. What changed?"; }
+        Title { text: Since.ready ? Since.title : "Reading the last 30 days"; wrap: word-wrap; accessible-role: text; accessible-label: self.text; accessible-live-region: polite; }
+        Body { text: Since.ready ? Since.text : "This takes a few seconds."; wrap: word-wrap; }
+    }
+    if Since.ready: Card { Picture { } }
+    if Since.ready && Since.hints.length > 0: Card {
+        StatusMark { status: Status.warning; text: "Came when it got worse"; }
+        for item in Since.hints: NewLine { item: item; }
+    }
+    if Since.ready && Since.others.length > 0: Card {
+        HorizontalLayout {
+            Strong { text: Since.hints.length > 0 ? "The rest of the 30 days" : "New or updated in 30 days"; horizontal-stretch: 1; vertical-alignment: center; }
+            if Since.others.length > 5: Button { text: root.all ? "Show less" : "Show all " + Since.others.length; accessible-expandable: true; accessible-expanded: root.all; clicked => { root.all = !root.all; } }
+        }
+        VerticalLayout {
+            for item[i] in Since.others: VerticalLayout { if root.all || i < 5: NewLine { item: item; } }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        Button { text: "Back"; clicked => { Since.open = false; } }
+    }
+}

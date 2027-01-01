@@ -1,0 +1,79 @@
+@font-face{font-family:Geist;font-weight:400;font-display:swap;src:url(/files/geist-regular.ttf)}
+@font-face{font-family:Geist;font-weight:600;font-display:swap;src:url(/files/geist-semibold.ttf)}
+:root{color-scheme:light dark;--blue:#1460d2;--deep:#0b3f8f;--night:#0d0e11;--sky:#b9d3fb;--warm:#ffb27a;--paper:light-dark(#fff,#0d0e11);--ink:light-dark(#14151a,#f2f1ed);--soft:light-dark(#555862,#a6a9b3);--line:light-dark(#dcdee4,#2b2e36);--link:light-dark(#1460d2,#86b2ff);--ease:cubic-bezier(.2,.9,.25,1);--side:max(5vw,20px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+h2{align-self:start}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Geist,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding:clamp(72px,10vw,144px) var(--side)}
+.in{max-width:1180px;margin:auto}
+h1,h2,h3{font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,5.8vw,72px);line-height:1.02;letter-spacing:-.035em}
+h2{font-size:clamp(32px,4.4vw,54px);line-height:1.05;letter-spacing:-.03em}
+h3{font-size:20px;line-height:1.3;letter-spacing:-.01em}
+p{margin:0;max-width:60ch;text-wrap:pretty}
+.lead{font-size:clamp(18px,1.5vw,20px);color:var(--soft);margin-top:18px}
+img,svg{display:block;max-width:100%}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:8px}
+/* The bar on top follows, so the download is always one click away. */
+.bar{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:10px var(--side)}
+.bar nav{max-width:1180px;margin:auto;display:flex;align-items:center;gap:clamp(14px,2.4vw,32px)}
+.bar a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;gap:10px}
+.bar .logo{font-weight:600;font-size:18px;margin-right:auto}
+
+.bar .text{background:linear-gradient(currentColor,currentColor) 0 calc(50% + 12px)/0 1.5px no-repeat;transition:background-size .3s var(--ease)}
+.bar .text:hover,.bar .text[aria-current]{background-size:100% 1.5px}
+.get{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;border-radius:11px;background:#fff;color:var(--blue)!important;font-weight:600;text-decoration:none;transition:box-shadow .25s var(--ease),background .2s}
+.get:hover{box-shadow:0 8px 24px #06235480}.get:active{background:#d6e6ff;box-shadow:none}
+.get.big{min-height:60px;padding:0 28px;font-size:19px;border-radius:14px}
+.get.blue{background:var(--blue);color:#fff!important}
+.get svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.get:hover .fall{animation:fall .7s var(--ease)}
+@keyframes fall{0%{transform:none}45%{transform:translateY(7px);opacity:0}46%{transform:translateY(-9px);opacity:0}to{transform:none;opacity:1}}
+/* The logo in the bar shows how far you have read: the page fills it up, and at the end there is room again. */
+@supports(animation-timeline:scroll()){.moves .bar .logo rect{transform-box:fill-box;transform-origin:bottom;animation:read linear both;animation-timeline:scroll(root)}}
+@keyframes read{0%{transform:none}88%{transform:scaleY(1.45)}100%{transform:scaleY(.8)}}
+/* Every heading starts shut under a line. The line lifts, and there is room for the words. The letters are only uncovered,
+   never stretched or moved: text that is scaled gets blurry. */
+.moves h2.room-for{position:relative;clip-path:inset(calc(100% - 9px) -8px -12px)}
+.moves h2.room-for::before{content:"";position:absolute;left:0;top:calc(100% - 12px);width:100%;height:12px;border-radius:4px;background:var(--link)}
+.moves h2.room-for.seen{clip-path:inset(-22px -8px -12px);transition:clip-path .7s var(--ease)}
+.moves h2.room-for.seen::before{top:-22px;opacity:0;transition:top .7s var(--ease),opacity .3s .6s}
+/* Every page is let in from the top, as if a lid opened. It belongs to the page itself: the way browsers offer for moving from
+   one page to the next held the new page back for four seconds here. */
+@keyframes let{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+@media(prefers-reduced-motion:no-preference){.bar+*{animation:let .6s var(--ease)}}
+/* What is only there before or after the download opens. */
+[data-release=soon] .ready,[data-release=ready] .soon{display:none!important}
+/* Questions. The one you open gets its room from the others, which move closer together. */
+:root{interpolate-size:allow-keywords}
+.ask{border-bottom:1px solid var(--line)}
+.ask details{border-top:1px solid var(--line)}
+.ask summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;font-weight:600;font-size:19px;line-height:1.35;padding:19px 0;min-height:44px;transition:padding .45s var(--ease),color .2s}
+.ask summary::-webkit-details-marker{display:none}.ask summary:hover{color:var(--link)}
+.ask:has(details[open]) details:not([open]) summary{padding:11px 0}
+.ask summary i{flex:none;width:22px;height:22px;display:flex;flex-direction:column;justify-content:center;gap:3px;transition:gap .4s var(--ease)}
+.ask summary i::before,.ask summary i::after{content:"";background:var(--link);border-radius:2px;height:4px}.ask summary i::after{height:9px}
+.ask [open] summary i{gap:9px}
+.ask details::details-content{height:0;overflow:clip;transition:height .45s var(--ease),content-visibility .45s allow-discrete}
+.ask details[open]::details-content{height:auto}
+.ask details p{color:var(--soft);padding-bottom:12px;max-width:64ch}.ask details p:last-child{padding-bottom:24px}
+footer{border-top:1px solid var(--line);color:var(--soft);padding:52px var(--side) 60px}
+footer .in{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:28px}footer b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}footer .in a{display:flex;width:max-content;max-width:100%}footer p{max-width:36ch;font-size:15px}
+@media(max-width:720px){footer .in{grid-template-columns:repeat(2,minmax(0,1fr))}footer .in>div:first-child{grid-column:1/-1}}
+footer a{color:inherit;min-height:44px;display:inline-flex;align-items:center}footer a:hover{color:var(--link)}
+.menu{display:none}.menu summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 6px;font-weight:600}
+.menu summary::-webkit-details-marker{display:none}
+.menu div{position:absolute;right:var(--side);top:calc(100% + 4px);width:230px;background:#fff;color:#14151a;border-radius:14px;padding:8px;box-shadow:0 16px 40px #06235466}
+.menu div a{display:flex;padding:0 14px;min-height:48px;border-radius:9px}.menu div a:hover,.menu div a[aria-current]{background:#e8effb;color:#1460d2}
+@media(max-width:980px){.bar .hide{display:none}.menu{display:block}.bar .get{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* The character out of dots. */
+.figure{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
+/* Where two sections meet, the upper one crumbles into dots (dust.js). */
+.top,.band,footer{position:relative}
+.dust{position:absolute;left:0;top:-1px;max-width:none;pointer-events:none;image-rendering:pixelated}
+.figure{cursor:pointer}

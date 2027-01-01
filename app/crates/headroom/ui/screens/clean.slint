@@ -1,0 +1,149 @@
+// Old temporary files. Every file is shown before anything moves, and nothing is deleted at once.
+import { ListView } from "std-widgets.slint";
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Panel, Card, Badge, Shape } from "../components/basics.slint";
+import { Button, ButtonKind } from "../components/controls.slint";
+import { ScrollBar } from "../components/scroll.slint";
+import { Busy } from "../components/blocks.slint";
+
+export enum CleanPhase { start, looking, found, working }
+export struct FileRow { name: string, place: string, size: string }
+
+export global Clean {
+    in-out property <CleanPhase> phase;
+    in property <string> title;
+    in property <string> left;
+    in property <[FileRow]> rows;
+    // Old installers in Downloads, largest first. The text is empty when there are none.
+    in property <[FileRow]> installers;
+    in property <string> installers-text;
+    callback to-bin(int);
+    // Empty when no files wait.
+    in property <string> held;
+    callback look();
+    callback stop();
+    callback move();
+    callback put-back();
+    callback destroy();
+    callback open-windows();
+}
+
+export component CleanScreen inherits VerticalLayout {
+    callback leave();
+    callback ask-destroy();
+    spacing: Tokens.s4;
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Title { text: "Old files"; }
+        Body { text: "Headroom only takes temporary files that surely nobody needs, and nothing used in the last 7 days. Your documents and pictures are never touched."; wrap: word-wrap; }
+        Body { text: "This frees space. It does not make a laptop faster, unless the drive is nearly full."; wrap: word-wrap; }
+    }
+    if Clean.held != "": Panel {
+        VerticalLayout {
+            padding: Tokens.pad;
+            spacing: Tokens.s2;
+            Strong { text: Clean.held; }
+            Body { text: "They still take up space. Headroom deletes them after 7 days on which it ran."; wrap: word-wrap; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Tokens.s2;
+                padding-top: Tokens.s1;
+                Button { text: "Put them back"; clicked => { Clean.put-back(); } }
+                Button { text: "Delete them now"; clicked => { root.ask-destroy(); } }
+            }
+        }
+    }
+    // What will happen, before anybody presses.
+    if Clean.phase == CleanPhase.start: HorizontalLayout {
+        spacing: Tokens.s3;
+        for step in [
+            { shape: Shape.search, name: "Headroom looks", detail: "Only at temporary files. Nothing is changed." },
+            { shape: Shape.fix, name: "You decide", detail: "You see every file and its size first." },
+            { shape: Shape.history, name: "They wait 7 days", detail: "Until then one press brings them back." },
+        ]: Panel {
+            horizontal-stretch: 1;
+            preferred-width: Tokens.tile;
+            min-width: 0px;
+            VerticalLayout {
+                padding: Tokens.s4;
+                spacing: Tokens.s2;
+                alignment: start;
+                HorizontalLayout { alignment: start; Badge { shape: step.shape; ink: Tokens.storage; } }
+                Strong { text: step.name; wrap: word-wrap; }
+                Caption { text: step.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+        }
+    }
+    if Clean.phase == CleanPhase.start: HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        Button { text: "Look for old files"; kind: ButtonKind.primary; clicked => { Clean.look(); } }
+        Button { text: "Back"; kind: ButtonKind.quiet; clicked => { root.leave(); } }
+    }
+    if Clean.phase == CleanPhase.looking || Clean.phase == CleanPhase.working: Card {
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            Busy { ink: Tokens.storage; about: "At work"; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: Tokens.s1;
+                Strong { text: Clean.phase == CleanPhase.looking ? "Looking through the temporary files" : "Working"; }
+                Body { text: Clean.phase == CleanPhase.looking ? "Nothing is changed. You decide afterwards." : "This takes a moment. Every file is checked again before it moves."; wrap: word-wrap; }
+            }
+            if Clean.phase == CleanPhase.looking: VerticalLayout { alignment: center; Button { text: "Stop"; clicked => { Clean.stop(); } } }
+        }
+    }
+    if Clean.phase == CleanPhase.found: Card {
+        Strong { text: Clean.title; wrap: word-wrap; }
+        if Clean.left != "": Body { text: Clean.left; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            if Clean.rows.length > 0: Button { text: "Move them out"; kind: ButtonKind.primary; clicked => { Clean.move(); } }
+            Button { text: "Look again"; clicked => { Clean.look(); } }
+            Button { text: "Back"; kind: ButtonKind.quiet; clicked => { root.leave(); } }
+        }
+        if Clean.rows.length > 0: Rectangle {
+            height: min(Clean.rows.length, 6) * (Tokens.control + Tokens.s4);
+            view := ListView {
+                vertical-scrollbar-policy: always-off;
+                for file in Clean.rows: HorizontalLayout {
+                    height: Tokens.control + Tokens.s4;
+                    spacing: Tokens.s4;
+                    padding-right: Tokens.s4;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        Text { text: file.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+                        Caption { text: file.place; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+                    }
+                    Caption { width: Tokens.label-column; text: file.size; horizontal-alignment: right; vertical-alignment: center; }
+                }
+            }
+            ScrollBar { x: parent.width - self.width; seen: view.visible-height; total: view.content-height; offset <=> view.content-y; }
+        }
+    }
+    if Clean.installers-text != "": Card {
+        Strong { text: Clean.installers-text; }
+        Body { text: "Needed once, and older than a week. A button moves one to the Recycle Bin, so you can get it back."; wrap: word-wrap; }
+        for file[i] in Clean.installers: HorizontalLayout {
+            spacing: Tokens.s4;
+            padding-top: Tokens.s1;
+            padding-bottom: Tokens.s1;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text { text: file.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+                Caption { text: file.place; font-weight: Tokens.regular; }
+            }
+            Caption { width: Tokens.label-column; text: file.size; horizontal-alignment: right; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Button { text: "To the Recycle Bin"; accessible-label: "Move to the Recycle Bin: " + file.name; clicked => { Clean.to-bin(i); } } }
+        }
+    }
+    Caption { text: "Headroom never empties the Recycle Bin and never cleans Downloads by itself. For Windows' own update files, use Storage in Windows Settings."; font-weight: Tokens.regular; wrap: word-wrap; }
+    HorizontalLayout {
+        alignment: start;
+        Button { text: "Open Storage in Windows Settings"; clicked => { Clean.open-windows(); } }
+    }
+}

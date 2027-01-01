@@ -1,0 +1,208 @@
+import { Tokens } from "../tokens.slint";
+import { Shape, Icon, Number, Status, StatusMark, Body, Caption, Press } from "basics.slint";
+import { Button, ButtonKind, IconButton } from "controls.slint";
+
+// How an app is called on the screen, by the name of its file, and whether Headroom may never touch it.
+export global Names {
+    pure callback plain(string) -> string;
+    pure callback untouchable(string) -> bool;
+    // The ones that Headroom leaves alone for good, in one sentence.
+    in property <string> fixed;
+    // The real picture of an app, this large. Empty until it is known; `seen` goes up when more are.
+    pure callback picture(string, float, int) -> image;
+    pure callback letter(string) -> string;
+    in property <int> seen;
+}
+
+// The picture of an app as Windows shows it, or its first letter.
+export component AppPicture inherits Rectangle {
+    in property <string> key;
+    in property <length> side: Tokens.picture;
+    property <image> found: Names.picture(root.key, root.side / Tokens.line, Names.seen);
+    width: root.side;
+    height: root.side;
+    if root.found.width > 0: Image { width: 100%; height: 100%; source: root.found; }
+    if root.found.width == 0: Rectangle {
+        border-radius: root.side * (Tokens.r1 / Tokens.picture);
+        background: Tokens.soft;
+        // A part of Windows has no picture and no letter that says anything.
+        property <bool> part: Names.untouchable(root.key);
+        if self.part: Icon { shape: Shape.laptop; ink: Tokens.c.text-3; }
+        if !self.part: Text { text: Names.letter(root.key); color: Tokens.c.text-2; font-size: root.side * 0.5; font-weight: Tokens.strong; }
+    }
+}
+
+export struct AppRow {
+    // What people read, and the name of the file, by which it is known.
+    name: string,
+    key: string,
+    memory: string,
+    processor: string,
+    processes: string,
+    // Of the largest app, 0 to 1.
+    share: float,
+    calm: bool,
+    // Headroom may not touch it.
+    protected: bool,
+    // A part of Windows or of another user. No button could change anything there.
+    fixed: bool,
+}
+
+export struct DriveRow { name: string, detail: string, word: string, status: Status }
+
+export component Meter inherits Rectangle {
+    // 0 to 1
+    in property <float> share;
+    in property <string> label;
+    in property <color> ink: Tokens.c.accent;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: round(root.share * 100);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    height: Tokens.meter;
+    border-radius: self.height / 2;
+    // High contrast has too few colours for a grey track, so the track is an outline there.
+    background: Tokens.plain ? Tokens.c.canvas : Tokens.soft;
+    border-width: Tokens.plain ? Tokens.line : 0px;
+    border-color: Tokens.c.control;
+    Rectangle {
+        x: 0px;
+        width: parent.width * clamp(root.share, 0, 1);
+        border-radius: parent.border-radius;
+        background: root.ink;
+    }
+}
+
+// One app with its bar. In a list the longest bar is the largest app.
+export component BarRow inherits HorizontalLayout {
+    in property <AppRow> item;
+    in property <bool> advanced;
+    // Shows a button that pauses the app.
+    in property <bool> can-calm;
+    // No room for the bar and the number of parts.
+    in property <bool> tight;
+    // Room for everything. Without it the bar lies under the name when there are more columns.
+    in property <bool> roomy: true;
+    property <bool> under: root.advanced && !root.roomy;
+    callback toggle-calm();
+    callback toggle-protect();
+    // Opens the page of this app.
+    callback open();
+    spacing: Tokens.s4;
+    height: Tokens.control + Tokens.s3;
+    Rectangle {
+        horizontal-stretch: 1;
+        preferred-width: Tokens.sidebar;
+        min-width: Tokens.label-column;
+        if root.can-calm: Press {
+            width: 100%;
+            height: 100%;
+            label: "Look at " + root.item.name;
+            background: self.has-hover ? Tokens.hover : transparent;
+            clicked => { root.open(); }
+        }
+        AppPicture { x: 0px; key: root.item.key; }
+        Text {
+            x: Tokens.picture + Tokens.s3;
+            width: parent.width - self.x;
+            height: 100%;
+            font-weight: Tokens.medium;
+            text: root.item.calm ? root.item.name + ", paused" : root.item.protected ? root.item.name + ", protected" : root.item.name;
+            color: Tokens.c.text;
+            font-size: Tokens.body;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        if root.under: Rectangle {
+            x: Tokens.picture + Tokens.s3;
+            y: parent.height - Tokens.s2;
+            width: parent.width - self.x;
+            height: Tokens.focus;
+            Rectangle { x: 0px; width: max(Tokens.pen, parent.width * root.item.share); border-radius: self.height / 2; background: Tokens.c.accent; }
+        }
+    }
+    if !root.tight && !root.under: VerticalLayout {
+        horizontal-stretch: 1;
+        preferred-width: Tokens.sidebar;
+        alignment: center;
+        Meter { share: root.item.share; label: root.item.name + ", " + root.item.memory; }
+    }
+    if root.advanced && root.roomy && !root.tight: Number { width: Tokens.label-column; text: root.item.processes; color: Tokens.c.text-2; horizontal-alignment: right; vertical-alignment: center; }
+    if root.advanced: Number { width: Tokens.label-column; text: root.item.processor; color: Tokens.c.text-2; horizontal-alignment: right; vertical-alignment: center; }
+    Number { width: Tokens.label-column; text: root.item.memory; horizontal-alignment: right; vertical-alignment: center; }
+    if root.can-calm && root.item.fixed && !root.item.calm: Caption {
+        width: Tokens.core + (root.advanced ? Tokens.s4 + Tokens.control : 0px);
+        text: "Left alone";
+        font-weight: Tokens.regular;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.can-calm && (!root.item.fixed || root.item.calm): VerticalLayout { alignment: center; Button {
+        width: Tokens.core;
+        kind: ButtonKind.quiet;
+        enabled: !root.item.protected;
+        text: root.item.calm ? "Resume" : "Pause";
+        accessible-label: (root.item.calm ? "Resume " : "Pause ") + root.item.name;
+        clicked => { root.toggle-calm(); }
+    } }
+    if root.can-calm && root.advanced && (!root.item.fixed || root.item.calm): VerticalLayout { alignment: center; IconButton {
+        shape: Shape.shield;
+        on: root.item.protected;
+        tip-on-left: true;
+        label: (root.item.protected ? "Stop protecting " : "Protect ") + root.item.name;
+        clicked => { root.toggle-protect(); }
+    } }
+}
+
+// A heading that sorts the list below it.
+export component SortHead inherits Press {
+    in property <string> text;
+    in property <bool> on;
+    in property <bool> at-end;
+    label: "Sort by " + root.text;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    height: Tokens.s5;
+    background: root.has-hover ? Tokens.hover : transparent;
+    Caption {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        color: root.on ? Tokens.c.text : Tokens.c.text-3;
+        font-weight: root.on ? Tokens.strong : Tokens.medium;
+        horizontal-alignment: root.at-end ? right : left;
+        vertical-alignment: center;
+    }
+}
+
+export component DriveLine inherits HorizontalLayout {
+    in property <DriveRow> item;
+    spacing: Tokens.s4;
+    height: Tokens.control;
+    Text { width: Tokens.sidebar; text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; overflow: elide; vertical-alignment: center; }
+    Body { text: root.item.detail; vertical-alignment: center; horizontal-stretch: 1; }
+    StatusMark { status: root.item.status; text: root.item.word; }
+}
+
+export component ProgressSteps inherits VerticalLayout {
+    in property <[string]> steps;
+    // Steps before this one are done.
+    in property <int> current;
+    spacing: Tokens.s2;
+    for step[index] in root.steps: HorizontalLayout {
+        spacing: Tokens.s3;
+        StatusMark {
+            width: Tokens.label-column;
+            status: index < root.current ? Status.good : Status.unknown;
+            text: index < root.current ? "Done" : index == root.current ? "Now" : "Waiting";
+        }
+        Text {
+            text: step;
+            color: index == root.current ? Tokens.c.text : Tokens.c.text-2;
+            font-size: Tokens.body;
+            font-weight: index == root.current ? Tokens.strong : Tokens.regular;
+            vertical-alignment: center;
+        }
+    }
+}

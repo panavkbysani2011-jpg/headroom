@@ -1,0 +1,89 @@
+// The one window that installs, updates and removes Headroom.
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Rule } from "../components/basics.slint";
+import { Button, ButtonKind, SettingRow, Switch } from "../components/controls.slint";
+
+export enum SetupPhase { ask, working, done, failed }
+
+export component Setup inherits Window {
+    title: root.removing ? "Remove Headroom" : "Set up Headroom";
+    in property <bool> removing;
+    in property <bool> update;
+    in property <SetupPhase> phase;
+    in property <string> said;
+    in-out property <bool> starts;
+    in-out property <bool> desktop;
+    in-out property <bool> delete-data;
+    callback go();
+    callback open();
+    callback leave();
+    // One of the two pages on the website that are accepted here: 0 the terms, 1 privacy.
+    callback read(int);
+    preferred-width: Tokens.min-width;
+    preferred-height: Tokens.min-height;
+    background: Tokens.c.canvas;
+    default-font-family: Tokens.words;
+    default-font-size: Tokens.body;
+
+    VerticalLayout {
+        padding: Tokens.s6;
+        spacing: Tokens.s4;
+        Title {
+            text: root.phase == SetupPhase.working ? (root.removing ? "Putting things back" : "Installing")
+                : root.phase == SetupPhase.done ? (root.removing ? "Headroom is removed" : "Headroom is installed")
+                : root.phase == SetupPhase.failed ? "That did not work"
+                : root.removing ? "Remove Headroom?" : root.update ? "Update Headroom" : "Set up Headroom";
+        }
+        if root.phase == SetupPhase.ask && !root.removing: VerticalLayout {
+            alignment: start;
+            spacing: Tokens.s4;
+            Body { text: "Headroom shows what your laptop is doing, in plain words. It reads none of your files. You can undo what it changes. Old files it moves away can be put back for at least 7 days."; wrap: word-wrap; }
+            Body { text: "It is installed for you only and needs no administrator. It is free under the GPL 3.0 licence and comes without any warranty."; wrap: word-wrap; }
+            Rule { }
+            SettingRow {
+                name: "Start with Windows";
+                detail: "Waits next to the clock, where it uses very little.";
+                Switch { label: "Start with Windows"; on: root.starts; clicked => { root.starts = !root.starts; } }
+            }
+            SettingRow {
+                name: "Icon on the desktop";
+                detail: "It is always in the Start menu.";
+                Switch { label: "Icon on the desktop"; on: root.desktop; clicked => { root.desktop = !root.desktop; } }
+            }
+        }
+        if root.phase == SetupPhase.ask && root.removing: VerticalLayout {
+            alignment: start;
+            spacing: Tokens.s4;
+            Body { text: "First Headroom puts back everything it changed: paused apps, startup apps you switched off here, and files it holds. Then it removes itself."; wrap: word-wrap; }
+            Rule { }
+            SettingRow {
+                name: "Delete my settings and history too";
+                detail: "If this is off, they stay on this laptop in case you install Headroom again.";
+                Switch { label: "Delete my settings and history too"; on: root.delete-data; clicked => { root.delete-data = !root.delete-data; } }
+            }
+        }
+        if root.phase == SetupPhase.working: Body { text: "This takes a few seconds."; }
+        if root.phase == SetupPhase.done || root.phase == SetupPhase.failed: Body { text: root.said; wrap: word-wrap; }
+        Rectangle { vertical-stretch: 1; }
+        if root.phase == SetupPhase.ask && !root.removing: Caption {
+            text: root.update ? "By updating you accept the terms and the privacy page. What you chose about sharing stays as it is." : "By installing you accept the terms and the privacy page. Headroom shares a few numbers about how the laptop runs, to get better. It shows you which ones first, and one click switches it off.";
+            font-weight: Tokens.regular;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: Tokens.s2;
+            if root.phase == SetupPhase.ask && !root.removing: Button { text: "Terms"; kind: ButtonKind.quiet; clicked => { root.read(0); } }
+            if root.phase == SetupPhase.ask && !root.removing: Button { text: "Privacy"; kind: ButtonKind.quiet; clicked => { root.read(1); } }
+            Rectangle { horizontal-stretch: 1; }
+            if root.phase == SetupPhase.ask: Button { text: "Cancel"; clicked => { root.leave(); } }
+            if root.phase == SetupPhase.ask: Button {
+                text: root.removing ? (root.delete-data ? "Remove and delete data" : "Remove") : root.update ? "Accept and update" : "Accept and install";
+                kind: root.removing ? ButtonKind.danger : ButtonKind.primary;
+                clicked => { root.go(); }
+            }
+            if root.phase == SetupPhase.failed: Button { text: "Try again"; clicked => { root.go(); } }
+            if root.phase == SetupPhase.done || root.phase == SetupPhase.failed: Button { text: "Close"; clicked => { root.leave(); } }
+            if root.phase == SetupPhase.done && !root.removing: Button { text: "Open Headroom"; kind: ButtonKind.primary; clicked => { root.open(); } }
+        }
+    }
+}

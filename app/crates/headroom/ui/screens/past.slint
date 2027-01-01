@@ -1,0 +1,383 @@
+// "What was going on then?" 30 days from left to right, the hours of a day from top to bottom. A click opens the hour,
+// and a click on one of its minutes names the apps of that minute. Everything here was seen, nothing is guessed.
+import { Tokens, Modal } from "../tokens.slint";
+import { Body, Caption, Heading, Press, Card, Rule } from "../components/basics.slint";
+import { Button, ButtonKind, IconButton, Segmented } from "../components/controls.slint";
+import { PointCard } from "../components/hover.slint";
+import { Lines, LineRow } from "../components/live.slint";
+import { EmptyState } from "../components/messages.slint";
+
+// Below 0 means that nothing was recorded.
+export struct PastMinute { share: float, value: string, when: string, names: string, amounts: string }
+export struct HardRow { title: string, detail: string, memory: bool }
+// One thing that happened on the open day. `at` runs from 0 to 1 over the day.
+export struct PastMark { at: float, help: bool, text: string }
+// What was going on at one moment of the open day.
+export struct PastSpot { known: bool, memory: string, processor: string, when: string, names: string, amounts: string, note: string }
+
+export global Past {
+    in property <bool> ready;
+    // Memory, processor, stutters.
+    in property <int> measure;
+    // How strong each square is, 0 to 1. 24 for each day, the oldest day first.
+    in property <[float]> hours;
+    // The name of a day, or nothing where there is no room for it.
+    in property <[string]> days;
+    in property <string> low;
+    in property <string> high;
+    in property <string> note;
+    // The hour that is open.
+    in property <int> chosen: -1;
+    in property <string> title;
+    in property <string> text;
+    in property <[PastMinute]> minutes;
+    in property <int> minute: -1;
+    in property <string> apps-title;
+    in property <[LineRow]> apps;
+    in property <[HardRow]> hardest;
+    // The open day, drawn from midnight to midnight. The number goes up when it has to be drawn again.
+    in property <string> day-title;
+    in property <string> day-text;
+    in property <int> day-tick;
+    in property <[PastMark]> marks;
+    in property <bool> has-before;
+    in property <bool> has-after;
+    // Path commands in pixels: 0 the line of the memory, 1 the area below it, 2 the line of the processor.
+    pure callback day-path(int, float, float, int) -> string;
+    pure callback spot(float, int) -> PastSpot;
+    callback choose-moment(float);
+    callback turn-day(int);
+    callback start();
+    callback choose-measure(int);
+    callback choose(int);
+    callback choose-minute(int);
+    callback choose-hard(int);
+    callback open-app(string);
+    // What stands beside the pointer, for one square.
+    pure callback value(int, int) -> string;
+    pure callback when(int) -> string;
+}
+
+global Shade {
+    pure public function ink() -> color {
+        Past.measure == 0 ? Tokens.memory : Past.measure == 1 ? Tokens.processor : Tokens.heat
+    }
+    // One colour from light to strong. An hour that was recorded always looks different from one that was not.
+    pure public function of(share: float) -> color {
+        share < 0 ? Tokens.c.text.with-alpha(5%) : root.ink().with-alpha(0.14 + 0.86 * min(1, share))
+    }
+}
+
+component Days inherits Rectangle {
+    property <int> pointed: -1;
+    property <length> side: Tokens.scale;
+    property <length> step: (root.width - root.side) / 30;
+    property <length> tall: Tokens.s3 + Tokens.line;
+    height: root.tall * 24 + Tokens.s5;
+    accessible-role: image;
+    accessible-label: "The last 30 days, one square for each hour. " + Past.note;
+    for name[i] in ["0:00", "6:00", "12:00", "18:00"]: Caption { x: 0px; y: i * 6 * root.tall - (i == 0 ? 0px : Tokens.s1); width: root.side; text: name; font-weight: Tokens.regular; }
+    for share[i] in Past.hours: Rectangle {
+        x: root.side + floor(i / 24) * root.step;
+        y: mod(i, 24) * root.tall;
+        width: max(Tokens.line, root.step - Tokens.pen);
+        height: root.tall - Tokens.pen;
+        border-radius: Tokens.pen;
+        background: Shade.of(share);
+    }
+    for name[i] in Past.days: Caption {
+        x: min(root.side + i * root.step, root.width - self.width);
+        y: root.tall * 24 + Tokens.s1;
+        width: self.preferred-width;
+        text: name;
+        font-weight: Tokens.regular;
+    }
+    // One frame for the pointer and one for the open hour, so that no square has to be drawn again.
+    for at[i] in [Past.chosen, root.pointed]: Rectangle {
+        visible: at >= 0;
+        x: root.side + floor(at / 24) * root.step - Tokens.pen;
+        y: mod(at, 24) * root.tall - Tokens.pen;
+        width: root.step + Tokens.pen;
+        height: root.tall + Tokens.pen;
+        border-radius: Tokens.pen;
+        border-width: i == 0 ? Tokens.pen : Tokens.line;
+        border-color: Tokens.c.text;
+    }
+    TouchArea {
+        x: root.side;
+        width: root.step * 30;
+        height: root.tall * 24;
+        enabled: !Modal.open;
+        mouse-cursor: pointer;
+        property <int> at: clamp(floor(self.mouse-x / root.step), 0, 29) * 24 + clamp(floor(self.mouse-y / root.tall), 0, 23);
+        clicked => { Past.choose(self.at); }
+        changed mouse-x => { if (self.has-hover) { root.pointed = self.at; } }
+        changed mouse-y => { if (self.has-hover) { root.pointed = self.at; } }
+        changed has-hover => { root.pointed = self.has-hover ? self.at : -1; }
+    }
+    if root.pointed >= 0: PointCard {
+        y: 0px;
+        room: root.width;
+        at: root.side + (floor(root.pointed / 24) + 0.5) * root.step;
+        gap: root.step;
+        ink: Shade.ink();
+        value: Past.value(root.pointed, Past.measure);
+        when: Past.when(root.pointed);
+    }
+}
+
+component Scale inherits HorizontalLayout {
+    spacing: Tokens.s2;
+    alignment: start;
+    Caption { text: Past.low; font-weight: Tokens.regular; }
+    for share in [0, 0.25, 0.5, 0.75, 1]: VerticalLayout { alignment: center; Rectangle { width: Tokens.s4; height: Tokens.s2; border-radius: Tokens.pen; background: Shade.of(share); } }
+    Caption { text: Past.high; font-weight: Tokens.regular; }
+    Rectangle { width: Tokens.s3; }
+    VerticalLayout { alignment: center; Rectangle { width: Tokens.s4; height: Tokens.s2; border-radius: Tokens.pen; background: Shade.of(-1); } }
+    Caption { text: "not recorded"; font-weight: Tokens.regular; }
+}
+
+// A whole day in one picture. Memory and processor share one scale, and what happened stands below in two rows, so
+// nothing covers anything. Moving over it goes back through the day, a click opens that hour.
+component WholeDay inherits VerticalLayout {
+    property <float> pointed: -1;
+    property <PastSpot> spot: root.pointed >= 0 ? Past.spot(root.pointed, Past.day-tick) : { known: false, memory: "", processor: "", when: "", names: "", amounts: "", note: "" };
+    spacing: Tokens.s3;
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.s1;
+            Heading { text: Past.day-title; min-width: 0px; overflow: elide; accessible-live-region: polite; }
+            Body { text: Past.day-text; wrap: word-wrap; }
+        }
+        VerticalLayout { alignment: start; Button { text: "Day before"; kind: ButtonKind.quiet; enabled: Past.has-before; clicked => { Past.turn-day(-1); } } }
+        VerticalLayout { alignment: start; Button { text: "Day after"; kind: ButtonKind.quiet; enabled: Past.has-after; clicked => { Past.turn-day(1); } } }
+    }
+    plot := Rectangle {
+        // The card may reach over what stands below.
+        z: 1;
+        property <length> side: Tokens.core;
+        property <length> across: self.width - self.side;
+        property <length> tall: Tokens.chart * 0.8;
+        property <length> lane: Tokens.s4 + Tokens.s1;
+        property <length> foot: self.tall + 2 * self.lane + Tokens.s2;
+        height: self.foot + Tokens.s5;
+        accessible-role: image;
+        accessible-label: Past.day-title + ". " + Past.day-text;
+        for mark in [1, 0.5, 0]: Caption {
+            x: 0px;
+            width: plot.side - Tokens.s2;
+            y: clamp(plot.tall * (1 - mark) - self.height / 2, 0px, plot.tall - self.height);
+            horizontal-alignment: right;
+            text: round(mark * 100) + "%";
+            font-weight: Tokens.regular;
+        }
+        for mark in [1, 0.5, 0]: Rectangle {
+            x: plot.side;
+            y: plot.tall * (1 - mark);
+            width: plot.across;
+            height: Tokens.line;
+            background: mark == 0 ? Tokens.c.control : Tokens.c.rule;
+        }
+        // The hour that is open below.
+        if Past.chosen >= 0: Rectangle {
+            x: plot.side + mod(Past.chosen, 24) / 24 * plot.across;
+            animate x { duration: Tokens.slow; easing: ease-out; }
+            y: 0px;
+            width: plot.across / 24;
+            height: plot.foot;
+            background: Tokens.press;
+            border-radius: Tokens.pen;
+        }
+        for kind in [1, 0, 2]: Rectangle {
+            x: plot.side;
+            y: 0px;
+            width: plot.across;
+            height: plot.tall;
+            clip: true;
+            property <length> pen: kind == 1 ? 0px : Tokens.pen;
+            property <float> wide: max(1, (self.width - self.pen) / Tokens.line);
+            property <float> high: max(1, (self.height - self.pen) / Tokens.line);
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: parent.wide;
+                viewbox-height: parent.high;
+                commands: Past.day-path(kind, parent.wide, parent.high, Past.day-tick);
+                fill: kind == 1 ? Tokens.memory.with-alpha(22%) : transparent;
+                stroke: kind == 0 ? Tokens.memory : kind == 2 ? Tokens.processor : transparent;
+                stroke-width: parent.pen;
+            }
+        }
+        for name[i] in ["Stutters", "Help"]: Caption {
+            x: 0px;
+            width: plot.side - Tokens.s2;
+            y: plot.tall + Tokens.s2 + i * plot.lane;
+            height: plot.lane;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            text: name;
+            font-weight: Tokens.regular;
+        }
+        for mark in Past.marks: Rectangle {
+            x: plot.side + mark.at * plot.across - self.width / 2;
+            y: plot.tall + Tokens.s2 + (mark.help ? plot.lane : 0px) + (plot.lane - self.height) / 2;
+            width: Tokens.s2;
+            height: self.width;
+            border-radius: mark.help ? Tokens.pen : self.width / 2;
+            background: mark.help ? Tokens.c.good : Tokens.c.warning;
+            accessible-role: image;
+            accessible-label: mark.text;
+        }
+        for name[i] in ["0:00", "6:00", "12:00", "18:00", "24:00"]: Caption {
+            x: plot.side + i / 4 * plot.across - (i == 0 ? 0px : i == 4 ? self.width : self.width / 2);
+            y: plot.foot + Tokens.s1;
+            text: name;
+            font-weight: Tokens.regular;
+        }
+        if root.pointed >= 0: Rectangle {
+            x: plot.side + root.pointed * plot.across;
+            y: 0px;
+            width: Tokens.line;
+            height: plot.foot;
+            background: Tokens.c.text;
+        }
+        TouchArea {
+            x: plot.side;
+            y: 0px;
+            width: plot.across;
+            height: plot.foot;
+            enabled: !Modal.open;
+            mouse-cursor: pointer;
+            // In steps of five minutes, which is what the eye can tell apart here.
+            property <float> at: (clamp(floor(self.mouse-x / self.width * 288), 0, 287) + 0.5) / 288;
+            clicked => { Past.choose-moment(self.at); }
+            changed mouse-x => { if (self.has-hover) { root.pointed = self.at; } }
+            changed has-hover => { root.pointed = self.has-hover ? self.at : -1; }
+        }
+        if root.pointed >= 0: PointCard {
+            y: 0px;
+            left-edge: plot.side;
+            room: plot.across;
+            at: root.pointed * plot.across;
+            ink: root.spot.known ? Tokens.memory : transparent;
+            value: root.spot.known ? root.spot.memory : "Not recorded";
+            ink-2: Tokens.processor;
+            value-2: root.spot.processor;
+            when: root.spot.when;
+            about: "Used the most";
+            names: root.spot.names;
+            amounts: root.spot.amounts;
+            note: root.spot.note;
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        for name[i] in ["Memory", "Processor"]: HorizontalLayout {
+            spacing: Tokens.s2;
+            VerticalLayout { alignment: center; Rectangle { width: Tokens.s4; height: Tokens.pen; background: i == 0 ? Tokens.memory : Tokens.processor; } }
+            Caption { text: name; }
+            Rectangle { width: Tokens.s2; }
+        }
+    }
+}
+
+// One bar for each minute. The scale goes to the top, so 100% is the whole height.
+component Minutes inherits Rectangle {
+    property <int> pointed: -1;
+    property <color> ink: Past.measure == 0 ? Tokens.memory : Tokens.processor;
+    property <length> step: root.width / 60;
+    property <length> tall: Tokens.core;
+    height: root.tall + Tokens.s5;
+    accessible-role: image;
+    accessible-label: Past.title + ". " + Past.text;
+    Rectangle { x: 0px; y: root.tall; width: 100%; height: Tokens.line; background: Tokens.c.control; }
+    for item[i] in Past.minutes: Rectangle {
+        x: i * root.step;
+        width: max(Tokens.line, root.step - Tokens.pen);
+        height: item.share < 0 ? 0px : max(Tokens.pen, root.tall * item.share);
+        y: root.tall - self.height;
+        border-top-left-radius: Tokens.pen;
+        border-top-right-radius: Tokens.pen;
+        background: Past.minute < 0 || Past.minute == i ? root.ink : root.ink.with-alpha(40%);
+    }
+    for part in [0, 15, 30, 45]: Caption { x: part * root.step; y: root.tall + Tokens.s1; text: ":" + (part == 0 ? "00" : part); font-weight: Tokens.regular; }
+    if root.pointed >= 0: Rectangle { x: root.pointed * root.step; y: 0px; width: root.step; height: root.tall; background: Tokens.hover; }
+    TouchArea {
+        height: root.tall;
+        enabled: !Modal.open;
+        mouse-cursor: pointer;
+        property <int> at: clamp(floor(self.mouse-x / root.step), 0, 59);
+        clicked => { Past.choose-minute(Past.minute == self.at ? -1 : self.at); }
+        changed mouse-x => { if (self.has-hover) { root.pointed = self.at; } }
+        changed has-hover => { root.pointed = self.has-hover ? self.at : -1; }
+    }
+    if root.pointed >= 0 && root.pointed < Past.minutes.length: PointCard {
+        y: 0px;
+        room: root.width;
+        at: (root.pointed + 0.5) * root.step;
+        ink: root.ink;
+        value: Past.minutes[root.pointed].value;
+        when: Past.minutes[root.pointed].when;
+        about: "Used the most";
+        names: Past.minutes[root.pointed].names;
+        amounts: Past.minutes[root.pointed].amounts;
+    }
+}
+
+export component LookBack inherits Card {
+    in property <string> week-text;
+    title: "What was going on then?";
+    detail: "One square is one hour. Click one to open its day and its minutes. Names of apps and numbers only, kept for 30 days on this laptop.";
+    init => { Past.start(); }
+    HorizontalLayout {
+        alignment: start;
+        Segmented { label: "Shown"; options: ["Memory", "Processor", "Stutters"]; chosen: Past.measure; choose(index) => { Past.choose-measure(index); } }
+    }
+    if !Past.ready: Body { text: "Reading what was kept"; }
+    if Past.ready: Days { }
+    if Past.ready: Scale { }
+    if Past.ready && Past.note != "": Caption { text: Past.note; font-weight: Tokens.regular; wrap: word-wrap; }
+    if Past.measure == 2 && root.week-text != "": Caption { text: root.week-text; font-weight: Tokens.regular; wrap: word-wrap; }
+    if Past.ready && Past.chosen >= 0: VerticalLayout {
+        spacing: Tokens.s4;
+        Rule { }
+        WholeDay { }
+        Rule { }
+        HorizontalLayout {
+            spacing: Tokens.s2;
+            Heading { text: Past.title; horizontal-stretch: 1; min-width: 0px; overflow: elide; vertical-alignment: center; accessible-live-region: polite; }
+            Button { text: "Hour before"; kind: ButtonKind.quiet; enabled: Past.chosen > 0; clicked => { Past.choose(Past.chosen - 1); } }
+            Button { text: "Hour after"; kind: ButtonKind.quiet; enabled: Past.chosen < 719; clicked => { Past.choose(Past.chosen + 1); } }
+        }
+        Body { text: Past.text; wrap: word-wrap; color: Tokens.c.text; }
+        if Past.minutes.length > 0: Caption { text: Past.measure == 0 ? "How full the memory was, minute by minute" : "How busy the processor was, minute by minute"; }
+        if Past.minutes.length > 0: Minutes { }
+        if Past.apps.length > 0: Caption { text: Past.apps-title; }
+        if Past.apps.length > 0: Lines { items: Past.apps; ink: Past.measure == 0 ? Tokens.memory : Tokens.processor; open-app(name) => { Past.open-app(name); } }
+    }
+    if Past.ready && Past.hardest.length > 0: VerticalLayout {
+        spacing: Tokens.s2;
+        Rule { }
+        Heading { text: "The hardest times"; }
+        for item[i] in Past.hardest: Press {
+            height: words.preferred-height;
+            label: item.title + ". " + item.detail;
+            background: self.pressed ? Tokens.press : self.has-hover ? Tokens.hover : transparent;
+            clicked => { Past.choose-hard(i); }
+            words := HorizontalLayout {
+                padding: Tokens.s2;
+                spacing: Tokens.s3;
+                VerticalLayout { alignment: center; Rectangle { width: Tokens.dot; height: self.width; border-radius: self.width / 2; background: item.memory ? Tokens.memory : Tokens.processor; } }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Tokens.s1;
+                    Text { text: item.title; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; min-width: 0px; overflow: elide; }
+                    Caption { text: item.detail; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+                }
+            }
+        }
+    }
+}

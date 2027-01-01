@@ -1,0 +1,456 @@
+import { Tokens, Modal } from "../tokens.slint";
+import { Press, Icon, Shape, Caption, Badge } from "basics.slint";
+
+// `careful` deletes or resets something: red words on a light red, so it never looks like the other buttons.
+export enum ButtonKind { secondary, primary, quiet, danger, careful }
+
+export component Button inherits Press {
+    in property <string> text;
+    in property <ButtonKind> kind;
+    // The one thing a page is for.
+    in property <bool> large;
+    property <bool> outlined: (root.kind == ButtonKind.secondary || root.kind == ButtonKind.careful) && (Tokens.plain || Tokens.strong-lines);
+    property <bool> filled: root.enabled && (root.kind == ButtonKind.primary || root.kind == ButtonKind.danger);
+    property <color> fill: root.kind == ButtonKind.danger ? Tokens.c.danger : Tokens.c.accent;
+    label: root.text;
+    height: root.large ? Tokens.control-large : Tokens.control;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: Tokens.r2;
+    ring-radius: Tokens.r2;
+    background: root.filled ? root.fill : root.kind == ButtonKind.quiet ? transparent : !root.enabled ? Tokens.hover : root.kind == ButtonKind.careful ? Tokens.c.danger.with-alpha(Tokens.tint) : Tokens.soft;
+    border-width: root.outlined ? Tokens.line : 0px;
+    border-color: root.enabled ? Tokens.c.control : Tokens.c.rule;
+    wash := Rectangle {
+        border-radius: Tokens.r2;
+        background: !root.live ? transparent : root.pressed ? Tokens.press : root.has-hover ? Tokens.hover : transparent;
+        animate background { duration: Tokens.fast; easing: ease-out; }
+    }
+    // The focus ring has the same colour as a filled button, so a light line inside makes it visible.
+    if root.filled && root.keyboard: Rectangle {
+        x: Tokens.focus;
+        y: Tokens.focus;
+        width: parent.width - 2 * Tokens.focus;
+        height: parent.height - 2 * Tokens.focus;
+        border-radius: max(0px, Tokens.r2 - Tokens.focus);
+        border-width: Tokens.line;
+        border-color: Tokens.c.on-accent;
+    }
+    HorizontalLayout {
+        padding-left: root.large ? Tokens.s5 : Tokens.s3 + Tokens.pen;
+        padding-right: root.large ? Tokens.s5 : Tokens.s3 + Tokens.pen;
+        Text {
+            text: root.text;
+            color: !root.enabled ? Tokens.c.text-3 : root.filled ? Tokens.c.on-accent : root.kind == ButtonKind.careful ? Tokens.c.danger : Tokens.c.text;
+            font-size: root.large ? Tokens.lead : Tokens.body;
+            font-weight: root.large ? Tokens.strong : Tokens.medium;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component IconButton inherits Press {
+    in property <Shape> shape;
+    // Where the tip appears, so it never leaves the window.
+    in property <bool> tip-on-left;
+    // Switched on: drawn in the accent colour.
+    in property <bool> on;
+    in property <bool> no-tip;
+    // The tip waits a moment, so a pointer that only passes by does not make it flash.
+    property <bool> waited;
+    changed has-hover => { root.waited = false; }
+    Timer { interval: 400ms; running: root.has-hover && !root.waited; triggered => { root.waited = true; } }
+    width: Tokens.control;
+    height: Tokens.control;
+    background: root.pressed ? Tokens.press : root.has-hover ? Tokens.hover : transparent;
+    animate background { duration: Tokens.fast; easing: ease-out; }
+    Icon {
+        shape: root.shape;
+        ink: root.on ? Tokens.c.accent : Tokens.c.text-2;
+    }
+    if root.waited && root.has-hover && root.live && !root.no-tip: Rectangle {
+        x: root.tip-on-left ? -self.width - Tokens.s1 : root.width + Tokens.s1;
+        width: tip.preferred-width + 2 * Tokens.s2;
+        height: Tokens.s5;
+        background: Tokens.c.text;
+        border-radius: Tokens.r1;
+        tip := Text {
+            text: root.label;
+            color: Tokens.c.canvas;
+            font-size: Tokens.caption;
+            font-weight: Tokens.medium;
+        }
+    }
+}
+
+export component Switch inherits Press {
+    in property <bool> on;
+    accessible-role: switch;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    height: Tokens.control;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        padding-left: Tokens.s1;
+        padding-right: Tokens.s1;
+        spacing: Tokens.s2;
+        VerticalLayout {
+            alignment: center;
+            track := Rectangle {
+                width: Tokens.s6;
+                height: Tokens.s4 + Tokens.s1;
+                border-radius: self.height / 2;
+                background: root.on ? Tokens.on : Tokens.c.surface;
+                border-width: root.on ? 0px : Tokens.line;
+                border-color: Tokens.c.control;
+                Rectangle {
+                    width: Tokens.s3;
+                    height: Tokens.s3;
+                    border-radius: self.width / 2;
+                    x: root.on ? parent.width - self.width - Tokens.s1 : Tokens.s1;
+                    background: root.on ? (Tokens.on == Tokens.c.accent ? Tokens.c.on-accent : Tokens.c.surface) : Tokens.c.control;
+                    animate x { duration: Tokens.fast; easing: ease-out; }
+                }
+            }
+        }
+        // Both words take the same room, so nothing moves when it is switched.
+        Text {
+            width: Tokens.s5;
+            text: root.on ? "On" : "Off";
+            color: Tokens.c.text;
+            font-size: Tokens.body;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component Segmented inherits Rectangle {
+    in property <string> label;
+    in property <[string]> options;
+    in property <int> chosen;
+    in property <bool> in-dialog;
+    callback choose(int);
+    accessible-role: radio-group;
+    accessible-label: root.label;
+    height: Tokens.control;
+    horizontal-stretch: 0;
+    background: Tokens.soft;
+    border-width: Tokens.plain || Tokens.strong-lines ? Tokens.line : 0px;
+    border-color: Tokens.c.control;
+    border-radius: Tokens.r2;
+    HorizontalLayout {
+        for option[index] in root.options: Press {
+            in-dialog: root.in-dialog;
+            label: option;
+            accessible-role: radio-button;
+            accessible-checkable: true;
+            accessible-checked: index == root.chosen;
+            clicked => { root.choose(index); }
+            // Inside the frame, so the frame stays whole.
+            Rectangle {
+                x: Tokens.focus;
+                y: Tokens.focus;
+                width: parent.width - 2 * Tokens.focus;
+                height: parent.height - 2 * Tokens.focus;
+                border-radius: max(0px, Tokens.r2 - Tokens.focus);
+                background: index == root.chosen ? (Tokens.plain ? Tokens.c.text : Tokens.raised) : parent.has-hover ? Tokens.hover : transparent;
+                border-width: index == root.chosen && !Tokens.plain ? Tokens.line : 0px;
+                border-color: Tokens.c.rule;
+            }
+            HorizontalLayout {
+                padding-left: Tokens.s3;
+                padding-right: Tokens.s3;
+                Text {
+                    text: option;
+                    color: index != root.chosen ? Tokens.c.text-2 : Tokens.plain ? Tokens.c.canvas : Tokens.c.text;
+                    font-size: Tokens.body;
+                    font-weight: Tokens.medium;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+// The three views of apps. The same line at the same place on all of them.
+export component AppTabs inherits HorizontalLayout {
+    in property <int> chosen;
+    callback go(int);
+    alignment: start;
+    Segmented { label: "Apps"; options: ["Open now", "Installed", "Start with Windows"]; chosen: root.chosen; choose(index) => { root.go(index); } }
+}
+
+export component SearchBox inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text <=> input.text;
+    callback edited(string);
+    // Enter was pressed.
+    callback accepted(string);
+    public function select() { input.focus(); input.select-all(); }
+    function clear() { input.text = ""; root.edited(""); input.focus(); }
+    height: Tokens.control;
+    background: Tokens.c.surface;
+    border-width: input.has-focus ? Tokens.focus : Tokens.line;
+    border-color: input.has-focus ? Tokens.c.accent : Tokens.c.control;
+    border-radius: Tokens.r2;
+    HorizontalLayout {
+        padding-left: Tokens.s2;
+        spacing: Tokens.s2;
+        VerticalLayout { alignment: center; Icon { shape: Shape.search; } }
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            input := TextInput {
+                width: 100%;
+                height: 100%;
+                enabled: !Modal.open;
+                accessible-role: text-input;
+                accessible-label: root.placeholder;
+                single-line: true;
+                color: Tokens.c.text;
+                font-size: Tokens.body;
+                vertical-alignment: center;
+                selection-background-color: Tokens.c.accent;
+                selection-foreground-color: Tokens.c.on-accent;
+                edited => { root.edited(self.text); }
+                accepted => { if (self.text != "") { root.accepted(self.text); } }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape && self.text != "") {
+                        root.clear();
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+            if input.text == "": Text {
+                x: 0px;
+                width: 100%;
+                height: 100%;
+                text: root.placeholder;
+                color: Tokens.c.text-3;
+                font-size: Tokens.body;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        if input.text != "": IconButton {
+            label: "Clear search";
+            shape: Shape.close;
+            tip-on-left: true;
+            clicked => { root.clear(); }
+        }
+    }
+}
+
+// A short typed value. Enter or leaving the box uses it.
+export component Entry inherits Rectangle {
+    in property <string> text;
+    in property <string> label;
+    in property <string> hint;
+    callback done(string);
+    height: Tokens.control;
+    background: Tokens.c.surface;
+    border-width: input.has-focus ? Tokens.focus : Tokens.line;
+    border-color: input.has-focus ? Tokens.c.accent : Tokens.c.control;
+    border-radius: Tokens.r1;
+    clip: true;
+    property <string> given: root.text;
+    changed given => { input.text = root.given; }
+    init => { input.text = root.given; }
+    function finish() { if (input.text != root.given) { root.done(input.text); } }
+    input := TextInput {
+        x: Tokens.s2;
+        width: parent.width - 2 * Tokens.s2;
+        height: 100%;
+        enabled: !Modal.open;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        single-line: true;
+        color: Tokens.c.text;
+        font-family: Tokens.numbers;
+        font-size: Tokens.body;
+        vertical-alignment: center;
+        selection-background-color: Tokens.c.accent;
+        selection-foreground-color: Tokens.c.on-accent;
+        accepted => { root.finish(); }
+        changed has-focus => { if (!self.has-focus) { root.finish(); } }
+    }
+    if input.text == "" && !input.has-focus: Text { x: Tokens.s2; text: root.hint; color: Tokens.c.text-3; font-size: Tokens.body; }
+}
+
+export component SidebarItem inherits Press {
+    in property <Shape> shape;
+    in property <bool> current;
+    // Its own page is open, and not one below it. What is selected already cannot be chosen again with a screen reader, and
+    // then there would be no way back.
+    in property <bool> here: root.current;
+    // Smaller when the window is too low for all of them.
+    in property <length> most: Tokens.control + Tokens.s1;
+    // What the page would say first, for example how full the memory is.
+    in property <string> value;
+    accessible-role: tab;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.here;
+    border-width: root.current && Tokens.plain ? Tokens.line : 0px;
+    border-color: Tokens.c.control;
+    height: min(Tokens.control + Tokens.s1, root.most);
+    border-radius: Tokens.r2;
+    ring-radius: Tokens.r2;
+    background: root.current ? Tokens.c.accent.with-alpha(Tokens.tint) : root.has-hover ? Tokens.hover : transparent;
+    // Placed by hand: the sidebar decides the width, not the words.
+    HorizontalLayout {
+        x: 0px;
+        width: 100%;
+        height: 100%;
+        padding-left: Tokens.s3;
+        padding-right: Tokens.s3;
+        spacing: Tokens.s3;
+        VerticalLayout {
+            alignment: center;
+            Icon { shape: root.shape; ink: root.current ? Tokens.c.accent : Tokens.c.text-2; }
+        }
+        Text {
+            text: root.label;
+            color: root.current ? Tokens.c.text : Tokens.c.text-2;
+            font-size: Tokens.body;
+            font-weight: root.current ? Tokens.strong : Tokens.medium;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if root.value != "" && root.value != "Waiting": Text {
+            text: root.value;
+            color: Tokens.c.text-3;
+            font-family: Tokens.numbers;
+            font-size: Tokens.caption;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A setting: what it is on the left, the control on the right. Without room for both, the control goes below.
+export component SettingRow inherits Rectangle {
+    in property <string> name;
+    in property <string> detail;
+    // In a list every row has a line above it and the same air on both sides.
+    in property <bool> listed;
+    property <length> air: root.listed ? Tokens.s3 + Tokens.pen : 0px;
+    property <bool> stacked: root.width - box.preferred-width < Tokens.sidebar + Tokens.s4;
+    height: 2 * root.air + (root.stacked ? words.preferred-height + (box.preferred-width > 0px ? Tokens.s3 + box.preferred-height : 0px) : max(words.preferred-height, box.preferred-height));
+    if root.listed: Rectangle { y: 0px; height: Tokens.line; background: Tokens.c.rule; }
+    words := VerticalLayout {
+        x: 0px;
+        y: root.stacked ? root.air : (root.height - self.height) / 2;
+        width: root.stacked ? root.width : root.width - box.preferred-width - (box.preferred-width > 0px ? Tokens.s5 : 0px);
+        height: self.preferred-height;
+        spacing: Tokens.s1;
+        Text { text: root.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; }
+        if root.detail != "": Caption { text: root.detail; wrap: word-wrap; font-weight: Tokens.regular; }
+    }
+    box := HorizontalLayout {
+        x: root.stacked ? 0px : root.width - self.width;
+        y: root.stacked ? root.height - root.air - self.height : (root.height - self.height) / 2;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        @children
+    }
+}
+
+// A line that leads somewhere, or does something. Then it says what.
+export component MenuLine inherits Press {
+    in property <string> action;
+    in property <Shape> shape;
+    in property <string> name;
+    in property <string> detail;
+    label: (root.action == "" ? "" : root.action + ". ") + root.name + (root.detail == "" ? "" : ". " + root.detail);
+    // Two lines of words and the same air above and below, whatever the letters are.
+    height: max(Tokens.badge, words.preferred-height) + 2 * Tokens.s3;
+    border-radius: Tokens.r3;
+    ring-radius: Tokens.r3;
+    background: root.pressed ? Tokens.press : root.has-hover ? Tokens.hover : transparent;
+    animate background { duration: Tokens.fast; easing: ease-out; }
+    HorizontalLayout {
+        x: 0px;
+        width: 100%;
+        height: 100%;
+        padding-left: Tokens.pad;
+        padding-right: Tokens.pad;
+        spacing: Tokens.s4;
+        VerticalLayout { alignment: center; Badge { shape: root.shape; } }
+        words := VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Tokens.pen;
+            Text { text: root.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; min-width: 0px; overflow: elide; }
+            if root.detail != "": Caption { text: root.detail; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+        }
+        if root.action == "": VerticalLayout { alignment: center; Icon { shape: Shape.unfold; ink: root.has-hover ? Tokens.c.accent : Tokens.c.text-3; } }
+        if root.action != "": Text { text: root.action; color: Tokens.c.accent; font-size: Tokens.body; font-weight: Tokens.medium; vertical-alignment: center; }
+    }
+}
+
+export global LinkSize {
+    out property <length> tall: 2 * Tokens.s4 + 2 * Tokens.s1 + Tokens.body * 1.4 + Tokens.lead * 1.4 + Tokens.caption * 1.5;
+}
+
+// A card that leads somewhere: its picture, its name, and what is so right now in large letters.
+export component LinkCard inherits Press {
+    in property <Shape> shape;
+    in property <string> name;
+    in property <string> value;
+    in property <string> detail;
+    label: root.name + ". " + (root.value == "" ? "" : root.value + ". ") + root.detail;
+    height: LinkSize.tall;
+    border-radius: Tokens.r3;
+    ring-radius: Tokens.r3;
+    border-width: Tokens.line;
+    border-color: root.has-hover ? Tokens.c.control : Tokens.c.rule;
+    background: root.pressed ? Tokens.press : Tokens.c.surface;
+    animate border-color { duration: Tokens.fast; }
+    HorizontalLayout {
+        x: 0px;
+        width: 100%;
+        height: 100%;
+        padding: Tokens.s4;
+        spacing: Tokens.s3;
+        VerticalLayout { alignment: LayoutAlignment.start; Badge { shape: root.shape; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: LayoutAlignment.center;
+            spacing: Tokens.s1;
+            Text { text: root.name; color: root.value == "" ? Tokens.c.text : Tokens.c.text-2; font-size: Tokens.body; font-weight: root.value == "" ? Tokens.strong : Tokens.medium; overflow: elide; min-width: 0px; }
+            if root.value != "": Text { text: root.value; color: Tokens.c.text; font-size: Tokens.lead; font-weight: Tokens.strong; overflow: elide; min-width: 0px; }
+            Rectangle {
+                min-width: 0px;
+                height: Tokens.caption * (root.value == "" ? 2.8 : 1.4);
+                clip: true;
+                Caption { width: 100%; height: 100%; text: root.detail; font-weight: Tokens.regular; wrap: root.value == "" ? TextWrap.word-wrap : TextWrap.no-wrap; overflow: elide; vertical-alignment: top; }
+            }
+        }
+        VerticalLayout { alignment: LayoutAlignment.center; Icon { shape: Shape.unfold; ink: root.has-hover ? Tokens.c.accent : Tokens.c.text-3; } }
+    }
+}
+
+export struct LinkItem { shape: Shape, name: string, detail: string }
+
+// Such cards beside each other, two in a row where there is room.
+export component LinkGrid inherits Rectangle {
+    in property <[LinkItem]> items;
+    // What is so right now. Asked for each card by itself, so a new number does not draw all of them again.
+    pure callback worth(int) -> string;
+    callback chosen(int);
+    property <int> across: root.width > Tokens.sidebar * 2.6 ? 2 : 1;
+    property <length> step: (root.width + Tokens.s3) / root.across;
+    height: max(0px, ceil(root.items.length / root.across) * (LinkSize.tall + Tokens.s3) - Tokens.s3);
+    for item[i] in root.items: LinkCard {
+        x: mod(i, root.across) * root.step;
+        y: floor(i / root.across) * (LinkSize.tall + Tokens.s3);
+        width: root.step - Tokens.s3;
+        shape: item.shape;
+        name: item.name;
+        value: root.worth(i);
+        detail: item.detail;
+        clicked => { root.chosen(i); }
+    }
+}

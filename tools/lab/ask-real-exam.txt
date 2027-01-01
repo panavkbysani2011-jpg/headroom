@@ -1,0 +1,122 @@
+# The exam that is never taught: 118 real questions. More than one meaning can be right.
+# Titles of real questions from Super User (https://superuser.com), by its users, licence CC BY-SA 4.0. The number leads to
+# the question and its author: https://superuser.com/q/<number>. Chosen by subject, the meaning was added by Claude.
+# number | every meaning that is right | title
+1758056|slow|Browsing OneDrive folders with Explorer on Windows 11 Slow
+1922912|crash,black,restart|Lenovo ThinkPad E14 Gen 2 keeps shutting down
+79039|failing|Does an audible click with OS not responding for 1-2 seconds indicate a faulty hard-drive?
+1715734|slow|Slow file explorer on Windows 11
+1684628|startup,popups|When I Start my Windows 11 computer, the terminal pops up saying: Error writing proxy settings. (5) Access is denied
+1267717|failing|Hard Drive suddenly became unresponsive, recovered on reboot. What to do next?
+1324782|option,leave|Make windows honor my setting to do nothing when I close the lid of my computer
+1919699|crash,upgrade|Why does my laptop become unstable and randomly shuts down, after increase of RAM from 16GB to 32GB?
+1937750|internet,slow|Slow internet connection on Lenovo Legion 5
+459957|black|Thinkpad T60 does not turn on
+1935302|heat|How to deal with a potentially broken hardware fan not accessible for control? The fan only reacts to hardware temperature changes
+1692847|bluetooth,sound|Bluetooth headset doesn't work as headphones only as hands-free (headset) on windows 11
+1848531|upgrade,slow|Can a MicroSD card help speed up my Mini PC?
+1905733|update|Windows feature update failed (code 0x80070052)
+1939086|crash|File Explorer alternately works for 18 seconds and crashes 4 times
+1910600|camera|Why are my PC’s cameras — both integrated and external USB camera — showing green/purple tint on some applications?
+521483|heat|Laptop overheating after doing the usual cleaning routine
+1939108|crash,display|Explorer.exe Crashes When Connecting Second Monitor
+948157|startup|iTunes starts automatically at startup on Windows 10
+976329|option|How to turn off spelling and grammar check in OneNote on Windows 10
+214123|option|How to stop my laptop's screen from rotating when I press Alt + Arrow?
+1937627|internet|From time to time I go to use my laptop (HP EliteBook 840 G8) and it doesn't see a network card so I can't connect to a WiFi network. What can I do?
+1936460|option|I want to move taskbar icons on the bar, but they don't stay where I put them. If possible, how do I do this in Windows 11?
+1937181|option|How do I change my time zone in Windows 11?
+54813|failing|Hard drive issues - SpinRite vs. S.M.A.R.T
+581020|display,option|Unable to get 2560 X 1440 resolution to work
+1862|upgrade|Is it possible to upgrade the graphics card in modern laptops?
+636617|option,display|Disabling laptop monitor on boot?
+1884216|popups,option|How to prevent ads for Windows AI from popping up on my computer?
+1907761|crash,black|My laptop auto shutdown and won't turn on, i need to wait 1 hour to make it turn on again
+1938168|printer|Error 0x0000709 when connecting to a shared printer in Windows 11
+1868815|remove|What is the correct way to uninstall software on Windows?
+1934994|crash,slow,open|Why does my PC have problems with restart, shut down and games?
+56832|none,specs,upgrade|Buying a laptop, specs are confusing me
+1702613|option,remove|How can I remove 'Move to OneDrive' from the context menu?
+1924429|popups,option|How do I get rid of this Adobe Acrobat “Make Adobe Acrobat your default PDF app” notification?
+1310471|bluetooth|How do I keep my bluetooth headphones from connecting to my windows 10 machine when it's connected to my phone?
+13803|option,hands|What is the easiest way to disable the touch pad on a laptop?
+1904087|display|How do I disconnect a monitor when I switch to a different input?
+1743906|heat|How to max out dell laptop internal fans without Alienware Command Center?
+1779463|usb|New external SSD acting up, no eject option
+1008809|crash,battery,black|Laptop shuts down suddenly when running on battery
+1916788|hands|Why does my control key sometimes act as if it is being pressed even when not being pressed?
+1919382|hands,display,black|Got this black bar on right side of laptop display
+1907567|processor,option,heat|How to reduce CPU clock speed without sacrificing too much performance on Windows 11?
+1918033|display|Lenovo Thinkvision M15 Monitor powers on, won't show display from HP laptop
+1175249|option|Why does my laptop lock after 2 minutes of inactivity despite settings saying otherwise?
+1480461|safe|Is BitLocker useful in the case of stolen laptop?
+1939660|failing,heat|Why does my Lenovo notebook make weird “tok-tok-tok” noises?
+1689421|option|How do I hide the volume icon in Windows 11?
+1691889|hands,option|Windows 11 - Touchpad movement feels sloppy and too smooth, not sharp
+1930487|bluetooth,sound|Why is audio not playing through Bluetooth headphones on my HP EliteBook 845 running Windows 11 25H2?
+1734646|battery,wear|Why does my laptop battery only charge to 95%?
+133707|display|How can I connect a DVI monitor to the VGA port in my laptop?
+1816604|backup|Is it possible to make a full image backup of an SSD on Windows?
+1418808|black,slow,crash|My laptop keep freezing randomly
+1925180|option|How can I increase the height of the taskbar on Windows 11?
+313412|battery|How can I save energy when using a notebook?
+1936009|slow,open|Why are videos very slow to open with VLC 3.0.23 in Windows 11?
+1938102|failing,backup|Is it possible to recover data from a Windows 11 PC on which Drive C is corrupt before resetting machine?
+1937732|processor|Why is DWM strangely taking up too much GPU on my Windows 11 system?
+543788|popups|How can I stop the popup "pcdrsysinfosoftware.p5x - Entry Point Not Found"?
+1907062|option|How to stop laptop from turning off display when watching videos in Windows 11?
+1112985|option|Change color of scrollbar in windows 10
+1827417|option|How to never combine taskbar buttons but also hide labels (so only small icons left) in Windows 11?
+421|battery|How to get the most out of laptop battery life of a Windows PC?
+1702251|option|How to hide notification icon in system tray on windows 11
+1938674|backup|As the sole user of a PC, which most simplifies backing up my data: when programs are installed "for all users" or "for just me"?
+1938251|processor,memory,slow|Why am I experiencing high CPU and memory utilization on my HP laptop running Windows 11?
+1098390|crash,slow,black|Windows explorer freezes when using Open with option
+1687419|option,remove|How to delete the news widget in windows 11?
+1908742|heat|Why does my HP 15-bs1xx series i5 laptop fan spin fast after I click the power button?
+1775913|option|How to enlarge the brightness range on Windows 11?
+1083607|option,hands|Samsung Series 5 display brightness keys not working after Windows 10 upgrade
+1925915|battery|Acer laptop battery not charging - could it be software?
+855067|heat|Wild CPU temperature fluctuations during stress test
+1938200|option|Windows Auto-Hide Taskbar crossing Multiple Displays
+396105|none,battery,upgrade,wear|Is it safe to replace a 4400mAh laptop battery with a 8800mAh battery?
+1685288|update|'This PC is ready for Windows 11' but not getting the update
+1717809|option|How to remove a Work Account from Windows 11
+1934851|slow,changed,processor|Why does my laptop throttle very often since last BIOS/Windows update?
+346147|sound|Why do the speakers rattle in my Dell XPS 15 l501x?
+1693183|changed,slow|Slow performance after upgrade to Windows 11
+1876857|open,slow|Why is the calculator taking a long time to load since Windows 11 24H2 update?
+1941634|option|Why does my Dell Latitude 7420 (Windows 11) turn off the display and locks after inactivity despite sleep and display timeouts set to “Never?”
+1936563|camera|Can't start your camera ErrorCode 0xC00D36DE Windows 11
+1725144|option|How to Change Language of Windows 11 Single Language Without Format
+641323|display|Why does my projector only show my desktop background and not the desktop icons?
+92011|battery,wear|Should I remove my laptop battery?
+273071|heat|Is a laptop cooler really effective and useful?
+1906184|processor,option|How do I stop my Windows laptop from automatically overclocking my CPU?
+1932914|display,black|Why does my internal laptop screen (Lenovo IdeaPad Slim 5i) stay black and only works with an external monitor?
+1916766|none|How to deal with an ant infestation in laptops?
+1007968|none,heat|What lubricants can be safely added to a laptop fan?
+1053049|option|Windows 10 keeps changing default browser to Internet Explorer at reboot
+24561|none,leave|Can Windows Defrag while Laptop is Closed?
+1001649|update|Windows 10 update stuck on endless "Retry"
+1380203|heat,failing|Laptop noisy sound - fan or HDD?
+1936885|bluetooth|Why sometimes the Bluetooth button disappears from my computer and all Bluetooth connected devices just disconnect?
+1890948|sound|Buzzing audio sound in laptop
+1926220|heat|Have this laptop's temperature sensors gone arwy and how to investigate?
+1931257|hands|Surface Laptop 2: Keyboard And Trackpad Unresponsive After Disconnect And Sleep
+956377|popups,option|How can I stop the "Get Office 365" notifications in Windows 10?
+1383401|none,option|How to take screenshots on a Windows laptop?
+1903034|heat|I suspect my PC's CPU fan isn't working but I don't know how to check?
+869732|battery|"No Battery is Detected" but battery works
+984726|upgrade,black|Why can’t my Asus laptop boot into Windows after a RAM upgrade?
+199539|none,heat|Do I risk destroying the fan if I use a vacuum cleaner on my laptop?
+228841|safe|Is there a point to using theft tracking software like Prey on my laptop, if you have login security?
+1913993|display|How to share one monitor between a laptop and a desktop PC?
+71095|none|Are universal power supplies for laptops worth it?
+441669|none|What's with the 1366x768 resolution for laptops/notebooks?
+1938734|none|How do I reset the Claude Code VS Code extension to use my Claude subscription instead of a deleted API key's deployment?
+1642764|none|Is anyone familiar with this notation for a drive letter in windows H:35\?
+1658941|none|Is there a 32 bit version of Windows 11
+1416238|none|How to copy URL from Hyperlink in Adobe Reader DC?
+1895156|none|How do I preserve layers when saving in MS Paint?
+330979|none,usb|Adaptor that allows me to use a PCI card via a USB connection

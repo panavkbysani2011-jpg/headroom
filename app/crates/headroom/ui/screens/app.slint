@@ -1,0 +1,122 @@
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Rule } from "../components/basics.slint";
+import { Button, ButtonKind, Segmented } from "../components/controls.slint";
+import { Facts, FactRow } from "../components/live.slint";
+import { Names, AppPicture } from "../components/data.slint";
+import { Changes } from "history.slint";
+import { EventRow, EventLine, UsualRow, UsualLine, Section } from "watchdog.slint";
+
+export global OneApp {
+    in property <string> name;
+    // What the maker wrote into the file.
+    in property <string> what;
+    in property <string> maker;
+    in property <string> place;
+    in property <string> note;
+    // Since when it is open, and who opened it.
+    in property <string> since;
+    in property <string> origin;
+    // What the browser inside of it holds as well, or whom it works for.
+    in property <string> carries;
+    in property <bool> closable;
+    in property <bool> running;
+    in property <bool> calm;
+    in property <bool> protected;
+    // 0 Headroom decides, 1 always waits, 2 never touched
+    in property <int> rule;
+    // Everything else waits for this app.
+    in property <bool> first;
+    callback choose-rule(int);
+    callback go-first();
+    // The person wants to know when its work is over.
+    in property <bool> waits;
+    callback tell();
+    in property <[FactRow]> facts;
+    in property <[UsualRow]> usual;
+    in property <[EventRow]> events;
+    callback look(string);
+    callback show-place();
+    callback go-deeper();
+    callback close();
+    callback start-over();
+    // Asks first, from any page.
+    callback ask-close(string);
+}
+
+export component OneAppScreen inherits VerticalLayout {
+    in property <bool> narrow;
+    callback leave();
+    callback ask-close();
+    // Close it and open it again.
+    callback ask-again();
+    property <string> title: Names.plain(OneApp.name);
+    property <bool> fixed: Names.untouchable(OneApp.name) && !OneApp.calm;
+    spacing: Tokens.s5;
+    VerticalLayout {
+        spacing: Tokens.s2;
+        HorizontalLayout {
+            alignment: start;
+            Button { text: "Back"; kind: ButtonKind.quiet; clicked => { root.leave(); } }
+        }
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            VerticalLayout { alignment: start; AppPicture { key: OneApp.name; side: Tokens.picture-large; } }
+            VerticalLayout {
+                alignment: center;
+                spacing: Tokens.s1;
+                horizontal-stretch: 1;
+                Title { text: root.title; overflow: elide; min-width: 0px; }
+                Body { min-width: 0px; text: (OneApp.what == "" || OneApp.what == root.title ? "" : OneApp.what + ". ") + OneApp.maker + (root.title == OneApp.name ? "" : " Its file is called " + OneApp.name + "."); wrap: word-wrap; }
+            }
+        }
+    }
+    Facts { items: OneApp.facts; }
+    if OneApp.carries != "": Body { text: OneApp.carries; wrap: word-wrap; }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        if !root.fixed: Button { text: OneApp.calm ? "Resume" : "Pause"; enabled: OneApp.running && !OneApp.protected; clicked => { Changes.calm(OneApp.name); } }
+        if !root.fixed || OneApp.first: Button { text: OneApp.first ? "End full speed" : "Give it full speed"; enabled: OneApp.running || OneApp.first; clicked => { OneApp.go-first(); } }
+        Button { text: "Open its folder"; enabled: OneApp.place != ""; clicked => { OneApp.show-place(); } }
+        if !root.fixed: Button { text: "Ask it to close"; enabled: OneApp.closable && OneApp.running; clicked => { root.ask-close(); } }
+        if !root.fixed: Button { text: "Start it again"; enabled: OneApp.closable && OneApp.running; clicked => { root.ask-again(); } }
+    }
+    HorizontalLayout {
+        spacing: Tokens.s4;
+        VerticalLayout { alignment: center; Button { text: OneApp.waits ? "Do not tell me" : "Tell me when it is done"; enabled: OneApp.running || OneApp.waits; clicked => { OneApp.tell(); } } }
+        Caption { text: OneApp.waits ? "Waiting. One message comes when it and everything it started have been quiet for half a minute. The laptop stays awake until then, unless you close it." : "For a copy, an export, an install or a build. The laptop does not go to sleep before it is over."; font-weight: Tokens.regular; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+    }
+    if OneApp.note != "": Caption { text: OneApp.note; font-weight: Tokens.regular; wrap: word-wrap; }
+    if !root.fixed: Section {
+        title: "Your rule for it";
+        detail: OneApp.rule == 1 ? "After a minute in the background it stands still and uses nothing but its memory. It goes on the moment you point at it or open it. Every five minutes it catches up for 20 seconds, so messages still arrive." : OneApp.rule == 2 ? "Headroom never touches it, whatever happens." : "It is touched only when it holds others up, and only as long as that measurably helps.";
+        HorizontalLayout {
+            alignment: start;
+            Segmented { label: "Your rule for " + root.title; options: ["Headroom decides", "Pause when not used", "Never touch"]; chosen: OneApp.rule; choose(index) => { OneApp.choose-rule(index); } }
+        }
+    }
+    if OneApp.usual.length > 0: Section {
+        title: "Memory it usually holds";
+        detail: "The band is what this app holds most of the time on this laptop. The mark is now. This also counts memory that Windows has moved to the drive.";
+        for item in OneApp.usual: UsualLine { item: item; narrow: root.narrow; }
+    }
+    Section {
+        title: "What automatic help noticed and did";
+        detail: OneApp.events.length == 0 ? "Nothing in the last 30 days." : "The last 30 days, newest first.";
+        VerticalLayout {
+            for item[i] in OneApp.events: VerticalLayout {
+                if i > 0: Rule { }
+                EventLine { item: item; narrow: root.narrow; }
+            }
+        }
+    }
+    if OneApp.running: Section {
+        title: "Go deeper";
+        detail: "Each process of it with its command, memory, threads, loaded files and connections.";
+        HorizontalLayout { alignment: start; Button { text: "Open its processes"; clicked => { OneApp.go-deeper(); } } }
+    }
+    if OneApp.place != "": Section {
+        title: "Where it is";
+        Caption { text: OneApp.place; font-weight: Tokens.regular; wrap: char-wrap; }
+    }
+}

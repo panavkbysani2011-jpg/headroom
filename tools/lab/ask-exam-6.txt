@@ -1,0 +1,50 @@
+# Written before any small language network was tried. Loose, short, wrong spelling, other pictures than in the lessons. Never taught while models are compared.
+slow: my laptop has become a snail | takes forever to do literally anything | why r u so laggy | everything stutters when i scroll | i click and then i wait and wait | it froze for a few secs again | games run like a powerpoint | performance is awful lately | the whole thing feels heavy
+memory: how much ram is left | what ate my ram | am i running low on memory | ram usage breakdown | which app is the greediest with memory | is 6 gigs used ok | show memory usage
+free: clean up the ram | speed this thing up | boost it | pls make it faster i have a match in 2 min | do the thing that makes it quick again | drop whatever isnt needed from memory | refresh the memory
+processor: whats using all my cpu | cpu at 100 percent help | something is running in the background and i dont know what | who is keeping the processor busy | why is the cpu so high when i do nothing
+heat: my lap is burning | fan wont shut up | sounds like a jet engine | temperature check | is 90 degrees too hot | the bottom gets really warm | why does it blow so loud
+battery: how long will the battery last | dies after two hours | battery goes down super quick | can i make it through the day without charger | whats draining my charge | why is it not charging past 80
+wear: is my battery dying of old age | battery health | how worn out is the battery | should i replace the battery | what capacity does my battery still have
+space: disk is full | c drive is red | cant save my file no room | need to free up storage | running out of gigabytes | how do i get more space on this
+big: what are my biggest files | which folder is so huge | what is eating my drive | where did all my storage go | show the largest stuff
+internet: wifi is trash | no connection | why cant i load any page | website wont open | my ping is horrible | net keeps dropping | connected but no internet
+startup: too many things open when i turn it on | what launches at boot | stop apps from starting on their own | boot takes 5 minutes | why does spotify open every time i log in
+crash: my game just closed itself | why did it shut down by itself | blue screen what now | app keeps crashing | what crashed yesterday | it restarted out of nowhere
+safe: am i protected | is my antivirus on | is the firewall running | how secure is this laptop | is everything encrypted
+update: are there updates | is windows up to date | why does it want to update again | update stuck at 30 percent | when was it updated last
+restart: when did i last reboot | how long has it been on | should i restart | uptime
+check: run a full checkup | give the whole thing a look over | is everything ok with my laptop | check everything for me | find whats wrong
+specs: what cpu do i have | how much ram is in here | which graphics card is this | what model is my laptop | tell me the specs
+upgrade: would more ram help | is an ssd worth it | should i buy a new laptop | can i make it better with new parts | do i need 16 gb
+did: what have you done today | what did headroom change | did you help with anything | show me what you did | what happened while i was away
+lag: is it about to lag | when does it usually get slow | will it stutter during my game | predict the next lag | which time of day is worst
+app: what is chrome doing | is discord using a lot | tell me about spotify | how heavy is teams | what is onedrive for
+close: kill chrome | shut down discord | get rid of the open teams window | quit steam now | end zoom
+calm: make discord use less | slow down onedrive | keep chrome from hogging everything | throttle steam while i play | tell teams to chill
+class: will zoom work for my lesson | ready for the exam | is my mic and internet ok for the call | check before my presentation | can i join class like this
+leave: can i shut the lid | anything still running before i go | is it safe to turn it off now | will my download finish if i close it
+sound: i cant hear anything | speakers dead | headphones plugged in but silent | audio is gone | video plays without sound
+microphone: they cant hear me | mic is not picking up | nobody hears me on discord | my voice doesnt come through
+camera: webcam is black | they cant see me | camera not found | zoom shows no picture of me
+bluetooth: airpods wont pair | cant find my headphones | bluetooth mouse keeps disconnecting | why does my speaker not connect wirelessly
+usb: my stick doesnt show up | external drive not recognised | plugged in my phone nothing happens | usb port seems dead
+display: monitor stays black | hdmi shows nothing | projector isnt picking it up | second monitor not detected
+printer: printer wont print | says printer offline | paper doesnt come out | cant find the printer
+black: screen went black but its on | frozen cant move the mouse | nothing on the screen | completely stuck
+open: word wont start | photoshop does not launch | i double click and nothing opens | game closes right after opening
+popups: ads keep popping up | annoying notifications all the time | something opens ads in my browser | how do i stop these windows
+virus: think i got hacked | clicked a weird link | is this malware | my browser changed by itself | strange program i never installed
+scam: microsoft called me and wants access | someone says i have to pay to unlock | a guy wants teamviewer | email says they have my password and want bitcoin
+danger: my battery is puffy | i spilled coffee on it | smells burnt | there is smoke coming out | laptop got wet
+failing: my files vanished | drive makes clicking noises | documents are gone | says the disk needs repair
+backup: do i have a copy of my files | are my photos safe if it dies | back up my homework | what isnt in the cloud
+learned: what do you know about how i use it | what patterns did you find | which app do i open first usually | how smart are you by now
+privacy: do you send my data anywhere | what do you store about me | is this spying on me | who can see this | delete everything you know
+option: make the text bigger | turn on dark mode | change my wallpaper | where do i turn off sounds of windows | switch off the lock screen ads
+remove: uninstall mcafee | delete that game | get this app off my laptop | how do i remove candy crush
+hands: a key is broken | test my keyboard | some pixels look dead | touchpad acts weird
+auto: turn off the automatic help | stop doing things by yourself | let it run on its own | is automatic help on
+today: how long was i on youtube today | what did i do all day | my screen time | which app did i use most this week
+hello: hey | what can you do | help | how does this work
+none: whats the weather | write my essay | who won the match | tell me a joke | what is 12 times 9 | order a pizza | i love you

@@ -1,0 +1,24 @@
+[package]
+name = "headroom-ui"
+# Not the version of the program: a new number would build all of it again, which takes most of an hour.
+version = "0.5.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The code made from the screens is very large, and its compiler needs almost 4 GB of memory. On its own it is made once
+# and used by the app and by its tests, and only again when a screen changes.
+[dependencies]
+# Software drawing only: no graphics driver loaded, so less memory, a smaller file and faster builds.
+slint = { version = "1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility", "raw-window-handle-06"] }
+
+# There is nothing to test in here, so this large part is not compiled a second time for tests.
+[lib]
+test = false
+doctest = false
+
+[build-dependencies]
+slint-build = "1"
+
+[lints]
+workspace = true

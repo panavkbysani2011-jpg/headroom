@@ -1,0 +1,19 @@
+# family of the package | name | what it is, and what is gone without it
+Microsoft.Copilot_8wekyb3d8bbwe|Copilot|The assistant of Microsoft as an app. In the browser it still works.
+Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe|Microsoft 365 Copilot|A start page for Office with Copilot in it. Word and Excel stay.
+MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy|Widgets|The panel with weather and news at the edge of the taskbar.
+Microsoft.BingNews_8wekyb3d8bbwe|News|News from Microsoft. The Widgets panel can miss them.
+Microsoft.BingWeather_8wekyb3d8bbwe|Weather|The weather as an app.
+Microsoft.BingSearch_8wekyb3d8bbwe|Web results in search|Answers from the internet in the search of Windows. Your files are still found.
+Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe|Solitaire|Card games with advertising. A game without an account can be lost.
+Clipchamp.Clipchamp_yxz26nhyzhsrt|Clipchamp|Cuts videos. Projects that are only on this laptop can be lost.
+Microsoft.OutlookForWindows_8wekyb3d8bbwe|Outlook (new)|Mail and calendar. Mail stays with your provider. The Outlook of Office stays.
+Microsoft.YourPhone_8wekyb3d8bbwe|Phone Link|Shows messages and pictures of your phone.
+Microsoft.Todos_8wekyb3d8bbwe|To Do|Lists of tasks. They stay in your Microsoft account.
+Microsoft.ZuneVideo_8wekyb3d8bbwe|Films and TV|An old player for videos. Media Player stays.
+Microsoft.GetHelp_8wekyb3d8bbwe|Get Help|Help of Microsoft. Some repair pages in Settings open it.
+Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe|Feedback Hub|Sends feedback about Windows to Microsoft.
+MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe|Quick Assist|Lets somebody else see and control your screen to help you.
+MicrosoftCorporationII.MicrosoftFamily_8wekyb3d8bbwe|Family|Rules and screen time for a family. Leave it if a parent uses it.
+Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe|Power Automate|Records steps and repeats them.
+Microsoft.MixedRealityLink_8wekyb3d8bbwe|Mixed Reality Link|Connects glasses for virtual reality.

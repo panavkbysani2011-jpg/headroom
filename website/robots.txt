@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://headroom-windows.vercel.app/sitemap.xml

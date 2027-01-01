@@ -1,0 +1,49 @@
+# The exam that counts. Written after the lessons, not looked at while teaching, never taught. Made up, not from users.
+slow: why does my laptop think so long before it does something | it takes ages until a window appears | my minecraft is at 12 fps | the whole thing drags | i click and three seconds later it reacts
+memory: whats eating all of my ram | do i have enough ram for blender | ram is at 95 | how come so much memory is taken
+free: do your magic and make it quick again | please get my ram back | i wanna game so clean the laptop | lighten the load on my laptop
+processor: which task keeps my cpu so busy | is anything working in the background right now | cpu goes to 100 for no reason
+heat: i could fry an egg on this laptop | does my processor overheat | the fan sounds like a plane | how warm is it inside
+battery: my battery is empty by noon | why does it lose so much charge overnight | it says plugged in but stays at 60 | get more hours out of my battery
+wear: has my battery aged | is the battery at the end of its life | how much can my battery hold today compared with the first day
+space: there is not enough room to install the game | my laptop says the disk is nearly full | throw away the junk please
+big: what is it that takes 100 gb on my laptop | show me what i could delete | are there giant files somewhere
+internet: whatsapp web does not connect | my downloads are super slow today | why am i offline | i keep getting kicked out of my game because of the connection
+startup: it takes five minutes until i can use it in the morning | i dont want steam to open on its own | what loads when i log in
+crash: my game kicked me to the desktop | the laptop went off in the middle of my work | excel died twice today | what was that blue screen
+safe: how good is my protection | would a thief see my photos | is my laptop open to attacks | are all guards on
+update: is my system up to date | the update has been at 20 percent for an hour | windows refuses to update
+restart: do you think a reboot is due | how long have i not restarted
+check: have a look at my laptop and tell me what to improve | is anything not right with this laptop | inspect my laptop from top to bottom | whats the state of my laptop
+specs: which intel chip is inside | what is the size of my memory | is there a graphics card in my laptop | tell me about my hardware
+did: what were your last actions | i dont like what you did take it back | have you done anything useful yet
+lag: when can i expect the next stutter | which hour is worst for lag | what am i going to open next
+app: whats the deal with vmmem | does steam eat many resources | what do you know about discord
+close: get chrome closed | word is hanging please end it | make all the open programs go away
+calm: discord should take less while i play | can chrome be held back | turn spotify down so it needs less power
+class: teacher starts the zoom in 5 min am i good to go | i have a job interview online later is my laptop ready
+leave: is it fine if i shut it now | anything unfinished before i switch off
+sound: my laptop makes no noise at all | there is no audio in the movie | headphones plugged in but nothing to hear
+microphone: my teammates say i am silent | does anything record my voice | mic check
+camera: zoom shows a black square instead of me | the little camera light is on who uses it
+bluetooth: my buds dont show up | cant get my headset paired | the wireless keyboard lost connection
+usb: my memory stick stays invisible | windows ignores my external drive | nothing pops up when i insert a usb
+display: i want my laptop on the tv | extended display is not showing | the picture on the projector is missing
+printer: my homework wont print | the printer ignores my laptop
+black: all i have is a dark screen | the bar at the bottom is missing | everything is stuck and i cant click
+open: fortnite does not come up | clicking the zoom icon has no effect | word gives an error at the beginning
+popups: chrome is full of ads | how to make windows shut up with those messages | these windows keep popping up in the corner
+virus: my laptop behaves strangely i think it is infected | how to get malware off my laptop | i ran a cracked game and now im scared
+scam: someone from microsoft is on the phone | a website locked my browser and wants money | they told me to type a command to verify
+danger: there was a rain leak and my laptop is soaked | my trackpad is pushed up by the battery | i smell something burnt near the laptop
+failing: where are my documents they were here yesterday | the harddisk is making scratching sounds | i emptied the recycle bin by mistake
+backup: what if my laptop is stolen are my files somewhere else | how to keep a second copy of my pictures
+learned: are you a real ai | what patterns did you notice | who trained you
+privacy: does anyone else see my activity | do you upload my files | what is recorded about me
+option: i hate the bright look make it black | how can i see the file endings | the widgets annoy me
+remove: how do i throw minecraft off my laptop | stuff that came with the laptop and nobody needs | which apps are outdated
+hands: my enter key is dead | is my display ok or does it have broken pixels | the mouse pad does not react to my finger
+auto: just handle it on your own from now on | i dont want you to do anything by yourself
+today: how much did i use youtube and discord today | get my programs from before the reboot back
+hello: whats up | tell me your features | thanks that helped | what is this app good for
+none: what should i eat tonight | who won the world cup | can you solve x squared equals 9 | how many bones does a human have | sing me something | where is my mom

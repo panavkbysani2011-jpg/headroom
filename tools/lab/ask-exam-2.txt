@@ -1,0 +1,49 @@
+# The second exam. Written after the model was finished, scored once, and never used for teaching. Made up, not from users.
+slow: everything on here moves like a snail | i press save and wait forever | scrolling is jerky | my laptop cant keep up when i have many tabs
+memory: which thing is hogging all the ram | ram is maxed out | show how much memory each app has
+free: give my laptop a boost before i play | get rid of stuff in ram | make this computer snappy
+processor: task manager says 100 percent cpu | what is my processor working on | something heavy runs in the background
+heat: the underside is boiling | how many degrees does my cpu have | why is the fan running nonstop | it is roasting my lap
+battery: how much longer can i work without the charger | it wont charge past 40 | my laptop dies in the middle of class | what eats my battery
+wear: is my battery still ok after three years | battery capacity compared to new
+space: windows says low disk space | i cant save anything because the drive is full | remove temporary stuff to get space
+big: list my biggest files | which stuff can i throw away safely | what is filling up drive c
+internet: no wifi since this morning | sites wont open | my game has crazy ping | the wifi drops every few minutes
+startup: how can i make windows boot quicker | discord pops up whenever i switch the laptop on | which apps run when windows starts
+crash: roblox shut itself down | windows suddenly restarted while i was typing | why was there a blue screen last night
+safe: could a hacker get into my laptop | is defender running | check if my laptop is secure | is somebody able to read my drive if it is stolen
+update: is there a new windows version for me | update keeps failing | should i update my graphics driver
+restart: when did i reboot last | is it time for a restart
+check: go through my whole laptop and tell me what is bad | do a health check | anything i should worry about | how good is the condition of my laptop
+specs: what is my cpu called | how large is my ssd | which model is my laptop
+did: show me what you changed | take back your last change | how much have you helped
+lag: tell me when it will lag | what time is my laptop the slowest | guess my next app
+app: why is searchindexer running | is obs heavy | what does onedrive do
+close: shut chrome | force quit photoshop | end vlc it hangs
+calm: stop chrome from hogging the cpu | make teams use less power in the background | pause steam for now
+class: i have to present in five minutes check everything | is my laptop fine for the online exam
+leave: can i switch off now or is something still uploading | is it ok to close the laptop
+sound: my headphones are silent | i cannot hear the video | audio is gone after the update
+microphone: discord does not hear me | my mic is so quiet | did some app record me
+camera: my camera is just black | teacher cannot see me in the call
+bluetooth: my airpods arent connecting | the bluetooth mouse is not found
+usb: i plugged in a stick but nothing shows up | my external ssd is not recognised
+display: the hdmi cable is in but the tv shows nothing | my second monitor is black
+printer: nothing comes out of the printer | the printer says offline
+black: i only see a black screen | windows does not respond to anything | where did my taskbar go
+open: spotify wont open | i double click the game and nothing starts
+popups: stop these annoying ads | too many notifications from windows
+virus: i think someone hacked my laptop | could this be malware
+scam: microsoft called me and wants to connect to my pc | a website tells me to call a number because of a virus
+danger: my battery is puffed up | i dropped water on my keyboard | it smells of burnt plastic
+failing: i lost all my school files | my hard drive makes weird clicks | how do i get back a deleted file
+backup: will i lose my photos if the laptop dies | make a copy of all my files
+learned: what do you know about how i use the laptop | how smart is this ai | how accurate is your prediction
+privacy: do you send anything to the internet | who gets to see my data
+option: make everything dark | get rid of the widgets button | i want to see file extensions
+remove: how to get rid of programs i dont want | what apps have i not used for a long time
+hands: some of my keys are dead | how can i test the touchpad
+auto: do it all for me automatically | keep my laptop fast without me
+today: how long did i spend on youtube today | open the apps i had open yesterday
+hello: hey what can you do for me | thanks bro | what should i ask you
+none: what is 7 times 8 | who is the king of england | write me a story | how do i bake bread | is there school tomorrow | tell me something funny

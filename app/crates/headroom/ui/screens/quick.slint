@@ -1,0 +1,81 @@
+// A small window with only the memory and the button that frees it. It opens with keys or with a click on the icon next to
+// the clock. The words come from Rust, because a second window has its own copy of everything the large one shows.
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Status } from "../components/basics.slint";
+import { Button, ButtonKind } from "../components/controls.slint";
+import { Ring } from "pages.slint";
+
+export component Quick inherits Window {
+    in property <float> level;
+    in property <float> before;
+    in property <string> share;
+    in property <string> used;
+    in property <string> room;
+    in property <string> said;
+    in property <Status> status: Status.good;
+    in property <bool> freeing;
+    in property <bool> waiting;
+    in property <image> mark;
+    callback free();
+    callback open();
+    callback leave();
+    title: "Free memory";
+    icon: root.mark;
+    width: Tokens.quick-width;
+    height: Tokens.quick-height;
+    background: Tokens.c.canvas;
+    default-font-family: Tokens.words;
+    default-font-size: Tokens.body;
+    forward-focus: keys;
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) { root.leave(); return accept; }
+            return reject;
+        }
+        // Enter does what the window is for, without finding the button first.
+        key-pressed(event) => {
+            if (event.text == Key.Return && !root.freeing) { root.free(); return accept; }
+            return reject;
+        }
+        VerticalLayout {
+            padding: Tokens.s4;
+            spacing: Tokens.s3;
+            HorizontalLayout {
+                alignment: center;
+                Ring {
+                    share: root.level;
+                    before: root.before;
+                    value: root.share;
+                    note: root.used;
+                    ink: root.status == Status.danger ? Tokens.c.danger : root.status == Status.warning ? Tokens.c.warning : Tokens.c.accent;
+                }
+            }
+            Title { text: root.room; horizontal-alignment: center; }
+            // Takes the room that is left, so the buttons never move.
+            Rectangle {
+                vertical-stretch: 1;
+                min-width: 0px;
+                Body {
+                    width: 100%;
+                    height: 100%;
+                    text: root.said;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    horizontal-alignment: center;
+                    vertical-alignment: top;
+                    accessible-live-region: polite;
+                }
+            }
+            Button {
+                text: root.waiting ? "Freeing" : "Free memory";
+                accessible-label: "Free memory. Asks background apps to give back what they have not used lately";
+                enabled: !root.freeing;
+                kind: ButtonKind.primary;
+                large: true;
+                clicked => { root.free(); }
+            }
+            Button { text: "Open Headroom"; kind: ButtonKind.quiet; clicked => { root.open(); } }
+        }
+    }
+}

@@ -1,0 +1,268 @@
+// The first start, in three calm steps: what Headroom is, what the laptop is used for, and what may be sent.
+// Colours and text size are one step aside for whoever wants them.
+import { Tokens } from "../tokens.slint";
+import { Title, Hero, Body, Caption, Strong, Shape, Icon, Badge, Status, Panel, Press } from "../components/basics.slint";
+import { Button, ButtonKind, Segmented, SettingRow, Switch } from "../components/controls.slint";
+import { Live } from "../components/live.slint";
+import { ScrollBar } from "../components/scroll.slint";
+import { Ring } from "pages.slint";
+import { Options, Account } from "settings.slint";
+
+// A card to choose.
+component ChoiceCard inherits Press {
+    in property <Shape> shape;
+    in property <string> name;
+    in property <bool> on;
+    in-dialog: true;
+    label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    height: Tokens.control-large + Tokens.s3;
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    border-radius: Tokens.r3;
+    ring-radius: Tokens.r3;
+    border-width: root.on ? Tokens.focus : Tokens.line;
+    border-color: root.on ? Tokens.c.accent : root.has-hover ? Tokens.c.control : Tokens.c.rule;
+    background: root.on ? Tokens.c.accent.with-alpha(max(8%, Tokens.tint * 60%)) : root.pressed ? Tokens.press : Tokens.c.surface;
+    animate background, border-color { duration: Tokens.fast; }
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: Tokens.s3;
+        padding-right: Tokens.s4;
+        spacing: Tokens.s3;
+        VerticalLayout { alignment: center; Badge { shape: root.shape; } }
+        Text { horizontal-stretch: 1; min-width: 0px; text: root.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; vertical-alignment: center; overflow: elide; }
+        VerticalLayout { alignment: center; Icon { shape: root.on ? Shape.tick : Shape.none; ink: Tokens.c.accent; } }
+    }
+}
+
+// Every card stands for itself.
+component Choice inherits ChoiceCard { accessible-role: checkbox; }
+// One of several.
+
+// Two short lists: what is sent, and what never is.
+component Plainly inherits VerticalLayout {
+    in property <string> name;
+    in property <[string]> lines;
+    in property <bool> never;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    alignment: start;
+    spacing: Tokens.s2;
+    Strong { text: root.name; }
+    for line in root.lines: HorizontalLayout {
+        spacing: Tokens.s2;
+        VerticalLayout { alignment: start; Icon { shape: root.never ? Shape.close : Shape.tick; ink: root.never ? Tokens.c.text-3 : Tokens.c.good; } }
+        Caption { horizontal-stretch: 1; min-width: 0px; text: line; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+}
+
+component Promise inherits HorizontalLayout {
+    in property <Shape> shape;
+    in property <string> name;
+    in property <string> detail;
+    // They come one after the other.
+    in property <int> place;
+    property <bool> here;
+    init => { root.here = true; }
+    opacity: root.here ? 1 : 0;
+    animate opacity { duration: Tokens.still ? 0ms : 420ms; delay: Tokens.still ? 0ms : 250ms + root.place * 180ms; easing: ease-out; }
+    spacing: Tokens.s4;
+    accessible-role: list-item;
+    accessible-label: root.name + ". " + root.detail;
+    VerticalLayout { alignment: center; Badge { shape: root.shape; } }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: Tokens.s1;
+        Strong { text: root.name; wrap: word-wrap; }
+        Body { text: root.detail; wrap: word-wrap; }
+    }
+}
+
+export component Welcome inherits Rectangle {
+    // 0 is the start, 1 are colours and text size, 2 what the laptop is used for, 3 what may be sent.
+    in-out property <int> step;
+    in property <int> text-size;
+    in property <int> look;
+    in property <int> level;
+    in property <bool> helps;
+    callback choose-text-size(int);
+    callback choose-look(int);
+    callback choose-level(int);
+    callback choose-helps(bool);
+    // True: look at the whole laptop at once.
+    callback done(bool);
+    public function begin() { next-button.focus(); }
+    property <bool> tight: root.width < Tokens.sidebar * 4.2;
+    // On at the first start, where the switch is in plain sight. It only counts once this page was finished, and whoever has
+    // answered before keeps that answer.
+    property <bool> shares: Options.sharing || !Options.sharing-answered;
+    property <string> title: root.step == 0 ? "Find out what slows your laptop down" : root.step == 1 ? "Make it yours" : root.step == 2 ? "What do you use this laptop for?" : "Help make Headroom better";
+    property <string> detail: root.step == 0 ? "This is your laptop right now. Three short steps, then Headroom looks at all of it."
+        : root.step == 1 ? "You can change all of this later in Settings."
+        : root.step == 2 ? "Choose as many as you like. Home starts with what matters for that, and learns the rest from what you open."
+        : "Headroom learns from real laptops. Once an hour it sends a few numbers, so that it gets better at finding what slows a laptop down. You can switch it off here, or later in Settings. If you are under 18, ask a parent first.";
+    background: Tokens.c.canvas;
+    accessible-role: groupbox;
+    accessible-label: root.title + ". " + root.detail;
+    // The button that was pressed is gone now, so the keyboard needs a new place.
+    changed step => { flick.content-y = 0px; next-button.focus(); }
+    VerticalLayout {
+        flick := Flickable {
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: max(self.height, inner.preferred-height);
+            inner := VerticalLayout {
+                width: min(flick.width, Tokens.sidebar * 4);
+                x: (flick.width - self.width) / 2;
+                height: flick.content-height;
+                padding: Tokens.s6;
+                alignment: center;
+                spacing: Tokens.s5;
+                HorizontalLayout {
+                    spacing: Tokens.s5;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: Tokens.s2;
+                        Hero { text: root.title; wrap: word-wrap; }
+                        Body { text: root.detail; font-size: Tokens.lead; wrap: word-wrap; }
+                    }
+                    if !root.tight: VerticalLayout {
+                        alignment: center;
+                        Image {
+                            width: Tokens.tile;
+                            height: Tokens.tile * 0.63;
+                            image-fit: contain;
+                            source: root.step == 2 ? @image-url("../pictures/curious.png") : root.step == 3 ? @image-url("../pictures/glass.png") : @image-url("../pictures/hello.png");
+                            accessible-role: none;
+                        }
+                    }
+                }
+                if root.step == 0: HorizontalLayout {
+                    spacing: Tokens.s6;
+                    if !root.tight: VerticalLayout {
+                        alignment: center;
+                        Ring {
+                            share: Live.memory-level;
+                            value: Live.memory-share == "Waiting" ? "" : Live.memory-share;
+                            note: Live.memory == "Waiting" ? "Reading" : Live.memory;
+                            ink: Live.room-status == Status.danger ? Tokens.c.danger : Live.room-status == Status.warning ? Tokens.c.warning : Tokens.c.accent;
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: Tokens.s4;
+                        Promise { shape: Shape.fix; name: "It says what is wrong"; detail: "In plain words, with a button that helps."; }
+                        Promise { place: 1; shape: Shape.search; name: "You can just ask"; detail: "Write what you want to know, or what should be done."; }
+                        Promise { place: 2; shape: Shape.history; name: "What it changes can be undone"; detail: "It never touches your own files, calls or games in front."; }
+                    }
+                }
+                if root.step == 0: Caption { text: "Free, without an account. Nothing is changed or sent before you have seen what it is."; font-weight: Tokens.regular; wrap: word-wrap; }
+                if root.step == 2: VerticalLayout {
+                    spacing: Tokens.s3;
+                    accessible-role: groupbox;
+                    accessible-label: root.title;
+                    property <[{ shape: Shape, name: string }]> uses: [
+                        { shape: Shape.letters, name: "School and work" },
+                        { shape: Shape.play, name: "Games" },
+                        { shape: Shape.look, name: "Pictures and film" },
+                        { shape: Shape.code, name: "Writing code" },
+                        { shape: Shape.network, name: "Browsing" },
+                    ];
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        for i in root.tight ? 2 : 3: Choice { shape: uses[i].shape; name: uses[i].name; on: Options.uses[i]; clicked => { Options.choose-use(i, !Options.uses[i]); } }
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        for i in root.tight ? 2 : 2: Choice { shape: uses[i + (root.tight ? 2 : 3)].shape; name: uses[i + (root.tight ? 2 : 3)].name; on: Options.uses[i + (root.tight ? 2 : 3)]; clicked => { Options.choose-use(i + (root.tight ? 2 : 3), !Options.uses[i + (root.tight ? 2 : 3)]); } }
+                    }
+                    if root.tight: Choice { shape: uses[4].shape; name: uses[4].name; on: Options.uses[4]; clicked => { Options.choose-use(4, !Options.uses[4]); } }
+                }
+                if root.step == 2: Panel { VerticalLayout {
+                    padding: Tokens.pad;
+                    SettingRow {
+                        name: "Help by itself";
+                        detail: root.helps ? "When the laptop is about to stutter, the app you use goes first and the others wait." : "Headroom only watches, and helps when you ask.";
+                        Switch { in-dialog: true; label: "Help by itself"; on: root.helps; clicked => { root.choose-helps(!root.helps); } }
+                    }
+                } }
+                if root.step == 3: Panel { VerticalLayout {
+                    padding: Tokens.pad;
+                    SettingRow {
+                        name: "Share a few numbers";
+                        detail: root.shares ? "On. They are used to make Headroom better, for you and for everybody who uses it." : "Off. Nothing is sent, and everything still works.";
+                        Switch { in-dialog: true; label: "Share a few numbers"; on: root.shares; clicked => { root.shares = !root.shares; } }
+                    }
+                } }
+                if root.step == 3: Panel { HorizontalLayout {
+                    padding: Tokens.pad;
+                    spacing: Tokens.s5;
+                    Plainly { name: "What is sent"; lines: ["How full and how busy the laptop was", "When it stuttered, why, and in which well-known app", "What Headroom did, and whether it helped", "What you use the laptop for, and which pages you opened"]; }
+                    Plainly { never: true; name: "What is never sent"; lines: ["Your name, your files, your passwords", "Names of windows, websites and lesser known apps", "Anything you type or ask", "Which laptop it came from: only a random number"]; }
+                } }
+                if root.step == 3: HorizontalLayout {
+                    spacing: Tokens.s4;
+                    Caption {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        text: Account.phase == 2 ? "Signed in as " + Account.email + ". Your settings come along to your next laptop." : Account.phase == 1 ? "Choose your Google account in the browser. This goes on by itself." : Account.note != "" ? Account.note : "Do you have more than one laptop? Sign in, and your settings come along. This has nothing to do with the numbers above.";
+                        font-weight: Tokens.regular;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                    if Account.phase != 2: VerticalLayout { alignment: center; Button { in-dialog: true; text: Account.phase == 1 ? "Cancel" : "Sign in with Google"; enabled: Account.phase == 1 || !Account.busy; clicked => { if (Account.phase == 1) { Account.cancel(); } else { Account.sign-in(); } } } }
+                }
+                if root.step == 1: Panel { VerticalLayout {
+                    padding: Tokens.pad;
+                    spacing: Tokens.s4;
+                    SettingRow { name: "Colours"; detail: "More styles are in Settings."; Segmented { in-dialog: true; label: "Colours"; options: ["Same as Windows", "Light", "Dark"]; chosen: root.look; choose(index) => { root.choose-look(index); } } }
+                    SettingRow { name: "Text size"; detail: "The whole app follows."; Segmented { in-dialog: true; label: "Text size"; options: ["Normal", "Large", "Largest"]; chosen: root.text-size; choose(index) => { root.choose-text-size(index); } } }
+                    SettingRow {
+                        name: "How much to show";
+                        detail: root.level == 0 ? "Plain words, and only the numbers that matter." : root.level == 1 ? "Every page also shows all its readings." : "All the numbers. Programs that build code are never slowed down.";
+                        Segmented { in-dialog: true; label: "How much to show"; options: ["Keep it simple", "Numbers", "I write code"]; chosen: root.level; choose(index) => { root.choose-level(index); } }
+                    }
+                } }
+            }
+        }
+        Rectangle { height: Tokens.line; background: Tokens.c.rule; }
+        HorizontalLayout {
+            padding: Tokens.pad;
+            padding-left: Tokens.s5;
+            padding-right: Tokens.s5;
+            spacing: Tokens.s2;
+            if root.step == 0: Button { in-dialog: true; text: root.tight ? "Text size" : "Colours and text size"; kind: ButtonKind.quiet; clicked => { root.step = 1; } }
+            if root.step >= 2: Button { in-dialog: true; text: "Back"; kind: ButtonKind.quiet; clicked => { root.step = root.step == 2 ? 0 : 2; } }
+            Rectangle {
+                horizontal-stretch: 1;
+                accessible-role: text;
+                accessible-label: root.step == 1 ? "" : "Step " + (root.step == 0 ? 1 : root.step) + " of 3";
+                if root.step != 1 && !root.tight: HorizontalLayout {
+                    alignment: center;
+                    spacing: Tokens.s1;
+                    for i in 3: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: Tokens.s5;
+                            height: Tokens.meter;
+                            border-radius: self.height / 2;
+                            background: i <= max(0, root.step - 1) ? Tokens.c.accent : Tokens.soft;
+                            animate background { duration: Tokens.fast; }
+                        }
+                    }
+                }
+            }
+            if root.step == 0: Button { in-dialog: true; text: "Later"; clicked => { root.choose-helps(false); root.step = 3; } }
+            if root.step == 3: Button { in-dialog: true; text: root.tight ? "Later" : "Just open Headroom"; clicked => { Options.choose-sharing(root.shares); root.done(false); } }
+            next-button := Button { in-dialog: true; text: root.step == 0 ? "Start" : root.step == 1 ? "Back to the start" : root.step == 2 ? "Next" : "Check my laptop"; kind: ButtonKind.primary; clicked => { if (root.step == 3) { Options.choose-sharing(root.shares); root.done(true); } else { root.step = root.step == 0 ? 2 : root.step == 1 ? 0 : 3; } } }
+        }
+    }
+    ScrollBar { x: parent.width - self.width; y: 0px; height: flick.height; seen: flick.height; total: flick.content-height; offset <=> flick.content-y; }
+}

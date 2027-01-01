@@ -1,0 +1,716 @@
+// The pages that explain one part of the laptop each.
+import { Report, NewerLine } from "report.slint";
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Hero, Number, Shape, Icon, Panel, Status, Press, Badge, Tints, Card, Group, PageTitle } from "../components/basics.slint";
+import { Button, ButtonKind, SettingRow, Segmented, Switch, LinkGrid } from "../components/controls.slint";
+import { LiveChart, Series } from "../components/charts.slint";
+import { Live, Facts, Cores, Lines, LevelBar, Answer, Exact, VolumeLine, CheckLine, Page, LineRow, ExpectLine, PausedLine } from "../components/live.slint";
+import { Blocks } from "../components/blocks.slint";
+import { DriveLine, DriveRow, Meter, Names, AppPicture } from "../components/data.slint";
+import { ErrorPanel, EmptyState } from "../components/messages.slint";
+import { PartsMap } from "../components/maps.slint";
+import { PointCard } from "../components/hover.slint";
+import { PowerPart, Tools, SizeLine } from "tools.slint";
+import { Watchdog, DayStrip } from "watchdog.slint";
+import { OneApp } from "app.slint";
+import { TalkBox } from "ask.slint";
+import { GoDeeper, BatteryPast, Deeper, Wearing, SavedPower, WearsOut } from "deeper.slint";
+import { Options } from "settings.slint";
+
+export struct CardRow { shape: Shape, title: string, why: string, button: string, topic: string }
+// A quarter of an hour of today. Without a text it has not come yet.
+export struct BandRow { share: float, full: bool, stutter: bool, helped: bool, text: string, when: string }
+// What Home offers. Every line comes from a reading on this laptop.
+export global Offers {
+    in property <[CardRow]> cards;
+    in property <[BandRow]> band;
+    in property <bool> stuttered;
+    in property <bool> helped;
+    callback open-band(int);
+    callback press(int);
+    callback not-now(int);
+    callback less(int);
+}
+
+component OfferLine inherits VerticalLayout {
+    in property <CardRow> item;
+    in property <bool> narrow;
+    callback press();
+    callback not-now();
+    callback less();
+    padding: Tokens.pad;
+    padding-bottom: Tokens.s2;
+    spacing: Tokens.s1;
+    HorizontalLayout {
+        spacing: Tokens.s3;
+        VerticalLayout { alignment: start; Badge { shape: root.item.shape; } }
+        VerticalLayout {
+            spacing: Tokens.s1;
+            horizontal-stretch: 1;
+            Strong { text: root.item.title; wrap: word-wrap; min-width: 0px; }
+            Caption { text: root.item.why; font-weight: Tokens.regular; wrap: word-wrap; min-width: 0px; }
+        }
+        if !root.narrow: VerticalLayout { alignment: center; Button { text: root.item.button; clicked => { root.press(); } } }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        // Under the text, not under the picture.
+        padding-left: Tokens.badge + Tokens.s3 - (root.narrow ? 0px : Tokens.s3);
+        if root.narrow: Button { text: root.item.button; clicked => { root.press(); } }
+        Button { text: "Not now"; kind: ButtonKind.quiet; accessible-label: "Not now: " + root.item.title; clicked => { root.not-now(); } }
+        Button { text: "Less about " + root.item.topic; kind: ButtonKind.quiet; clicked => { root.less(); } }
+    }
+}
+
+// How full something is, as a ring. After "Free memory" the part that came free stays green for a while.
+export component Ring inherits Rectangle {
+    in property <float> share;
+    // How full it was before. Drawn only while it is more than now.
+    in property <float> before;
+    in property <string> value;
+    in property <string> note;
+    in property <color> ink: Tokens.c.accent;
+    property <float> shown: max(0.002, min(0.999, root.share));
+    property <float> held: max(0.002, min(0.999, root.before));
+    property <float> middle: 50;
+    property <float> far: 44;
+    animate shown, held { duration: Tokens.slow; easing: ease-out; }
+    width: Tokens.ring;
+    height: Tokens.ring;
+    Rectangle {
+        // A path keeps its pen inside its own square.
+        width: (parent.width - Tokens.ring-pen) * 0.88 + Tokens.ring-pen;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: Tokens.ring-pen;
+        border-color: Tokens.plain ? Tokens.c.canvas : Tokens.soft;
+    }
+    if root.held > root.shown + 0.004: Path {
+        viewbox-width: 100;
+        viewbox-height: 100;
+        width: 100%;
+        height: 100%;
+        fill: transparent;
+        stroke: Tokens.c.good;
+        stroke-width: Tokens.ring-pen;
+        MoveTo { x: root.middle + root.far * sin(root.shown * 360deg); y: root.middle - root.far * cos(root.shown * 360deg); }
+        ArcTo { x: root.middle + root.far * sin(root.held * 360deg); y: root.middle - root.far * cos(root.held * 360deg); radius-x: root.far; radius-y: root.far; large-arc: root.held - root.shown > 0.5; sweep: true; }
+    }
+    Path {
+        viewbox-width: 100;
+        viewbox-height: 100;
+        width: 100%;
+        height: 100%;
+        fill: transparent;
+        stroke: root.ink;
+        stroke-width: Tokens.ring-pen;
+        stroke-line-cap: round;
+        MoveTo { x: root.middle; y: root.middle - root.far; }
+        ArcTo { x: root.middle + root.far * sin(root.shown * 360deg); y: root.middle - root.far * cos(root.shown * 360deg); radius-x: root.far; radius-y: root.far; large-arc: root.shown > 0.5; sweep: true; }
+    }
+    VerticalLayout {
+        alignment: center;
+        Text { text: root.value; color: Tokens.c.text; font-size: Tokens.figure; font-weight: Tokens.strong; letter-spacing: -Tokens.figure * 0.02; horizontal-alignment: center; }
+        Caption { text: root.note; horizontal-alignment: center; }
+    }
+}
+
+// The memory and the one button most people come for. The same on Home and on the page Memory.
+component FreeMemory inherits Panel {
+    in property <bool> home;
+    callback why-slow();
+    callback look();
+    property <bool> tight: root.width < Tokens.sidebar * 3;
+    property <float> before;
+    Rectangle { border-radius: Tokens.r3; background: Tokens.c.accent.with-alpha(Tokens.tint * 0.55); }
+    HorizontalLayout {
+        padding: Tokens.s5;
+        padding-left: root.home ? Tokens.s6 : Tokens.s5;
+        spacing: Tokens.s6;
+        // The page Memory has the bar with its parts instead.
+        if root.home: VerticalLayout {
+            alignment: center;
+            // The largest thing on the page, so people press it. It leads to the page about memory.
+            Press {
+                width: Tokens.ring;
+                height: Tokens.ring;
+                label: "Memory in use: " + Live.memory-share + ", " + Live.memory + ". See what fills it";
+                border-radius: self.width / 2;
+                ring-radius: self.width / 2;
+                background: self.pressed ? Tokens.press : self.has-hover ? Tokens.hover : transparent;
+                animate background { duration: Tokens.fast; easing: ease-out; }
+                clicked => { root.look(); }
+                Ring {
+                    share: Live.memory-level;
+                    before: Tools.freed == "" ? 0 : root.before;
+                    value: Live.memory-share == "Waiting" ? "" : Live.memory-share;
+                    note: Live.memory == "Waiting" ? "Reading" : Live.memory;
+                    ink: Live.room-status == Status.danger ? Tokens.c.danger : Live.room-status == Status.warning ? Tokens.c.warning : Tokens.c.accent;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: Tokens.s3;
+            Hero { text: Live.room; }
+            // Always as tall as its longest text, so the button never moves.
+            Rectangle {
+                height: Tokens.body * (root.tight ? 4.5 : 3);
+                min-width: 0px;
+                Body {
+                    width: 100%;
+                    height: 100%;
+                    text: Tools.freeing && Tools.freed == "" ? "Asking the apps in the background." : Tools.freed != "" ? Tools.freed : Tools.deeper ? "Everything at rest gives back memory it is not using: apps, services and the file cache. Nothing closes." : "Background apps give back memory they are not using. Nothing closes.";
+                    wrap: word-wrap;
+                    vertical-alignment: top;
+                }
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Tokens.s3;
+                Button {
+                    text: Tools.freeing && Tools.freed == "" ? "Freeing" : "Free memory";
+                    accessible-label: "Free memory. Asks background apps to give back what they have not used lately";
+                    min-width: Tokens.value-column + Tokens.s5;
+                    enabled: !Tools.freeing;
+                    kind: ButtonKind.primary;
+                    large: true;
+                    clicked => { root.before = Live.memory-level; Tools.free(); }
+                }
+                if root.home && !root.tight: Button { text: "Why is it slow?"; large: true; clicked => { root.why-slow(); } }
+            }
+            if root.home && root.tight: HorizontalLayout { alignment: start; Button { text: "Why is it slow?"; large: true; clicked => { root.why-slow(); } } }
+            if Tools.felt == 1 && Tools.freed != "": HorizontalLayout {
+                spacing: Tokens.s3;
+                Caption { horizontal-stretch: 1; min-width: 0px; text: "Does it feel faster now? Your answer makes Headroom better."; font-weight: Tokens.regular; wrap: word-wrap; vertical-alignment: center; }
+                VerticalLayout { alignment: center; Button { text: "Yes"; accessible-label: "Yes, it feels faster"; clicked => { Tools.feels-faster(true); } } }
+                VerticalLayout { alignment: center; Button { text: "No"; accessible-label: "No, it does not feel faster"; clicked => { Tools.feels-faster(false); } } }
+            }
+            if Tools.felt != 1 && Tools.sleepy != "" && Tools.freed != "": HorizontalLayout {
+                spacing: Tokens.s3;
+                Caption { horizontal-stretch: 1; min-width: 0px; text: Tools.sleepy + " in the background will take memory back first. Asleep after ten unused minutes, nothing is lost, and it wakes when you point at it."; font-weight: Tokens.regular; wrap: word-wrap; vertical-alignment: center; }
+                VerticalLayout { alignment: center; Button { text: "Let it sleep"; accessible-label: "Let unused browsers sleep"; clicked => { Tools.let-sleep(); } } }
+            }
+            if Tools.felt != 1 && Tools.sleepy == "" && !Tools.deeper && Tools.freed != "": HorizontalLayout {
+                spacing: Tokens.s3;
+                Caption { horizontal-stretch: 1; min-width: 0px; text: "Services of Windows and the file cache still hold memory. To clear those too, Windows asks you once."; font-weight: Tokens.regular; wrap: word-wrap; vertical-alignment: center; }
+                VerticalLayout { alignment: center; Button { text: Tools.deeper-asking ? "Waiting for your answer" : "Allow"; accessible-label: "Allow clearing the memory of Windows too"; enabled: !Tools.deeper-asking; clicked => { Tools.allow-deeper(true); } } }
+            }
+        }
+    }
+}
+
+// One other part of the laptop, short.
+component Glance inherits Press {
+    in property <Shape> shape;
+    in property <string> name;
+    in property <string> value;
+    in property <string> note;
+    in property <float> share;
+    label: root.name + ", " + root.value + ". " + root.note;
+    ring-radius: Tokens.r3;
+    border-radius: Tokens.r3;
+    height: Tokens.badge + Tokens.hero + Tokens.meter + 2 * Tokens.s4 + 2 * Tokens.s3 + Tokens.s2;
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    background: Tokens.c.surface;
+    border-width: Tokens.line;
+    border-color: root.has-hover ? Tokens.c.control : Tokens.c.rule;
+    animate border-color { duration: Tokens.fast; }
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        padding: Tokens.pad;
+        spacing: Tokens.s3;
+        HorizontalLayout {
+            spacing: Tokens.s3;
+            Badge { shape: root.shape; }
+            Body { text: root.name; font-weight: Tokens.medium; horizontal-stretch: 1; min-width: 0px; overflow: elide; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Icon { shape: Shape.unfold; ink: root.has-hover ? Tokens.c.text : Tokens.c.text-3; } }
+        }
+        HorizontalLayout {
+            spacing: Tokens.s2;
+            Title { text: root.value == "Waiting" ? "" : root.value; vertical-alignment: bottom; }
+            // Lifted, so both stand on the same line.
+            VerticalLayout {
+                horizontal-stretch: 1;
+                padding-bottom: (Tokens.title - Tokens.caption) * 0.3;
+                Caption { text: root.note; font-weight: Tokens.regular; min-width: 0px; overflow: elide; vertical-alignment: bottom; }
+            }
+        }
+        Rectangle {
+            height: Tokens.meter;
+            border-radius: self.height / 2;
+            background: Tokens.soft;
+            Rectangle {
+                x: 0px;
+                width: parent.width * max(0, min(1, root.share));
+                border-radius: self.height / 2;
+                background: Tints.of(root.shape);
+                animate width { duration: Tokens.slow; easing: ease-out; }
+            }
+        }
+    }
+}
+
+// An app that holds much memory. A press opens its page, the button asks it to close.
+component BigApp inherits HorizontalLayout {
+    in property <LineRow> item;
+    in property <bool> tight;
+    spacing: Tokens.s4;
+    height: Tokens.control + Tokens.s4;
+    Press {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        label: "Look at " + root.item.name + ", " + root.item.size;
+        background: self.pressed ? Tokens.press : self.has-hover ? Tokens.hover : transparent;
+        clicked => { OneApp.look(root.item.key); }
+        HorizontalLayout {
+            x: 0px;
+            width: 100%;
+            height: 100%;
+            padding-left: Tokens.s2;
+            spacing: Tokens.s3;
+            VerticalLayout { alignment: center; AppPicture { key: root.item.key; side: Tokens.badge - Tokens.s1; } }
+            Text { horizontal-stretch: 1; min-width: 0px; preferred-width: parent.width * 0.4; text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; overflow: elide; vertical-alignment: center; }
+            if !root.tight: VerticalLayout { width: parent.width * 0.36; alignment: center; Meter { share: root.item.bar; label: root.item.name + ", " + root.item.size; } }
+            Text { width: Tokens.label-column * 0.8; text: root.item.size; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; horizontal-alignment: right; vertical-alignment: center; }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        width: Tokens.core;
+        if !Names.untouchable(root.item.key): Button { text: "Close"; accessible-label: "Ask " + root.item.name + " to close"; clicked => { OneApp.ask-close(root.item.key); } }
+    }
+}
+
+component MarkWord inherits HorizontalLayout {
+    in property <color> ink;
+    in property <string> text;
+    spacing: Tokens.s2;
+    VerticalLayout { alignment: center; Rectangle { width: Tokens.dot; height: self.width; border-radius: Tokens.pen; background: root.ink; } }
+    Caption { text: root.text; font-weight: Tokens.regular; }
+}
+
+// Today from midnight to midnight. High bars are full memory, a mark below says where it stuttered or where Headroom helped.
+component DayBand inherits VerticalLayout {
+    property <int> pointed: -1;
+    spacing: Tokens.s2;
+    area := Rectangle {
+        height: Tokens.core;
+        accessible-role: image;
+        accessible-label: "Today, how full the memory was in each quarter of an hour";
+        property <length> step: self.width / 96;
+        property <length> tall: self.height - Tokens.dot - Tokens.s1;
+        for part[i] in Offers.band: Rectangle {
+            x: i * area.step;
+            width: area.step - Tokens.line;
+            height: 100%;
+            Rectangle {
+                height: part.share > 0 ? max(Tokens.pen, area.tall * part.share) : Tokens.line;
+                y: area.tall - self.height;
+                background: part.share <= 0 ? Tokens.c.rule : root.pointed == i ? Tokens.c.text : part.full ? Tokens.c.danger : Tokens.c.accent.with-alpha(55%);
+            }
+            if part.stutter || part.helped: Rectangle {
+                y: parent.height - self.height;
+                height: Tokens.dot;
+                border-radius: Tokens.pen;
+                background: part.helped ? Tokens.c.good : Tokens.c.warning;
+            }
+        }
+        touch := TouchArea {
+            property <int> at: floor(self.mouse-x / area.step);
+            mouse-cursor: root.pointed >= 0 ? pointer : default;
+            moved => { root.pointed = self.at >= 0 && self.at < Offers.band.length && Offers.band[self.at].text != "" ? self.at : -1; }
+            changed has-hover => { if (!self.has-hover) { root.pointed = -1; } }
+            changed mouse-x => { root.pointed = self.has-hover && self.at >= 0 && self.at < Offers.band.length && Offers.band[self.at].text != "" ? self.at : -1; }
+            clicked => { if (root.pointed >= 0) { Offers.open-band(root.pointed); } }
+        }
+        if root.pointed >= 0 && root.pointed < Offers.band.length: PointCard {
+            y: 0px;
+            room: area.width;
+            at: (root.pointed + 0.5) * area.step;
+            gap: area.step + Tokens.s2;
+            value: Offers.band[root.pointed].text;
+            when: Offers.band[root.pointed].when;
+        }
+    }
+    HorizontalLayout {
+        for name in ["0:00", "6:00", "12:00", "18:00"]: Caption { text: name; font-weight: Tokens.regular; horizontal-stretch: 1; preferred-width: 0px; }
+    }
+    // A colour alone says nothing to somebody who does not see it, so the marks have words.
+    if Offers.stuttered || Offers.helped: HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s4;
+        if Offers.stuttered: MarkWord { ink: Tokens.c.warning; text: "It stuttered"; }
+        if Offers.helped: MarkWord { ink: Tokens.c.good; text: "Headroom helped"; }
+    }
+}
+
+// Memory is nearly full: who holds the most, and what can be done about it right here.
+component Culprit inherits Panel {
+    in property <bool> tight;
+    border-color: Tokens.c.danger;
+    property <LineRow> item: Live.culprit;
+    VerticalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s3;
+        HorizontalLayout {
+            spacing: Tokens.s3;
+            VerticalLayout { alignment: center; AppPicture { key: root.item.key; side: Tokens.badge; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: Tokens.s1;
+                Strong { text: root.item.name + " holds the most: " + root.item.size; wrap: word-wrap; min-width: 0px; }
+                Caption { text: "Waiting keeps everything in it as it is. Closing asks the app first."; font-weight: Tokens.regular; wrap: word-wrap; min-width: 0px; }
+            }
+            if !root.tight: VerticalLayout { alignment: center; Button { text: "Make it wait"; accessible-label: "Make " + root.item.name + " wait"; kind: ButtonKind.primary; clicked => { Live.let-wait(root.item.key); } } }
+            if !root.tight: VerticalLayout { alignment: center; Button { text: "Close it"; accessible-label: "Ask " + root.item.name + " to close now"; clicked => { OneApp.ask-close(root.item.key); } } }
+        }
+        if root.tight: HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            Button { text: "Make it wait"; accessible-label: "Make " + root.item.name + " wait"; kind: ButtonKind.primary; clicked => { Live.let-wait(root.item.key); } }
+            Button { text: "Close it"; accessible-label: "Ask " + root.item.name + " to close now"; clicked => { OneApp.ask-close(root.item.key); } }
+        }
+    }
+}
+
+export component HomeScreen inherits VerticalLayout {
+    in property <string> error;
+    callback go(Page);
+    callback why-slow();
+    callback choose-help(bool);
+    spacing: Tokens.s5;
+    property <bool> tight: root.width < Tokens.sidebar * 3;
+    // Somebody fills the memory. Then the cause and its buttons matter, and offers and the day can wait.
+    property <bool> trouble: Live.culprit.key != "";
+    pure function called(page: Page) -> string {
+        return page == Page.startup ? "Startup apps" : page == Page.crashes ? "Crashes" : page == Page.history ? "Changes made" : page == Page.watchdog ? "Automatic help"
+            : page == Page.whole ? "Whole laptop" : page == Page.clean ? "Clean up" : page == Page.space ? "What fills the drive" : page == Page.programs ? "Apps you do not use"
+            : page == Page.options ? "Windows settings" : page == Page.memory ? "Memory" : page == Page.laptop ? "This laptop" : "For developers";
+    }
+    VerticalLayout {
+        spacing: Tokens.s1;
+        Hero { text: Live.verdict; font-size: root.tight ? Tokens.title : Tokens.hero * 0.9; }
+        Body { text: Live.why; font-size: Tokens.lead * 0.95; wrap: word-wrap; }
+    }
+    if root.trouble: Culprit { tight: root.tight; }
+    FreeMemory { home: true; why-slow => { root.why-slow(); } look => { root.go(Page.memory); } }
+    if !root.trouble && (Watchdog.today != "" || Offers.band.length > 0): VerticalLayout {
+        spacing: Tokens.s2;
+        HorizontalLayout {
+            spacing: Tokens.s3;
+            Body { horizontal-stretch: 1; min-width: 0px; text: Watchdog.today != "" ? Watchdog.today : "Your memory today. Nothing needed help so far."; wrap: word-wrap; vertical-alignment: center; }
+            if Watchdog.today != "": VerticalLayout { alignment: center; Button { text: "Show me"; accessible-label: "Show me what Headroom did today"; kind: ButtonKind.quiet; clicked => { Watchdog.part = 4; root.go(Page.watchdog); } } }
+        }
+        if Offers.band.length > 0: DayBand { }
+    }
+    talk := TalkBox { tight: root.tight; room: root.width; }
+    if Report.newer != "": NewerLine { }
+    public function ask() { talk.begin(); }
+    if root.error != "": ErrorPanel {
+        title: "Some readings are missing";
+        detail: "Windows did not answer. Nothing on your laptop was changed. Headroom keeps trying.";
+        technical: root.error;
+    }
+    if !root.trouble && Offers.cards.length > 0: Panel { VerticalLayout {
+        OfferLine {
+            item: Offers.cards[0];
+            narrow: root.tight;
+            press => { Offers.press(0); }
+            not-now => { Offers.not-now(0); }
+            less => { Offers.less(0); }
+        }
+    } }
+    if Options.home-shows[0]: Group { title: Options.glances-learned ? "What you look at most" : "The rest of the laptop"; HorizontalLayout {
+        spacing: Tokens.s4;
+        for page in Options.glances: Glance {
+            shape: page == Page.processor ? Shape.processor : page == Page.storage ? Shape.storage : page == Page.battery ? Shape.battery : page == Page.network ? Shape.network : Shape.apps;
+            name: page == Page.processor ? "Processor" : page == Page.storage ? "Storage" : page == Page.battery ? "Battery" : page == Page.network ? "Network" : "Apps";
+            value: page == Page.processor ? Live.processor : page == Page.storage ? Live.free : page == Page.battery ? Live.battery : page == Page.network ? Live.traffic : Live.biggest.length > 0 ? Live.biggest[0].name : "";
+            note: page == Page.processor ? (Live.heat == "" ? "busy" : "busy, " + Live.heat)
+                : page == Page.storage ? (Live.free-note == "" || root.width < Tokens.sidebar * 3.4 ? "free" : "free " + Live.free-note)
+                : page == Page.battery ? Live.battery-note : page == Page.network ? "" : "holds the most";
+            share: page == Page.processor ? Live.processor-level : page == Page.storage ? Live.used-share : page == Page.battery ? Live.battery-level : page == Page.network ? 0 : Live.memory-level;
+            clicked => { root.go(page); }
+        }
+    } }
+    if Options.home-shows[0] && Options.ways.length > 0: Group { title: "You often open"; HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        for page in Options.ways: Button { text: root.called(page); clicked => { root.go(page); } }
+    } }
+    if Options.home-shows[1] && Live.memory-map.length > 0: Group { title: "What fills your memory"; Panel { VerticalLayout {
+        padding: Tokens.pad;
+        padding-bottom: Tokens.s2;
+        spacing: Tokens.s2;
+        PartsMap { items: Live.memory-map; about: "Map of your memory. The larger a box, the more it holds."; open(item) => { if (item.open == 1) { OneApp.look(item.key); } else { root.go(Page.apps); } } }
+        for app in Live.biggest: BigApp { item: app; tight: root.tight; }
+        HorizontalLayout { alignment: start; Button { text: "All apps"; kind: ButtonKind.quiet; clicked => { root.go(Page.apps); } } }
+    } } }
+    if Options.home-shows[2]: Group { title: "Automatic help"; Panel { VerticalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s3;
+        HorizontalLayout {
+            spacing: Tokens.s3;
+            VerticalLayout { alignment: center; Badge { shape: Shape.watchdog; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Body { color: Tokens.c.text; text: Live.helping == "" ? "When the laptop starts to stutter, Headroom finds out why and eases it by itself." : Live.helping; wrap: word-wrap; }
+            }
+            VerticalLayout { alignment: center; Switch { label: "Automatic help"; on: Live.helping != ""; clicked => { root.choose-help(Live.helping == ""); } } }
+        }
+        if Live.helping != "": HorizontalLayout {
+            spacing: Tokens.s3;
+            accessible-role: list-item;
+            accessible-label: "Lag in the next 10 seconds: " + Live.lag-chance + ". " + Live.lag-text;
+            VerticalLayout { alignment: center; Rectangle { width: Tokens.badge; Icon { shape: Shape.crashes; ink: Live.lag-likely ? Tokens.c.warning : Tokens.c.text-3; } } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Text { min-width: 0px; text: "Lag in the next 10 seconds"; color: Tokens.c.text; font-size: Tokens.body; overflow: elide; }
+                Caption { text: Live.lag-text; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+            Number { text: Live.lag-chance; vertical-alignment: center; }
+        }
+        if Live.helping != "" && Live.expects.length > 0: ExpectLine { item: Live.expects[0]; }
+        for app in Live.paused: PausedLine { app: app; }
+        for item in Watchdog.did: HorizontalLayout {
+            visible: Live.helping != "";
+            spacing: Tokens.s3;
+            height: self.visible ? Tokens.s5 : 0px;
+            VerticalLayout { alignment: center; Rectangle { width: Tokens.badge; Icon { shape: Shape.shield; ink: Tokens.c.good; } } }
+            Text { horizontal-stretch: 1; min-width: 0px; text: item.title; color: Tokens.c.text; font-size: Tokens.body; overflow: elide; vertical-alignment: center; }
+            Caption { text: item.when; vertical-alignment: center; }
+        }
+        if Live.helping != "": HorizontalLayout { alignment: start; Button { text: "See all it did"; clicked => { root.go(Page.watchdog); } } }
+    } } }
+}
+
+// Everything that is not needed every day.
+export component MoreScreen inherits VerticalLayout {
+    callback go(Page);
+    spacing: Tokens.s6;
+    Title { text: "More"; }
+    // What is so right now stands on the card, so often nobody has to open the page.
+    pure function told(value: string, more: string) -> string { return value == "" || value == "Waiting" ? "" : value + more; }
+    Group {
+        title: "Your laptop";
+        LinkGrid {
+            items: [
+                { shape: Shape.shield, name: "Check the whole laptop", detail: "Speed, parts, space, apps, Windows and safety in one look" },
+                { shape: Shape.memory, name: "Memory", detail: "What fills it, app by app" },
+                { shape: Shape.processor, name: "Processor", detail: "What it is busy with, how fast and how warm it is" },
+                { shape: Shape.network, name: "Network", detail: "Whether the internet works and which apps use it" },
+                { shape: Shape.crashes, name: "Crashes", detail: "What crashed or froze, and the likely reason" },
+                { shape: Shape.laptop, name: "This laptop", detail: "Parts, health check, and testing keys and screen" },
+            ];
+            worth(index) => { return index == 1 ? root.told(Live.memory-share, " in use") : index == 2 ? root.told(Live.processor, " busy") : index == 3 ? root.told(Live.traffic, "") : ""; }
+            chosen(index) => { root.go(index == 0 ? Page.whole : index == 1 ? Page.memory : index == 2 ? Page.processor : index == 3 ? Page.network : index == 4 ? Page.crashes : Page.laptop); }
+        }
+    }
+    Group {
+        title: "What Headroom does";
+        LinkGrid {
+            items: [
+                { shape: Shape.watchdog, name: "Automatic help", detail: "What it noticed, what it did and whether that helped" },
+                { shape: Shape.history, name: "Changes made", detail: "Everything Headroom changed, with an undo button" },
+                { shape: Shape.tools, name: "Your own rules", detail: "When this is so, do that: made by you" },
+                { shape: Shape.search, name: "System details", detail: "For experts: everything Windows knows about this laptop" },
+            ];
+            worth(index) => { return index != 0 ? "" : Options.automatic ? "On" : "Off"; }
+            chosen(index) => {
+                if (index == 2) { Options.tab = 4; }
+                root.go(index == 0 ? Page.watchdog : index == 1 ? Page.history : index == 2 ? Page.settings : Page.deeper);
+            }
+        }
+    }
+}
+
+// Every part with its state, the ones with a problem first.
+export component HealthCheck inherits VerticalLayout {
+    callback go(Page);
+    padding-top: Tokens.s6;
+    Group { title: "Health check"; detail: "Every part with its state. Press one to see more."; Card { VerticalLayout {
+    spacing: Tokens.s1;
+    for check in Live.checks: CheckLine {
+        item: check;
+        link: check.page != Page.home;
+        open-page => { root.go(check.page); }
+    }
+    }
+    HorizontalLayout { alignment: start; Button { text: "Copy as text"; accessible-label: "Copy the health check as text"; enabled: Live.checks.length > 0; clicked => { copier.select-all(); copier.copy(); Live.copy-report(); } } }
+    } }
+    // Only here to reach the clipboard.
+    copier := TextInput { visible: false; height: 0px; text: Live.report; read-only: true; }
+}
+
+export component MemoryScreen inherits VerticalLayout {
+    in property <bool> advanced;
+    callback see-apps();
+    callback open-app(string);
+    property <int> lit: -1;
+    spacing: Tokens.s6;
+    VerticalLayout {
+        spacing: Tokens.s4;
+        PageTitle { shape: Shape.memory; text: "Memory"; }
+        FreeMemory { }
+        LevelBar { lit <=> root.lit; }
+        if Live.more-memory != "": Body { text: Live.more-memory; wrap: word-wrap; }
+    }
+    if Tools.gave.length > 0: Group {
+        title: "What each app gave back";
+        Card { for item in Tools.gave: SizeLine { item: item; bar: true; folder: false; } }
+    }
+    if Live.receipt.length > 0 || Live.memory-map.length > 0: Group {
+        title: "What fills it";
+        detail: "The larger a box, the more it holds. Press an app to see more about it.";
+        if Live.memory-map.length > 0: Card { PartsMap { items: Live.memory-map; about: "Map of your memory"; open(item) => { if (item.open == 1) { root.open-app(item.key); } else { root.see-apps(); } } } }
+        if Live.receipt.length > 0: Card { Lines { items: Live.receipt; lit <=> root.lit; total-name: "All memory"; total: Live.memory-total; open-app(name) => { root.open-app(name); } see-apps => { root.see-apps(); } } }
+    }
+    Group {
+        title: "Over time";
+        LiveChart { title: "Memory in use"; value: Live.memory; series: Series.memory; }
+        if Watchdog.days.length > 1: Card { DayStrip { item: Watchdog.days[1]; } }
+    }
+    if root.advanced: Group {
+        title: "For experts";
+        Card { title: "How much of each limit is used"; Lines { items: Live.gauges; limits: true; } }
+        Exact { advanced: true; }
+        GoDeeper { about: "memory"; name: "memory"; }
+    }
+}
+
+export component ProcessorScreen inherits VerticalLayout {
+    in property <bool> advanced;
+    callback see-apps();
+    callback open-app(string);
+    property <int> chart;
+    // Without a heat sensor the fourth graph is the power.
+    property <bool> warm: root.chart == 3 && Live.heat != "";
+    spacing: Tokens.s6;
+    Answer { shape: Shape.processor; title: "Processor"; value: Live.processor == "Waiting" ? "Reading your processor" : Live.processor + " busy"; status: Live.pace-status; word: Live.pace-word; detail: Live.pace-text; }
+    Group {
+        title: "What it is busy with";
+        Card {
+            if Live.busiest.length == 0: Caption { text: "Reading your apps"; }
+            Lines { items: Live.busiest; ink: Tokens.processor; open-app(name) => { root.open-app(name); } see-apps => { root.see-apps(); } }
+        }
+    }
+    Group {
+        title: "Over time";
+        HorizontalLayout {
+            alignment: start;
+            Segmented { label: "Chart"; options: Live.heat == "" ? (Live.power == "" ? ["Busy", "Graphics", "Speed"] : ["Busy", "Graphics", "Speed", "Power"]) : Live.power == "" ? ["Busy", "Graphics", "Speed", "Heat"] : ["Busy", "Graphics", "Speed", "Heat", "Power"]; chosen: root.chart; choose(index) => { root.chart = index; } }
+        }
+        LiveChart {
+            title: root.chart == 0 ? "Processor" : root.chart == 1 ? "Graphics" : root.chart == 2 ? "Speed of the processor" : root.warm ? "Heat" : "Power of the processor chip";
+            value: root.chart == 0 ? Live.processor : root.chart == 1 ? Live.graphics : root.chart == 2 ? Live.speed : root.warm ? Live.heat : Live.power;
+            series: root.chart == 0 ? Series.processor : root.chart == 1 ? Series.graphics : root.chart == 2 ? Series.speed : root.warm ? Series.heat : Series.power;
+            hint: root.chart < 2 ? "" : root.chart == 2 ? "If it falls while the processor stays busy, something holds it back: heat, the battery or the power mode." : root.warm ? "From the laptop's own sensor. The inside of the processor can be hotter." : "Power becomes heat. A thin laptop can give it off only for a while, then the speed goes down.";
+        }
+    }
+    Group {
+        title: "Inside the chip";
+        detail: Live.one-full ? "One core is full while the others rest. One app has work that it cannot share, so a faster laptop with more cores would not help it." : "A core is one worker. Many apps can only use one at a time.";
+        Card { Cores { shares: Live.cores; notes: root.advanced ? Live.core-notes : []; } }
+        Facts { items: Live.processor-facts; }
+    }
+    if root.advanced: Group {
+        title: "For experts";
+        Exact { advanced: true; }
+        GoDeeper { about: "processor"; name: "the processor and graphics"; }
+    }
+}
+
+export component StorageScreen inherits VerticalLayout {
+    in property <bool> advanced;
+    callback open-clean();
+    callback open-space();
+    callback open-programs();
+    callback open-app(string);
+    callback see-apps();
+    in property <[DriveRow]> drives;
+    in property <string> note;
+    spacing: Tokens.s6;
+    VerticalLayout {
+        spacing: Tokens.s4;
+        PageTitle { shape: Shape.storage; text: "Storage"; }
+        if Live.volumes.length > 0: Panel { VerticalLayout { padding: Tokens.pad; spacing: Tokens.s4; for volume in Live.volumes: VolumeLine { item: volume; } } }
+    }
+    Group {
+        title: "Make room";
+        detail: "Looks for old files that apps left behind, and installers in Downloads. Nothing moves until you say so.";
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s3;
+            Button { text: "Free up space"; kind: ButtonKind.primary; large: true; clicked => { root.open-clean(); } }
+            Button { text: "See what is large"; large: true; clicked => { root.open-space(); } }
+            if root.width > Tokens.sidebar * 3: Button { text: "Apps you do not use"; large: true; clicked => { root.open-programs(); } }
+        }
+        if root.width <= Tokens.sidebar * 3: HorizontalLayout { alignment: start; Button { text: "Apps you do not use"; clicked => { root.open-programs(); } } }
+    }
+    Group {
+        title: "What the drives are doing";
+        LiveChart { title: "How busy they are"; value: Live.disk; series: Series.disk; hint: "Shows the busiest drive. Near 100% for long means apps are waiting for it."; }
+        Card {
+            title: "Who reads and writes most";
+            Caption { text: !Live.writers-known ? "Measuring for a few seconds." : Live.writers.length == 0 ? "Nobody, right now." : "Right now. What an app sends over the network counts too, Windows does not keep them apart."; font-weight: Tokens.regular; wrap: word-wrap; }
+            Lines { items: Live.writers; ink: Tokens.storage; open-app(name) => { root.open-app(name); } see-apps => { root.see-apps(); } }
+        }
+        Facts { items: Live.disk-facts; }
+        if Watchdog.days.length > 2: Card { DayStrip { item: Watchdog.days[2]; } }
+    }
+    Group {
+        title: "Drive health";
+        detail: root.note;
+        if root.drives.length > 0: Card { for drive in root.drives: DriveLine { item: drive; } }
+    }
+    if root.advanced: Group {
+        title: "For experts";
+        Exact { advanced: true; }
+        GoDeeper { about: "storage"; name: "your drives"; }
+    }
+}
+
+export component BatteryScreen inherits VerticalLayout {
+    in property <bool> advanced;
+    callback open-app(string);
+    callback see-apps();
+    spacing: Tokens.s6;
+    Answer { shape: Shape.battery; title: "Battery"; value: Live.battery == "" ? "" : Live.battery + " full"; detail: Live.battery == "" ? "" : "How full it is now, and below how much it can still hold compared with when it was new."; }
+    if Live.battery == "": EmptyState { shape: Shape.battery; title: "No battery found"; detail: "Windows does not report a battery on this computer."; }
+    if Live.battery != "": Panel { VerticalLayout {
+        padding: Tokens.pad;
+        Blocks { share: Live.battery-level; ink: Live.battery-level < 0.15 ? Tokens.c.danger : Tokens.battery; label: "Battery, " + Live.battery; }
+    } }
+    if Live.battery != "": Facts { items: Live.battery-facts; }
+    Group {
+        title: "Make it last longer";
+        Card { PowerPart { } }
+        if Live.battery != "" && (Wearing.race.length > 0 || Wearing.race-text != ""): SavedPower { }
+        if Live.power-note != "": Card {
+            title: Live.power-title;
+            Caption { text: Live.power-note; font-weight: Tokens.regular; wrap: word-wrap; }
+            Lines { items: Live.power-users; ink: Tokens.battery; open-app(name) => { root.open-app(name); } see-apps => { root.see-apps(); } }
+        }
+    }
+    if Live.battery != "" || Deeper.battery-months.bars.length > 0: Group {
+        title: "Over time";
+        if Live.battery != "": LiveChart { title: "Charge"; value: Live.battery; series: Series.battery; }
+        if Deeper.battery-months.bars.length > 0: Card { BatteryPast { } }
+        if Wearing.days.length > 0: WearsOut { }
+    }
+    if root.advanced: Group {
+        title: "For experts";
+        Exact { advanced: true; }
+        GoDeeper { about: "battery"; name: "battery and power"; }
+    }
+}

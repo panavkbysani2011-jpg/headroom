@@ -1,0 +1,674 @@
+import { ScrollView, Palette } from "std-widgets.slint";
+import { Tokens, Theme, Colours, Modal } from "tokens.slint";
+import { Shape, Status } from "components/basics.slint";
+import { SidebarItem, IconButton } from "components/controls.slint";
+import { Names, AppRow, DriveRow } from "components/data.slint";
+import { Charts, Marked, Series, Who, Spot, Tick, Stats } from "components/charts.slint";
+import { Live, SideLive, Page, ExpectRow, FactRow, LineRow, ReadingRow } from "components/live.slint";
+import { Toast, Dialog } from "components/messages.slint";
+import { MapRow } from "components/maps.slint";
+import { Welcome } from "screens/welcome.slint";
+import { ScrollBar, ScrollKeys, Jump } from "components/scroll.slint";
+import { HomeScreen, MoreScreen, HealthCheck, Offers, CardRow, BandRow, MemoryScreen, ProcessorScreen, StorageScreen, BatteryScreen } from "screens/pages.slint";
+import { Net, NetworkScreen, CallBar, OnlineRow, PlaceRow, SpotRow } from "screens/network.slint";
+import { Begin, BeginScreen, BeginRow } from "screens/begin.slint";
+import { Hands, HandsScreen, ScreenTest, KeySpot, KeyLine } from "screens/hands.slint";
+import { AppsScreen, Did, DidRow } from "screens/apps.slint";
+import { OneApp, OneAppScreen } from "screens/app.slint";
+import { SettingsScreen, Swatch, Options, Account, LearnedRow, MessageRow, FoundSetting } from "screens/settings.slint";
+import { HistoryScreen, Changes, ChangeRow } from "screens/history.slint";
+import { FixScreen, Doctor, Phase, StepRow, TopicRow } from "screens/fix.slint";
+import { TrialScreen, Trial, TrialPhase, TrialRow } from "screens/trial.slint";
+import { CleanScreen, Clean, CleanPhase, FileRow } from "screens/clean.slint";
+import { StartupScreen, Startup, StartRow, ServiceRow, HiddenRow, HeapRow } from "screens/startup.slint";
+import { Tools, Ask, SpaceScreen, ProgramsScreen, LaptopScreen, CommandRow, SizeRow, BoxRow, ProgramRow, UpdateRow, PartFact, DeepRow } from "screens/tools.slint";
+import { Choices, OptionsScreen, ChoiceRow, ExtraRow } from "screens/options.slint";
+import { Crashes, CrashesScreen, TroubleDay, CaseRow, MomentRow } from "screens/crashes.slint";
+import { Past, PastMinute, HardRow, PastMark, PastSpot } from "screens/past.slint";
+import { Growth, GrowthRow, GrowthDay } from "screens/results.slint";
+import { OwnRules, RuleRow, AppChoice } from "screens/rules.slint";
+import { Watchdog, WatchdogScreen, StopRow, SlotRow, WhatIfRow, EventRow, CauseRow, UsualRow, FoundRow, KnownRow, DayBar, DaysRow, WhoRow, JustRow, SoundRow } from "screens/watchdog.slint";
+import { Deeper, DeeperScreen, LookRow, LookKind, TopicWay, Wearing, RaceRow } from "screens/deeper.slint";
+import { Develop, DevelopScreen, PortRow, WorkRow, BuiltRow, CacheRow, ToolRow } from "screens/develop.slint";
+import { Setup, SetupPhase } from "screens/setup.slint";
+import { Talk, TalkRow, TalkBar, TalkStep, TalkFound } from "screens/ask.slint";
+import { Whole, WholeScreen, KeyRow, FindRow, PartRow } from "screens/whole.slint";
+import { Since, SinceDay, NewRow } from "screens/since.slint";
+import { Report, ReportPhase, ReportScreen } from "screens/report.slint";
+import { AboutScreen } from "screens/about.slint";
+import { Gallery } from "screens/gallery.slint";
+import { Quick } from "screens/quick.slint";
+
+export { Report, ReportPhase, Since, SinceDay, NewRow, Talk, TalkRow, TalkBar, TalkStep, TalkFound, Whole, KeyRow, FindRow, PartRow, MapRow, Past, PastMinute, HardRow, PastMark, PastSpot, Growth, GrowthRow, GrowthDay, OwnRules, RuleRow, AppChoice, Names, ExpectRow, Hands, ScreenTest, KeySpot, KeyLine, SpotRow, Begin, BeginRow, Net, CallBar, OnlineRow, PlaceRow, FactRow, Offers, CardRow, BandRow, Develop, PortRow, WorkRow, BuiltRow, CacheRow, ToolRow, Did, DidRow, Deeper, Wearing, RaceRow, LookRow, LookKind, TopicWay, Choices, ChoiceRow, Tokens, Theme, Colours, Charts, Series, Who, Spot, Tick, Stats, Live, Page, Status, Swatch, Options, Account, LearnedRow, MessageRow, Changes, ChangeRow, Doctor, Phase, StepRow, TopicRow, Trial, TrialPhase, TrialRow, Clean, CleanPhase, FileRow, Startup, StartRow, ServiceRow, HiddenRow, HeapRow, Setup, SetupPhase, Gallery, Quick, Tools, CommandRow, SizeRow, BoxRow, ProgramRow, UpdateRow, PartFact, FoundSetting, Marked, DeepRow, LineRow, ReadingRow, Shape, Watchdog, StopRow, SlotRow, WhatIfRow, EventRow, CauseRow, UsualRow, FoundRow, KnownRow, DayBar, DaysRow, WhoRow, JustRow, SoundRow, Ask, OneApp, Crashes, TroubleDay, CaseRow, MomentRow }
+
+export enum Question { none, close-app, start-over, unlearn, clear-all, closing, reset, forget, destroy, uninstall, extra, develop, leave-account, help }
+
+// A page that scrolls. Its content is as wide as the window allows, up to a readable width. The room at the right is for
+// the question mark, which stays in place.
+component Scroller inherits Rectangle {
+    property <length> edge: root.width < Tokens.sidebar * 3 ? Tokens.s5 : Tokens.margin;
+    view := ScrollView {
+        vertical-scrollbar-policy: always-off;
+        content-width: self.visible-width;
+        VerticalLayout {
+            padding-top: Tokens.s5;
+            padding-bottom: Tokens.margin;
+            alignment: start;
+            HorizontalLayout {
+                // In a very wide window the page stands in the middle.
+                padding-left: max(root.edge, (root.width - Tokens.column) / 2);
+                alignment: start;
+                VerticalLayout {
+                    width: min(root.width - root.edge - Tokens.s7, Tokens.column);
+                    @children
+                }
+            }
+        }
+    }
+    ScrollBar { x: parent.width - self.width; seen: view.visible-height; total: view.content-height; offset <=> view.content-y; }
+}
+
+// Every page. The button that opens and closes it is not part of it: it stays at the same place in both states.
+component Sidebar inherits Rectangle {
+    in property <bool> on-right;
+    in property <image> mark;
+    // Shown for a moment, over the page.
+    in property <bool> peek;
+    // Over the page. Its button is then at the left, where it was before.
+    in property <bool> over;
+    in property <length> most;
+    in-out property <Page> page;
+    callback chosen();
+    // One of the lines below has the keyboard.
+    in-out property <bool> holds;
+    property <bool> card-key;
+    property <bool> any: root.card-key || i0.keyboard || i1.keyboard || i2.keyboard || i3.keyboard || i4.keyboard || i5.keyboard || i6.keyboard || i7.keyboard || i8.keyboard;
+    changed any => { root.holds = root.any; }
+    function go(page: Page) { root.page = page; root.chosen(); }
+    width: Tokens.sidebar;
+    background: Tokens.c.canvas;
+    accessible-role: tab-list;
+    accessible-label: "Pages";
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: Tokens.s3;
+        spacing: Tokens.pen;
+        // The mark stands above the pictures of the lines, and the name above their words.
+        HorizontalLayout {
+            height: Tokens.control + Tokens.s3;
+            padding-left: root.over && !root.on-right ? Tokens.control + Tokens.s4 : Tokens.s3 - Tokens.pen;
+            padding-bottom: Tokens.s3;
+            spacing: Tokens.s3 - Tokens.pen;
+            if !root.peek: VerticalLayout { alignment: center; Image { width: Tokens.icon + Tokens.s1; height: self.width; source: root.mark; } }
+            Text { text: root.peek ? "Press to keep open" : "Headroom"; color: root.peek ? Tokens.c.text-2 : Tokens.c.text; horizontal-stretch: 1; font-size: root.peek ? Tokens.body : Tokens.lead; font-weight: root.peek ? Tokens.regular : Tokens.strong; vertical-alignment: center; }
+        }
+        i0 := SidebarItem { most: root.most; label: "Home"; shape: Shape.home; current: root.page == Page.home; clicked => { root.go(Page.home); } }
+        i1 := SidebarItem { most: root.most; label: "Apps"; shape: Shape.apps; here: root.page == Page.apps; current: root.page == Page.apps || root.page == Page.one-app || root.page == Page.startup || root.page == Page.programs; clicked => { root.go(Page.apps); } }
+        i2 := SidebarItem { most: root.most; label: "Storage"; shape: Shape.storage; here: root.page == Page.storage; current: root.page == Page.storage || root.page == Page.clean || root.page == Page.space; clicked => { root.go(Page.storage); } }
+        i3 := SidebarItem { most: root.most; label: "Battery"; shape: Shape.battery; current: root.page == Page.battery; clicked => { root.go(Page.battery); } }
+        i4 := SidebarItem { most: root.most; label: "Fix a problem"; shape: Shape.fix; here: root.page == Page.fix; current: root.page == Page.fix || root.page == Page.options || root.page == Page.whole; clicked => { root.go(Page.fix); } }
+        i5 := SidebarItem { most: root.most; label: "More"; shape: Shape.more; here: root.page == Page.more; current: root.page == Page.more || root.page == Page.memory || root.page == Page.processor || root.page == Page.network || root.page == Page.crashes || root.page == Page.laptop || root.page == Page.begin || root.page == Page.hands || root.page == Page.watchdog || root.page == Page.history || root.page == Page.trial || root.page == Page.deeper || root.page == Page.develop; clicked => { root.go(Page.more); } }
+        Rectangle { vertical-stretch: 1; }
+        // The one number people open Headroom for, on every page.
+        if root.height > Tokens.sidebar * 2.4: SideLive {
+            clicked => { root.go(Page.memory); }
+            changed keyboard => { root.card-key = self.keyboard; }
+        }
+        Rectangle { height: Tokens.s2; vertical-stretch: 0; }
+        i7 := SidebarItem { most: root.most; label: "Report a bug"; shape: Shape.bug; current: root.page == Page.report; clicked => { root.go(Page.report); } }
+        i8 := SidebarItem { most: root.most; label: "About us"; shape: Shape.person; current: root.page == Page.about; clicked => { root.go(Page.about); } }
+        i6 := SidebarItem { most: root.most; label: "Settings"; shape: Shape.settings; current: root.page == Page.settings; clicked => { root.go(Page.settings); } }
+    }
+    Rectangle {
+        x: root.on-right ? 0px : parent.width - self.width;
+        width: Tokens.line;
+        height: 100%;
+        background: root.peek ? Tokens.c.control : Tokens.c.rule;
+    }
+}
+
+export component Main inherits Window {
+    title: "Headroom";
+    in property <image> mark;
+    icon: root.mark;
+    preferred-width: Tokens.start-width;
+    preferred-height: Tokens.start-height;
+    min-width: Tokens.min-width;
+    min-height: Tokens.min-height;
+    background: Tokens.c.canvas;
+    default-font-family: Tokens.words;
+    default-font-size: Tokens.body;
+
+    in-out property <Page> page;
+    in-out property <Question> question;
+    // The questions of the first start. -1 when they are closed.
+    in-out property <int> tour: -1;
+
+    in property <[DriveRow]> drives;
+    in property <string> drives-note: "Checking your drives";
+    in property <string> error;
+    in property <[AppRow]> apps;
+    in property <string> apps-note;
+    in-out property <string> search;
+    in-out property <int> apps-order;
+    in-out property <int> apps-only;
+
+    in property <[Swatch]> looks;
+    in property <int> look;
+    in property <[color]> accents;
+    in property <int> accent: -1;
+    in property <string> accent-text;
+    in property <string> accent-note;
+    in property <[string]> fonts;
+    in property <int> font;
+    in property <int> text-size;
+    in property <int> speed;
+    in property <bool> still-chosen;
+    in property <bool> advanced;
+    // "I write code" is chosen.
+    in property <bool> coder;
+    // 0 simple, 1 numbers, 2 numbers and programs that build code are left alone.
+    in property <int> level;
+    in property <bool> closed-chosen;
+    in property <bool> on-right;
+    in property <string> about;
+    in property <string> toast;
+    in property <string> toast-action;
+
+    callback searched(string);
+    callback choose-look(int);
+    callback choose-accent(int);
+    callback type-accent(string);
+    callback choose-font(int);
+    callback choose-text-size(int);
+    callback choose-speed(int);
+    callback choose-still(bool);
+    callback choose-advanced(bool);
+    callback choose-level(int);
+    callback choose-closed(bool);
+    callback choose-side(bool);
+    callback save-settings();
+    callback load-settings();
+    callback reset-settings();
+    callback undo-reset();
+    callback keep-running();
+    callback quit();
+    callback show-asked();
+    callback readings-ready();
+    callback page-changed();
+    // The step at which the questions ended. 4 is after the last one.
+    callback tour-done(int);
+    callback dismiss-toast();
+    // Answers from other threads.
+    callback say(string);
+    callback check-news();
+    callback trial-news();
+    callback task-news();
+    callback tool-news();
+    callback menu-asked(string);
+    callback settings-read(string);
+    callback health-known(string);
+    callback wear-known(int, int, int);
+
+    // In a small window the sidebar opens over the page and goes away after a choice.
+    property <bool> small: root.width < Tokens.collapse-below * Tokens.zoom;
+    // Opened over the page in a small window, until something is chosen.
+    property <bool> over;
+    // Shown while the pointer rests on the button, and gone soon after it leaves.
+    property <bool> peek;
+    property <bool> armed: true;
+    property <bool> open: !root.small && !root.closed-chosen;
+    changed small => { root.over = false; root.peek = false; }
+    // The part that had the keyboard may be gone now. Without this, no key would work any more.
+    changed open => { root.side-holds = false; if (!root.asking) { keys.focus(); } }
+    public function toggle-sidebar() {
+        // Otherwise it would come back under the pointer that has just closed it.
+        root.armed = false;
+        root.peek = false;
+        if (root.small) { root.over = !root.over; } else { root.choose-closed(!root.closed-chosen); }
+    }
+    property <bool> asking: root.question != Question.none || root.tour >= 0;
+    // Seven pages share the height that is left.
+    property <length> item-most: (root.height - Tokens.control - Tokens.s3 - 2 * Tokens.s3) / 7 - Tokens.pen;
+    // Without the sidebar only this much room is kept for its button.
+    property <length> gutter: root.on-right ? Tokens.control + Tokens.s2 : Tokens.s5;
+    property <length> side-room: root.open ? Tokens.sidebar : root.gutter;
+    property <int> asked-program;
+    property <int> asked-extra;
+
+    changed asking => {
+        Modal.open = root.asking;
+        if (!root.asking) { keys.focus(); }
+    }
+    // Whatever had the keyboard on the old page is gone with it, for example the box where somebody has just typed.
+    // The sidebar stays, and so does a search box that is about to open.
+    property <bool> side-holds;
+    property <bool> to-box;
+    changed page => {
+        root.over = false;
+        root.peek = false;
+        if (!root.asking && !root.side-holds && !root.to-box) { keys.focus(); }
+        root.to-box = false;
+        root.page-changed();
+    }
+    init => { Modal.open = root.asking; Palette.color-scheme = Tokens.dark ? ColorScheme.dark : ColorScheme.light; }
+    property <bool> dark: Tokens.dark;
+    changed dark => { Palette.color-scheme = root.dark ? ColorScheme.dark : ColorScheme.light; }
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if (root.asking) { return reject; }
+            if (event.text == Key.F1) { root.question = Question.help; return accept; }
+            if (event.modifiers.control) {
+                if (event.text == "f") {
+                    root.to-box = root.page != Page.apps;
+                    root.page = Page.apps;
+                    finder.running = true;
+                    return accept;
+                }
+                if (event.text == "k") { root.to-box = root.page != Page.home; root.page = Page.home; asker.running = true; return accept; }
+                if (event.text == "b") { root.toggle-sidebar(); return accept; }
+                if (event.text == "1") { root.page = Page.home; return accept; }
+                if (event.text == "2") { root.page = Page.apps; return accept; }
+                if (event.text == "3") { root.page = Page.storage; return accept; }
+                if (event.text == "4") { root.page = Page.battery; return accept; }
+                if (event.text == "5") { root.page = Page.fix; return accept; }
+                if (event.text == "6") { root.page = Page.more; return accept; }
+                if (event.text == ",") { root.page = Page.settings; return accept; }
+            }
+            return reject;
+        }
+        // Reached only when the control with the focus did not use the key itself.
+        key-pressed(event) => {
+            if (event.text == Key.Escape && (root.over || root.peek)) { root.over = false; root.peek = false; return accept; }
+            if (event.text == Key.PageUp) { ScrollKeys.press(Jump.page-up); return accept; }
+            if (event.text == Key.PageDown) { ScrollKeys.press(Jump.page-down); return accept; }
+            if (event.text == Key.Home) { ScrollKeys.press(Jump.top); return accept; }
+            if (event.text == Key.End) { ScrollKeys.press(Jump.bottom); return accept; }
+            return reject;
+        }
+        asker := Timer {
+            interval: 1ms;
+            running: false;
+            triggered => { self.running = false; root.ask-asked += 1; }
+        }
+        // The search box exists only after the page has changed.
+        finder := Timer {
+            interval: 1ms;
+            running: false;
+            triggered => { self.running = false; root.find-asked += 1; }
+        }
+
+        // Placed by hand: the window decides the size, not its content, and the sidebar can be on either side.
+        if root.open: Sidebar {
+            x: root.on-right ? parent.width - self.width : 0px;
+            height: 100%;
+            on-right: root.on-right;
+            mark: root.mark;
+            most: root.item-most;
+            page <=> root.page;
+            holds <=> root.side-holds;
+        }
+        content := Rectangle {
+            x: root.on-right ? 0px : root.side-room;
+            y: 0px;
+            width: parent.width - root.side-room;
+            height: 100%;
+            // For the two pages that scroll only their list. The same places as in a Scroller.
+            property <length> edge: self.width < Tokens.sidebar * 3 ? Tokens.s5 : Tokens.margin;
+            property <length> left: max(self.edge, (self.width - Tokens.column) / 2);
+            property <length> wide: min(self.width - self.edge - Tokens.s7, Tokens.column);
+            if root.page == Page.home: Scroller {
+                home := HomeScreen { property <int> asked: root.ask-asked; changed asked => { self.ask(); } error: root.error; go(page) => { root.page = page; } why-slow => { Doctor.run(0); root.page = Page.fix; } choose-help(on) => { Options.choose-automatic(on); } }
+            }
+            if root.page == Page.more: Scroller { MoreScreen { go(page) => { if (page == Page.deeper) { Deeper.step(0); } root.page = page; } } }
+            if root.page == Page.watchdog: Scroller {
+                WatchdogScreen {
+                    slow-now => { root.menu-asked("slownow"); }
+                    narrow: root.small;
+                    advanced: root.advanced;
+                    ask-forget => { root.question = Question.unlearn; }
+                    open-history => { root.page = Page.history; }
+                    open-settings => { Options.tab = 1; root.page = Page.settings; }
+                }
+            }
+            if root.page == Page.fix: Scroller { FixScreen { go-options => { root.page = Page.options; } go-whole => { root.page = Page.whole; } } }
+            if root.page == Page.begin: Scroller { BeginScreen { narrow: root.small; } }
+            if root.page == Page.memory: Scroller {
+                MemoryScreen {
+                    advanced: root.advanced;
+                    see-apps => { root.page = Page.apps; }
+                    open-app(name) => { OneApp.look(name); }
+                }
+            }
+            if root.page == Page.processor: Scroller { ProcessorScreen { advanced: root.advanced; see-apps => { root.page = Page.apps; } open-app(name) => { OneApp.look(name); } } }
+            if root.page == Page.storage: Scroller { StorageScreen { advanced: root.advanced; drives: root.drives; note: root.drives-note; open-clean => { root.page = Page.clean; } open-space => { root.page = Page.space; } open-programs => { root.page = Page.programs; } see-apps => { root.page = Page.apps; } open-app(name) => { OneApp.look(name); } } }
+            if root.page == Page.battery: Scroller { BatteryScreen { advanced: root.advanced; see-apps => { root.page = Page.apps; } open-app(name) => { OneApp.look(name); } } }
+            if root.page == Page.network: Scroller { NetworkScreen { advanced: root.advanced; check => { Doctor.run(1); root.page = Page.fix; } } }
+            if root.page == Page.apps: Rectangle {
+                property <int> asked: root.find-asked;
+                changed asked => { list.find(); }
+                list := AppsScreen {
+                    tight: root.small;
+                    roomy: root.width >= (Tokens.column + Tokens.value-column) * Tokens.zoom;
+                    x: content.left;
+                    y: Tokens.s5;
+                    width: content.wide;
+                    height: parent.height - 2 * Tokens.s5;
+                    apps: root.apps;
+                    note: root.apps-note;
+                    advanced: root.advanced;
+                    search <=> root.search;
+                    order <=> root.apps-order;
+                    only <=> root.apps-only;
+                    searched(text) => { root.searched(text); }
+                    tab(index) => { root.apps-tab(index); }
+                    copy-list => { copier.text = Live.apps-text(); copier.select-all(); copier.copy(); }
+                }
+                // Only here to reach the clipboard.
+                copier := TextInput { visible: false; height: 0px; read-only: true; }
+            }
+            if root.page == Page.history: Scroller { HistoryScreen { advanced: root.advanced; open-trial => { root.page = Page.trial; } } }
+            if root.page == Page.whole: Scroller { WholeScreen { narrow: root.small; } }
+            if root.page == Page.trial: Scroller { TrialScreen { leave => { root.page = Page.history; } } }
+            if root.page == Page.clean: Scroller { CleanScreen { leave => { root.page = Page.storage; } ask-destroy => { root.question = Question.destroy; } } }
+            if root.page == Page.one-app: Scroller { OneAppScreen { narrow: root.small; leave => { root.page = Page.apps; } ask-close => { root.question = Question.close-app; } ask-again => { root.question = Question.start-over; } } }
+            if root.page == Page.startup: Scroller { StartupScreen { tab(index) => { root.apps-tab(index); } } }
+            if root.page == Page.develop: Scroller { DevelopScreen { narrow: root.small; ask => { root.question = Question.develop; } } }
+            if root.page == Page.options: Scroller { OptionsScreen { leave => { root.page = Page.fix; } ask-remove(index) => { root.asked-extra = index; root.question = Question.extra; } go-startup => { root.page = Page.startup; } go-programs => { root.page = Page.programs; } go-taskbar => { Tools.search = "restart the taskbar"; Tools.searched(Tools.search); root.page = Page.fix; } } }
+            if root.page == Page.crashes: Scroller { CrashesScreen { advanced: root.advanced; narrow: root.small; } }
+            if root.page == Page.deeper && !Deeper.long: Scroller { DeeperScreen { } }
+            if root.page == Page.deeper && Deeper.long: Rectangle {
+                DeeperScreen {
+                    x: content.left;
+                    y: Tokens.s5;
+                    width: content.wide;
+                    height: parent.height - 2 * Tokens.s5;
+                }
+            }
+            if root.page == Page.laptop: Scroller { LaptopScreen { advanced: root.advanced; go-hands => { root.page = Page.hands; } } HealthCheck { go(page) => { root.page = page; } } }
+            if root.page == Page.hands: Scroller { HandsScreen { leave => { root.page = Page.laptop; } go-fix => { root.page = Page.fix; } } }
+            if root.page == Page.report: Scroller { ReportScreen { } }
+            if root.page == Page.about: Scroller { AboutScreen { version: root.about; go-report => { root.page = Page.report; } } }
+            if root.page == Page.space: Scroller { SpaceScreen { leave => { root.page = Page.storage; } go-clean => { root.page = Page.clean; } go-programs => { root.page = Page.programs; } } }
+            if root.page == Page.programs: Scroller { ProgramsScreen { tab(index) => { root.apps-tab(index); } ask-uninstall(index) => { root.asked-program = index; root.question = Question.uninstall; } } }
+            if root.page == Page.settings: Scroller {
+                SettingsScreen {
+                    open-coding => { root.page = Page.develop; }
+                    looks: root.looks;
+                    look: root.look;
+                    contrast: Tokens.theme == Theme.contrast;
+                    accents: root.accents;
+                    accent: root.accent;
+                    accent-text: root.accent-text;
+                    accent-note: root.accent-note;
+                    fonts: root.fonts;
+                    font: root.font;
+                    text-size: root.text-size;
+                    speed: root.speed;
+                    still: root.still-chosen;
+                    advanced: root.advanced;
+                    level: root.level;
+                    closed: root.closed-chosen;
+                    on-right: root.on-right;
+                    about: root.about;
+                    choose-look(index) => { root.choose-look(index); }
+                    choose-accent(index) => { root.choose-accent(index); }
+                    type-accent(text) => { root.type-accent(text); }
+                    choose-font(index) => { root.choose-font(index); }
+                    choose-text-size(index) => { root.choose-text-size(index); }
+                    choose-speed(index) => { root.choose-speed(index); }
+                    choose-still(on) => { root.choose-still(on); }
+                    choose-advanced(on) => { root.choose-advanced(on); }
+                    choose-level(index) => { root.choose-level(index); }
+                    choose-closed(on) => { root.choose-closed(on); }
+                    choose-side(right) => { root.choose-side(right); }
+                    tour => { root.tour = 0; }
+                    save-settings => { root.save-settings(); }
+                    load-settings => { root.load-settings(); }
+                    reset => { root.question = Question.reset; }
+                    ask-delete => { root.question = Question.forget; }
+                    ask-delete-all => { root.question = Question.clear-all; }
+                    ask-leave => { root.question = Question.leave-account; }
+                    ask-unlearn => { root.question = Question.unlearn; }
+                    open-app(name) => { OneApp.look(name); }
+                }
+            }
+        }
+    }
+    property <int> find-asked;
+    property <int> ask-asked;
+    function apps-tab(index: int) { root.page = index == 0 ? Page.apps : index == 1 ? Page.programs : Page.startup; }
+    // The question mark and the button of the sidebar stay where they are on every page.
+    IconButton {
+        x: content.x + content.width - self.width - Tokens.s2 - Tokens.pen;
+        y: Tokens.s5;
+        label: "Help with this page";
+        shape: Shape.help;
+        tip-on-left: true;
+        clicked => { root.question = Question.help; }
+    }
+    if root.over: TouchArea { clicked => { root.over = false; } }
+    if root.over || root.peek: fly := TouchArea {
+        property <length> slide: root.on-right ? Tokens.s4 : -Tokens.s4;
+        x: (root.on-right ? parent.width - self.width : 0px) + self.slide;
+        width: Tokens.sidebar;
+        init => { self.slide = 0px; }
+        animate slide { duration: Tokens.fast; easing: ease-out; }
+        changed has-hover => { root.on-fly = self.has-hover; }
+        Sidebar {
+            height: 100%;
+            on-right: root.on-right;
+            mark: root.mark;
+            peek: root.peek;
+            over: true;
+            most: root.item-most;
+            page <=> root.page;
+            chosen => { root.over = false; root.peek = false; }
+        }
+    }
+    property <bool> on-fly;
+    burger := IconButton {
+        // At the far end of the name while the sidebar is there, otherwise at the edge of the window.
+        x: root.on-right ? parent.width - self.width - Tokens.s2 : root.open ? Tokens.sidebar - self.width - Tokens.s3 : Tokens.s2;
+        y: Tokens.s3;
+        label: root.open || root.over ? "Close sidebar" : "Open sidebar";
+        shape: Shape.sidebar;
+        tip-on-left: root.on-right;
+        // The pages themselves appear instead of a tip, and over the page a tip would cover the name.
+        no-tip: !root.open;
+        changed has-hover => { if (!self.has-hover) { root.armed = true; } }
+        clicked => { root.toggle-sidebar(); }
+    }
+    Timer {
+        interval: 300ms;
+        running: burger.has-hover && root.armed && !root.open && !root.over && !root.peek && !root.asking;
+        triggered => { root.on-fly = false; root.peek = true; }
+    }
+    Timer {
+        interval: 500ms;
+        running: root.peek && !burger.has-hover && !root.on-fly;
+        triggered => { root.peek = false; }
+    }
+    if root.toast != "": Toast {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - Tokens.s5 + self.below;
+        width: min(self.preferred-width, root.width - 2 * Tokens.s5);
+        height: self.preferred-height;
+        text: root.toast;
+        action: root.toast-action;
+        act => { root.undo-reset(); }
+        dismiss => { root.dismiss-toast(); }
+    }
+
+    if root.tour >= 0: Rectangle {
+        TouchArea { }
+        FocusScope {
+            focus-on-tab-navigation: false;
+            focus-on-click: false;
+            capture-key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.end-tour();
+                    return accept;
+                }
+                return reject;
+            }
+            Welcome {
+                width: 100%;
+                height: 100%;
+                init => { self.begin(); }
+                step <=> root.tour;
+                text-size: root.text-size;
+                look: root.look;
+                level: root.level;
+                helps: Options.automatic;
+                choose-text-size(index) => { root.choose-text-size(index); }
+                choose-look(index) => { root.choose-look(index); }
+                choose-level(index) => { root.choose-level(index); }
+                choose-helps(on) => { Options.choose-automatic(on); }
+                done(look) => { root.tour = -1; root.tour-done(look ? 3 : 2); }
+            }
+        }
+    }
+    function end-tour() {
+        // Only the last step comes after the question whether Headroom may help by itself.
+        root.skipped = root.tour == 3 ? 2 : 0;
+        root.tour = -1;
+        root.tour-done(root.skipped);
+    }
+    property <int> skipped;
+
+    if root.question != Question.none: Rectangle {
+        // The page stays visible behind it, so nobody loses their place.
+        background: Tokens.c.canvas.with-alpha(60%);
+        TouchArea { }
+        FocusScope {
+            focus-on-tab-navigation: false;
+            focus-on-click: false;
+            capture-key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.question = Question.none;
+                    return accept;
+                }
+                return reject;
+            }
+            Dialog {
+                height: self.preferred-height;
+                y: (parent.height - self.height) / 2 + self.below;
+                init => { self.start(); }
+                shape: root.question == Question.help ? Shape.help
+                    : root.question == Question.closing ? Shape.home
+                    : root.question == Question.start-over ? Shape.play
+                    : root.question == Question.close-app || root.question == Question.uninstall || root.question == Question.extra ? Shape.apps
+                    : root.question == Question.reset ? Shape.settings
+                    : root.question == Question.unlearn ? Shape.watchdog
+                    : root.question == Question.destroy ? Shape.storage
+                    : root.question == Question.develop ? Shape.code
+                    : Shape.shield;
+                title: root.question == Question.closing ? "Headroom keeps running"
+                    : root.question == Question.start-over ? "Start " + Names.plain(OneApp.name) + " again?"
+                    : root.question == Question.close-app ? "Ask " + Names.plain(OneApp.name) + " to close?"
+                    : root.question == Question.reset ? "Reset all settings?"
+                    : root.question == Question.unlearn ? "Forget everything automatic help has learned?"
+                    : root.question == Question.clear-all ? "Delete all your data?"
+                    : root.question == Question.leave-account ? "Delete your account?"
+                    : root.question == Question.forget ? "Delete the record of app switches?"
+                    : root.question == Question.destroy ? "Delete these files for good?"
+                    : root.question == Question.develop ? Develop.question
+                    : root.question == Question.extra ? "Remove " + Choices.extras[root.asked-extra].title + "?"
+                    : root.question == Question.uninstall ? "Remove " + Tools.programs[root.asked-program].name + "?"
+                    : root.page == Page.watchdog ? "About automatic help"
+                    : root.page == Page.hands ? "About testing by hand"
+                    : root.page == Page.begin ? "About this list"
+                    : root.page == Page.options ? "About Windows settings"
+                    : root.page == Page.deeper ? "About System details"
+                    : root.page == Page.develop ? "About the page for coding"
+                    : root.page == Page.crashes ? "About crashes"
+                    : root.page == Page.laptop ? "About this laptop"
+                    : root.page == Page.space ? "About space"
+                    : root.page == Page.programs ? "About installed apps"
+                    : root.page == Page.clean ? "About old temporary files"
+                    : root.page == Page.startup ? "About startup apps"
+                    : root.page == Page.home || root.page == Page.more ? "About this page"
+                    : root.page == Page.memory ? "About memory"
+                    : root.page == Page.processor ? "About the processor"
+                    : root.page == Page.storage ? "About storage"
+                    : root.page == Page.battery ? "About the battery"
+                    : root.page == Page.network ? "About the network"
+                    : root.page == Page.one-app ? "About this app"
+                    : root.page == Page.apps ? "About the Apps page"
+                    : root.page == Page.history ? "About changes made"
+                    : root.page == Page.report ? "About reports"
+                    : root.page == Page.about ? "About Headroom"
+                    : root.page == Page.fix ? "About Fix a problem"
+                    : root.page == Page.whole ? "About the whole check"
+                    : root.page == Page.trial ? "About the blind test"
+                    : "About Settings";
+                detail: root.question == Question.closing ? "Closing the window leaves Headroom next to the clock, where it uses very little. Click its icon to see your memory or to open it again. If you do not see it there, press the small arrow beside the clock first. This message is shown once."
+                    : root.question == Question.start-over ? "Good for an app that is empty, black or stuck. It is asked to close first. If it does not close within four seconds, it is ended, and what is not saved in it is lost. Then it is opened again."
+                    : root.question == Question.close-app ? "This is the same as pressing the X of each of its windows. The app can still ask about work that is not saved. This never ends it by force."
+                    : root.question == Question.reset ? "Every setting goes back to how it started. Your files and apps are not touched."
+                    : root.question == Question.unlearn ? "Its record, what it learned about your apps and what is usual here are deleted for good. It starts again with what it was taught before you installed it. Your files and apps are not touched."
+                    : root.question == Question.leave-account ? "Your account at Headroom and the settings in it are deleted for good. Your Google account, this laptop and its settings are not touched. This cannot be undone."
+                    : root.question == Question.clear-all ? "What Headroom learned, its record, both recordings and the finished history are deleted for good. Recording stops. Your settings, your files and your apps are not touched, and what can still be undone stays. This cannot be undone."
+                    : root.question == Question.forget ? "The record stops and its one file is deleted for good. Nothing else is touched. This cannot be undone."
+                    : root.question == Question.destroy ? Clean.held + " They are deleted now and cannot be put back."
+                    : root.question == Question.develop ? Develop.warning
+                    : root.question == Question.extra ? Choices.extras[root.asked-extra].detail + " It is removed for you only, as with Uninstall in Start. What is saved only inside it is lost. The app itself comes back with one press in the Microsoft Store."
+                    : root.question == Question.uninstall ? "Headroom starts the app's own uninstaller, which takes it from there. Headroom cannot undo this. To have the app again you must install it again. Some apps also delete their own data."
+                    : root.page == Page.watchdog ? "It never touches the app you are using, apps with sound, calls, exam software, Windows itself or apps you protected. Letting other apps go first is taken back when the trouble is over or when you open the app. The model was taught on one laptop, so on yours it can be wrong at first. It learns from each try."
+                    : root.page == Page.deeper ? "Windows is asked only when you open something, and what it says stays on this laptop. Names in plain words are from Headroom, the rest is what Windows calls it. Press a line to read what Windows itself says about it. A few things are only shown to an administrator, and the page says so."
+                    : root.page == Page.options ? "Before a switch changes anything, Headroom writes down what was there. Off brings back what you had, not only the way Windows comes. If something else changes a setting later, the page says so and leaves it alone. Settings that belong to an organisation, protection and updates are never touched."
+                    : root.page == Page.hands ? "A program can ask the screen whether it works, but not see it. So Headroom shows, and you look. What you press is only marked on the picture, never kept. The key Fn and some extra keys are handled by the laptop itself, so no program hears them."
+                    : root.page == Page.begin ? "\"Fine\" comes from a reading. \"Your turn\" means nothing on this laptop can tell, so you decide and mark it as done. Marks stay on this laptop. A step you marked still shows what the reading says."
+                    : root.page == Page.develop ? "A port is a numbered door through which programs talk. Ports of Windows and of other users are shown, but cannot be ended here. Headroom asks Git only questions that write nothing, and it never sends or commits. A folder is only offered for the bin when the file that rebuilds it lies beside it."
+                    : root.page == Page.crashes ? "Windows forgets crashes after some weeks, so Headroom keeps a short list for a year: the app, the time, the code and the file. Never what was open. \"Likely\" means several signs agree. \"Possibly\" means they lean one way. A black screen, a bad cable or a dead speaker leaves no record, so it cannot be seen here."
+                    : root.page == Page.laptop ? "Windows tells these facts, and it can be wrong about memory places. The cooling check changes nothing. It ends by itself after a minute."
+                    : root.page == Page.space ? "Files that are only in the cloud are not counted, because they take no space here. Folders that Windows does not let you open are left out, so the sum can be lower than what the drive shows."
+                    : root.page == Page.programs ? "Sizes come from the apps themselves and some do not say. Updates come from winget, which belongs to Windows. Updating an app can close it, so save your work."
+                    : root.page == Page.clean ? "Files first go to a holding folder that belongs to Headroom. Put them back there or under Changes made. Each file is checked again at the moment it moves. One that is in use, was changed, or is a link stays where it is."
+                    : root.page == Page.startup ? "Headroom uses the same switch as Task Manager, so Windows shows the same thing. Apps set up for everyone, and apps from the Microsoft Store, can only be changed in Windows Settings."
+                    : root.page == Page.home ? "The ring is the memory in use. Free memory asks apps in the background to give back what they have not used lately. Nothing is closed and nothing is lost. The part that came free turns green. It helps when memory is full. Headroom looks again after a minute and tells you if it lasted. Automatic help does the same by itself when the laptop stutters."
+                    : root.page == Page.more ? "The pages you need less often. Nothing here changes anything until you press a button on it."
+                    : root.page == Page.memory ? "The bar is all memory. Blue is in your apps, grey is Windows, and the empty part is free. Point at a line of the list to see its part in the bar. Free memory asks apps in the background to give back what they have not used lately. It helps for a moment when memory is full, and those apps may start slowly, so it is not a speed-up."
+                    : root.page == Page.processor ? "The list shows which apps keep it busy. In the chart each column is a moment: point at one to read it, drag to go back, double click for live. With the keyboard use the arrows, plus, minus, Space and 0."
+                    : root.page == Page.storage ? "Health is what the drive tells Windows. A healthy answer is no promise, so keep a copy of files you cannot lose."
+                    : root.page == Page.battery ? "Batteries lose capacity with age and use. The numbers come from the battery itself through Windows, and some batteries report them badly."
+                    : root.page == Page.network ? "While this page is open, Headroom calls your own router every two seconds and measures how long the answer takes. Nothing goes further than the router unless you press a button. Whether the internet works is what Windows says. For each app you see how many connections it holds and where to, never what is sent. A name for an address is only asked for when you press the button, because that question goes to the internet."
+                    : root.page == Page.one-app ? "What an app is and who made it comes from its own file, so it is only as honest as its maker. What is usual was measured on this laptop. Open its folder only shows the file. It changes nothing."
+                    : root.page == Page.apps ? "Each row is one running app. The longer the bar, the more memory it uses. Some protected Windows parts cannot be measured, so the rows add up to less than the total. Pause makes an app stand still until you point at it or open it. Headroom refuses for parts of Windows, apps with sound, and anything it is not sure about."
+                    : root.page == Page.whole ? "Every line comes from a reading of Windows or of Headroom itself. What could not be read is marked with a question mark and never counted as fine. The check only looks: nothing is changed, no file is opened, and nothing about this laptop leaves it. For the internet part it asks a page of Microsoft whether the internet answers, as Windows does too."
+                    : root.page == Page.about ? "Looking for a new version asks the database of Headroom which one is the newest. Nothing about you or this laptop goes along, and nothing is installed by itself."
+                    : root.page == Page.report ? "Your words and the few facts under them go to the database of Headroom, where only its maker can read them. If you share numbers, the report carries the same random number, so Delete what was sent in Settings deletes it too."
+                    : root.page == Page.trial ? "People often feel a difference because they expect one. That is why nobody, not even the screen, says in which run Headroom helped until you have answered every round. Someone who only guesses gets about two of six right."
+                    : root.page == Page.fix ? "\"Sure\" means the readings prove it. \"Likely\" means they fit, but something else could cause it too. \"Not sure\" means Headroom did not find it, and says so. \"What changed\" compares the stutters in each hour of use, the crashes Windows wrote down, and the days on which apps and updates came. What came at the same time is a hint and no proof. Headroom never records sound and reads none of your files. Of a file that you choose yourself it reads the first few thousand letters, to tell what it is. The list of tools is built into Headroom. Nothing is downloaded, and nobody can add a command from outside. Tools marked Changes something or Be careful show their explanation first. Those that need an administrator open a window where you can see every step."
+                    : root.page == Page.history ? "Each change is written down before it is made. If Headroom is stopped by force, a small helper puts everything back. If another program changed the same thing later, that is left alone."
+                    : "Settings are kept in one small file on this laptop. They only leave it when you sign in or save them to your account.";
+                safe: root.question == Question.closing ? "Keep running" : root.question == Question.close-app || root.question == Question.start-over || root.question == Question.reset || root.question == Question.unlearn || root.question == Question.clear-all || root.question == Question.forget || root.question == Question.destroy || root.question == Question.develop || root.question == Question.uninstall || root.question == Question.extra || root.question == Question.leave-account ? "Cancel" : "Close";
+                other: root.question == Question.closing ? "Quit instead" : root.question == Question.close-app ? "Ask it to close" : root.question == Question.start-over ? "Start it again" : root.question == Question.reset ? "Reset settings" : root.question == Question.unlearn ? "Forget it" : root.question == Question.clear-all ? "Delete everything" : root.question == Question.leave-account ? "Delete the account" : root.question == Question.forget ? "Delete it" : root.question == Question.destroy ? "Delete them" : root.question == Question.develop ? Develop.answer : root.question == Question.extra ? "Remove it" : root.question == Question.uninstall ? "Start the uninstaller" : "";
+                risky: root.question == Question.leave-account || root.question == Question.start-over || root.question == Question.unlearn || root.question == Question.clear-all || root.question == Question.uninstall || root.question == Question.extra || root.question == Question.reset || root.question == Question.forget || root.question == Question.develop || root.question == Question.destroy;
+                safe-chosen => {
+                    if (root.question == Question.closing) { root.keep-running(); }
+                    root.question = Question.none;
+                }
+                other-chosen => {
+                    if (root.question == Question.closing) { root.quit(); }
+                    if (root.question == Question.close-app) { OneApp.close(); }
+                    if (root.question == Question.start-over) { OneApp.start-over(); }
+                    if (root.question == Question.reset) { root.reset-settings(); }
+                    if (root.question == Question.unlearn) { Watchdog.forget(); }
+                    if (root.question == Question.clear-all) { Options.delete-all(); }
+                    if (root.question == Question.leave-account) { Account.leave(); }
+                    if (root.question == Question.forget) { Options.delete-record(); }
+                    if (root.question == Question.destroy) { Clean.destroy(); }
+                    if (root.question == Question.extra) { Choices.remove-extra(Choices.extras[root.asked-extra].key); }
+                    if (root.question == Question.develop) { Develop.go(); }
+                    if (root.question == Question.uninstall) { Tools.uninstall(root.asked-program); }
+                    root.question = Question.none;
+                }
+            }
+        }
+    }
+}

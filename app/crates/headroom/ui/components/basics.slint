@@ -1,0 +1,332 @@
+import { Tokens, Modal } from "../tokens.slint";
+
+export component Caption inherits Text {
+    color: Tokens.c.text-3;
+    font-size: Tokens.caption;
+    font-weight: Tokens.medium;
+}
+
+export component Body inherits Text {
+    color: Tokens.c.text-2;
+    font-size: Tokens.body;
+    font-weight: Tokens.regular;
+}
+
+export component Strong inherits Text {
+    color: Tokens.c.text;
+    font-size: Tokens.body;
+    font-weight: Tokens.strong;
+}
+
+// What a card is about.
+export component Heading inherits Text {
+    color: Tokens.c.text;
+    font-size: Tokens.lead;
+    font-weight: Tokens.strong;
+}
+
+export component Number inherits Text {
+    color: Tokens.c.text;
+    font-size: Tokens.body;
+    font-weight: Tokens.regular;
+}
+
+export component Title inherits Text {
+    color: Tokens.c.text;
+    font-size: Tokens.title;
+    font-weight: Tokens.strong;
+    letter-spacing: -Tokens.title * 0.02;
+}
+
+export component Hero inherits Text {
+    color: Tokens.c.text;
+    font-size: Tokens.hero;
+    font-weight: Tokens.strong;
+    letter-spacing: -Tokens.hero * 0.025;
+    wrap: word-wrap;
+}
+
+export component Rule inherits Rectangle {
+    height: Tokens.line;
+    background: Tokens.c.rule;
+}
+
+export component Panel inherits Rectangle {
+    background: Tokens.c.surface;
+    border-color: Tokens.c.rule;
+    border-width: Tokens.line;
+    border-radius: Tokens.r3;
+}
+
+// One subject of a page: what it is about, and everything that belongs to it.
+export component Card inherits Panel {
+    in property <string> title;
+    in property <string> detail;
+    VerticalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s4;
+        if root.title != "": VerticalLayout {
+            spacing: Tokens.s1;
+            Heading { text: root.title; wrap: word-wrap; }
+            if root.detail != "": Body { text: root.detail; wrap: word-wrap; }
+        }
+        @children
+    }
+}
+
+// A card whose lines each begin with a thin rule, for lists of settings.
+export component ListCard inherits Panel {
+    in property <string> title;
+    in property <string> detail;
+    in property <color> ink: Tokens.c.text;
+    VerticalLayout {
+        padding: Tokens.pad;
+        padding-bottom: Tokens.s2;
+        VerticalLayout {
+            spacing: Tokens.s1;
+            padding-bottom: Tokens.s4;
+            Heading { text: root.title; color: root.ink; wrap: word-wrap; }
+            if root.detail != "": Body { text: root.detail; wrap: word-wrap; }
+        }
+        @children
+    }
+}
+
+export enum Shape { none, home, apps, settings, search, close, help, fold, unfold, memory, processor, storage, battery, network, plus, minus, play, pause, save, down, history, fix, shield, sidebar, tools, laptop, watchdog, crashes, code, more, sound, microphone, printer, usb, bluetooth, screen, bell, look, letters, tick, bug, person }
+
+// Drawn on a 16 by 16 grid.
+export component Icon inherits Rectangle {
+    in property <Shape> shape;
+    in property <color> ink: Tokens.c.text-2;
+    width: Tokens.icon;
+    height: Tokens.icon;
+    Path {
+        viewbox-width: 16;
+        viewbox-height: 16;
+        width: 100%;
+        height: 100%;
+        fill: transparent;
+        stroke: root.ink;
+        stroke-width: 1.5px;
+        // A line that breaks and goes on.
+        commands: root.shape == Shape.crashes ? "M 1.5 9 H 5 L 7 3.5 L 9 13 L 11 7 L 12 9 H 14.5"
+            : root.shape == Shape.watchdog ? "M 1.5 8 C 4 3.5 12 3.5 14.5 8 C 12 12.5 4 12.5 1.5 8 M 6 8 A 2 2 0 1 0 10 8 A 2 2 0 1 0 6 8"
+            : root.shape == Shape.code ? "M 5 4.5 L 1.5 8 L 5 11.5 M 11 4.5 L 14.5 8 L 11 11.5 M 9.3 3 L 6.7 13"
+            : root.shape == Shape.home ? "M 2.5 7.5 L 8 2.5 L 13.5 7.5 M 4 6.5 L 4 13.5 L 12 13.5 L 12 6.5"
+            : root.shape == Shape.apps ? "M 2.5 2.5 H 6.5 V 6.5 H 2.5 Z M 9.5 2.5 H 13.5 V 6.5 H 9.5 Z M 2.5 9.5 H 6.5 V 13.5 H 2.5 Z M 9.5 9.5 H 13.5 V 13.5 H 9.5 Z"
+            : root.shape == Shape.settings ? "M 2 5 H 8.5 M 12.5 5 H 14 M 8.5 5 A 2 2 0 1 0 12.5 5 A 2 2 0 1 0 8.5 5 M 2 11 H 3.5 M 7.5 11 H 14 M 3.5 11 A 2 2 0 1 0 7.5 11 A 2 2 0 1 0 3.5 11"
+            : root.shape == Shape.search ? "M 2.5 7 A 4.5 4.5 0 1 0 11.5 7 A 4.5 4.5 0 1 0 2.5 7 M 10.2 10.2 L 14 14"
+            : root.shape == Shape.close ? "M 3.5 3.5 L 12.5 12.5 M 12.5 3.5 L 3.5 12.5"
+            : root.shape == Shape.help ? "M 5.2 6 A 2.8 2.8 0 1 1 8 8.8 L 8 10.5 M 8 12.6 L 8 13.8"
+            : root.shape == Shape.fold ? "M 10 3.5 L 5.5 8 L 10 12.5"
+            : root.shape == Shape.unfold ? "M 6 3.5 L 10.5 8 L 6 12.5"
+            : root.shape == Shape.memory ? "M 2 5 H 14 V 11 H 2 Z M 5 5 V 8 M 8 5 V 8 M 11 5 V 8 M 4 11 V 13 M 12 11 V 13"
+            : root.shape == Shape.processor ? "M 4 4 H 12 V 12 H 4 Z M 6.5 6.5 H 9.5 V 9.5 H 6.5 Z M 6 4 V 1.5 M 10 4 V 1.5 M 6 14.5 V 12 M 10 14.5 V 12 M 4 6 H 1.5 M 4 10 H 1.5 M 14.5 6 H 12 M 14.5 10 H 12"
+            : root.shape == Shape.storage ? "M 2.5 3 H 13.5 V 13 H 2.5 Z M 2.5 9 H 13.5 M 10.5 11 H 11.5"
+            : root.shape == Shape.battery ? "M 1.5 5 H 12.5 V 11 H 1.5 Z M 14.5 7 V 9 M 4 7 V 9 M 6.5 7 V 9"
+            : root.shape == Shape.network ? "M 1.5 6.5 A 9.5 9.5 0 0 1 14.5 6.5 M 4 9.2 A 6 6 0 0 1 12 9.2 M 6.4 11.7 A 2.6 2.6 0 0 1 9.6 11.7"
+            : root.shape == Shape.plus ? "M 8 3 V 13 M 3 8 H 13"
+            : root.shape == Shape.minus ? "M 3 8 H 13"
+            : root.shape == Shape.play ? "M 5 3 L 12.5 8 L 5 13 Z"
+            : root.shape == Shape.pause ? "M 5.5 3 V 13 M 10.5 3 V 13"
+            : root.shape == Shape.save ? "M 8 2 V 10 M 4.5 7 L 8 10.5 L 11.5 7 M 2.5 13.5 H 13.5"
+            : root.shape == Shape.history ? "M 2.5 8 A 5.5 5.5 0 1 0 13.5 8 A 5.5 5.5 0 1 0 2.5 8 M 8 4.8 V 8 L 10.3 9.6"
+            : root.shape == Shape.fix ? "M 10.2 2.6 A 3.6 3.6 0 0 0 6.1 7.4 L 2.3 11.2 A 1.7 1.7 0 0 0 4.8 13.7 L 8.6 9.9 A 3.6 3.6 0 0 0 13.4 5.8 L 11.2 8 L 8 4.8 Z"
+            : root.shape == Shape.shield ? "M 8 2 L 13 4 V 7.5 C 13 10.5 11 13 8 14 C 5 13 3 10.5 3 7.5 V 4 Z"
+            : root.shape == Shape.sidebar ? "M 2 3 H 14 V 13 H 2 Z M 6.5 3 V 13 M 3.8 5.5 H 4.7 M 3.8 8 H 4.7"
+            : root.shape == Shape.tools ? "M 2 3 H 14 V 13 H 2 Z M 4.5 6 L 6.8 8 L 4.5 10 M 8.5 10 H 11.5"
+            : root.shape == Shape.laptop ? "M 3 3.5 H 13 V 10.5 H 3 Z M 1 13 H 15"
+            : root.shape == Shape.sound ? "M 2.5 6 H 5 L 8.5 3 V 13 L 5 10 H 2.5 Z M 11 5.5 A 3.5 3.5 0 0 1 11 10.5"
+            : root.shape == Shape.microphone ? "M 6 4 A 2 2 0 0 1 10 4 V 7.5 A 2 2 0 0 1 6 7.5 Z M 3.5 7.5 A 4.5 4.5 0 0 0 12.5 7.5 M 8 12 V 14"
+            : root.shape == Shape.printer ? "M 4.5 6 V 2.5 H 11.5 V 6 M 4.5 11.5 H 2.5 V 6 H 13.5 V 11.5 H 11.5 M 4.5 9.5 H 11.5 V 13.5 H 4.5 Z"
+            : root.shape == Shape.usb ? "M 5.5 2 H 10.5 V 6 H 5.5 Z M 4 6 H 12 V 14 H 4 Z"
+            : root.shape == Shape.bluetooth ? "M 4.5 5 L 11.5 11 L 8 14 V 2 L 11.5 5 L 4.5 11"
+            : root.shape == Shape.bell ? "M 3 11.5 H 13 C 11.8 10.3 12 9 12 7 A 4 4 0 0 0 4 7 C 4 9 4.2 10.3 3 11.5 M 6.6 13.8 H 9.4"
+            : root.shape == Shape.look ? "M 2.5 8 A 5.5 5.5 0 1 0 13.5 8 A 5.5 5.5 0 1 0 2.5 8 M 8 2.5 V 13.5 M 8 5 H 12.2 M 8 8 H 13.3 M 8 11 H 12.2"
+            : root.shape == Shape.tick ? "M 3 8.5 L 6.5 12 L 13 4.5"
+            : root.shape == Shape.letters ? "M 1.5 12.5 L 5.5 3 L 9.5 12.5 M 2.9 9.3 H 8.1 M 10.7 10.4 A 1.9 2 0 1 0 14.4 10.4 A 1.9 2 0 1 0 10.7 10.4 M 14.4 8 V 12.5"
+            : root.shape == Shape.screen ? "M 1.5 3 H 14.5 V 11 H 1.5 Z M 5 14 H 11"
+            : root.shape == Shape.more ? "M 2.5 8 A 1 1 0 1 0 4.5 8 A 1 1 0 1 0 2.5 8 M 7 8 A 1 1 0 1 0 9 8 A 1 1 0 1 0 7 8 M 11.5 8 A 1 1 0 1 0 13.5 8 A 1 1 0 1 0 11.5 8"
+            : root.shape == Shape.person ? "M 5.4 5.2 A 2.6 2.6 0 1 0 10.6 5.2 A 2.6 2.6 0 1 0 5.4 5.2 M 2.5 13.8 A 5.5 4.6 0 0 1 13.5 13.8"
+            : root.shape == Shape.bug ? "M 5 8 A 3 3 0 0 1 11 8 V 10.5 A 3 3 0 0 1 5 10.5 Z M 8 7.5 V 13.5 M 6.2 5.3 L 4.8 3 M 9.8 5.3 L 11.2 3 M 5 9 H 2 M 5 11.5 L 2.8 13.2 M 11 9 H 14 M 11 11.5 L 13.2 13.2 M 5 7 L 2.8 5.3 M 11 7 L 13.2 5.3"
+            : root.shape == Shape.down ? "M 3.5 6 L 8 10.5 L 12.5 6"
+            : "";
+    }
+}
+
+// The colour of a part of the laptop, the same on every page.
+export global Tints {
+    pure public function of(shape: Shape) -> color {
+        shape == Shape.processor || shape == Shape.fix || shape == Shape.code ? Tokens.processor
+        : shape == Shape.storage || shape == Shape.save || shape == Shape.sound || shape == Shape.microphone ? Tokens.storage
+        : shape == Shape.battery || shape == Shape.shield ? Tokens.battery
+        : shape == Shape.network || shape == Shape.usb || shape == Shape.bluetooth ? Tokens.network
+        : shape == Shape.crashes || shape == Shape.bug ? Tokens.c.danger
+        : shape == Shape.bell ? Tokens.heat
+        : shape == Shape.look ? Tokens.graphics
+        : shape == Shape.letters ? Tokens.pace
+        : shape == Shape.memory || shape == Shape.apps || shape == Shape.watchdog || shape == Shape.home ? Tokens.memory
+        : Tokens.c.text-2
+    }
+}
+
+// A picture on a square in a light tone of its colour.
+export component Badge inherits Rectangle {
+    in property <Shape> shape;
+    in property <color> ink: Tints.of(root.shape);
+    width: Tokens.badge;
+    height: Tokens.badge;
+    border-radius: Tokens.r2;
+    background: root.ink.with-alpha(Tokens.tint);
+    border-width: Tokens.plain ? Tokens.line : 0px;
+    border-color: Tokens.c.control;
+    Icon { shape: root.shape; ink: root.ink; }
+}
+
+// A title that starts shut under a line. The line lifts, and there is room for the words. The letters are only uncovered.
+component LiftedTitle inherits Rectangle {
+    in property <string> text;
+    in property <color> ink: Tokens.c.accent;
+    property <float> open;
+    horizontal-stretch: 1;
+    // As tall as its letters, whatever room the page has left.
+    vertical-stretch: 0;
+    min-width: 0px;
+    preferred-width: words.preferred-width;
+    min-height: words.preferred-height;
+    preferred-height: words.preferred-height;
+    init => { self.open = 1; }
+    animate open { duration: Tokens.still ? 0ms : 520ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    Rectangle {
+        y: parent.height - self.height;
+        width: 100%;
+        height: root.open * parent.height;
+        clip: root.open < 1;
+        words := Title {
+            y: parent.height - root.height;
+            width: root.width;
+            height: root.height;
+            text: root.text;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+    if root.open < 1: Rectangle {
+        x: 0px;
+        y: max(0px, (1 - root.open) * parent.height - self.height);
+        width: min(words.preferred-width, parent.width);
+        height: Tokens.s1;
+        border-radius: Tokens.pen;
+        background: root.ink;
+        opacity: min(1, (1 - root.open) * 4);
+    }
+}
+
+// The top of a page about one part of the laptop: its picture in its colour, and its name.
+export component PageTitle inherits HorizontalLayout {
+    in property <Shape> shape;
+    in property <string> text;
+    spacing: Tokens.s3;
+    vertical-stretch: 0;
+    VerticalLayout { alignment: center; Badge { shape: root.shape; } }
+    LiftedTitle { text: root.text; ink: Tints.of(root.shape); }
+}
+
+// A part of a page with a name of its own. What belongs together stands close, and the next section keeps its distance.
+export component Group inherits VerticalLayout {
+    in property <string> title;
+    in property <string> detail;
+    spacing: Tokens.s4;
+    VerticalLayout {
+        spacing: Tokens.s1;
+        Text { text: root.title; color: Tokens.c.text; font-size: Tokens.section; font-weight: Tokens.strong; letter-spacing: -Tokens.section * 0.01; wrap: word-wrap; }
+        if root.detail != "": Body { text: root.detail; wrap: word-wrap; }
+    }
+    @children
+}
+
+export enum Status { good, warning, danger, unknown }
+
+// Always a shape plus a word, never colour alone.
+export component StatusMark inherits HorizontalLayout {
+    in property <Status> status;
+    in property <string> text;
+    property <color> ink: root.status == Status.good ? Tokens.c.good
+        : root.status == Status.warning ? Tokens.c.warning
+        : root.status == Status.danger ? Tokens.c.danger
+        : Tokens.c.text-2;
+    spacing: Tokens.s2;
+    alignment: start;
+    horizontal-stretch: 0;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: Tokens.icon;
+            height: Tokens.icon;
+            Path {
+                viewbox-width: 16;
+                viewbox-height: 16;
+                width: 100%;
+                height: 100%;
+                fill: transparent;
+                stroke: root.ink;
+                stroke-width: 1.5px;
+                commands: root.status == Status.good ? "M 3 8.5 L 6.5 12 L 13 4.5"
+                    : root.status == Status.warning ? "M 8 2.5 L 14.5 13.5 L 1.5 13.5 Z M 8 6.5 L 8 9.5 M 8 11 L 8 12"
+                    : root.status == Status.danger ? "M 5.5 2 H 10.5 L 14 5.5 V 10.5 L 10.5 14 H 5.5 L 2 10.5 V 5.5 Z M 5.8 5.8 L 10.2 10.2 M 10.2 5.8 L 5.8 10.2"
+                    : "M 3 8 H 13";
+            }
+        }
+    }
+    Text {
+        text: root.text;
+        color: root.ink;
+        font-size: Tokens.body;
+        font-weight: Tokens.medium;
+        vertical-alignment: center;
+    }
+}
+
+// Shared by everything that can be clicked: pointer, keyboard, focus ring and screen reader.
+export component Press inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    // Set on controls that belong to an open dialog.
+    in property <bool> in-dialog;
+    in property <length> ring-radius: Tokens.r1;
+    out property <bool> has-hover: touch.has-hover;
+    out property <bool> pressed: touch.pressed;
+    out property <bool> live: root.enabled && (root.in-dialog || !Modal.open);
+    out property <bool> keyboard: scope.has-focus;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.live;
+    accessible-action-default => { if (root.live) { root.clicked(); } }
+    border-radius: Tokens.r1;
+    forward-focus: scope;
+
+    @children
+    scope := FocusScope {
+        enabled: root.live;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        // On top of the focus scope, so a click does not draw the keyboard ring.
+        touch := TouchArea {
+            enabled: root.live;
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+        }
+    }
+    if scope.has-focus: Rectangle {
+        border-width: Tokens.focus;
+        border-color: Tokens.c.accent;
+        border-radius: root.ring-radius;
+    }
+}

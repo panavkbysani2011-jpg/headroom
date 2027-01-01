@@ -1,0 +1,203 @@
+import { Tokens, Modal } from "../tokens.slint";
+import { Caption, Strong, Title, Body, Number, Panel, Shape, Status, StatusMark, Badge, Heading } from "basics.slint";
+import { Button, ButtonKind, IconButton, Segmented } from "controls.slint";
+
+export component EmptyState inherits VerticalLayout {
+    in property <string> title;
+    in property <string> detail;
+    in property <string> action;
+    callback act();
+    in property <Shape> shape: Shape.search;
+    padding-top: Tokens.s4;
+    padding-bottom: Tokens.s4;
+    alignment: start;
+    Panel { HorizontalLayout {
+        padding: Tokens.s5;
+        spacing: Tokens.s4;
+        VerticalLayout { alignment: start; Badge { shape: root.shape; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.s2;
+            Heading { text: root.title; wrap: word-wrap; }
+            Body { text: root.detail; wrap: word-wrap; }
+            if root.action != "": HorizontalLayout {
+                alignment: start;
+                padding-top: Tokens.s2;
+                Button { text: root.action; clicked => { root.act(); } }
+            }
+        }
+    } }
+}
+
+// What happened, what was not changed, what to do.
+export component ErrorPanel inherits Panel {
+    in property <string> title;
+    in property <string> detail;
+    in property <string> technical;
+    property <bool> copied;
+    VerticalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s2;
+        StatusMark { status: Status.danger; text: root.title; }
+        Body { text: root.detail; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: start;
+            padding-top: Tokens.s1;
+            Button {
+                text: root.copied ? "Copied" : "Copy error details";
+                clicked => { copier.select-all(); copier.copy(); root.copied = true; }
+            }
+        }
+    }
+    // Only here to reach the clipboard.
+    copier := TextInput { visible: false; width: 0px; height: 0px; text: root.technical; read-only: true; }
+}
+
+export component FindingCard inherits Panel {
+    in property <string> title;
+    in property <string> proof;
+    in property <string> word;
+    in property <Status> status;
+    in property <string> action;
+    callback act();
+    HorizontalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s4;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.s1;
+            StatusMark { status: root.status; text: root.word; }
+            Strong { text: root.title; wrap: word-wrap; }
+            Body { text: root.proof; wrap: word-wrap; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button { text: root.action; clicked => { root.act(); } }
+        }
+    }
+}
+
+export component CommandCard inherits Panel {
+    in property <string> title;
+    in property <string> does;
+    in property <string> command;
+    in property <string> word;
+    in property <Status> status;
+    property <bool> copied;
+    VerticalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s2;
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            Strong { text: root.title; horizontal-stretch: 1; vertical-alignment: center; }
+            StatusMark { status: root.status; text: root.word; }
+        }
+        Body { text: root.does; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: Tokens.s3;
+            Rectangle {
+                horizontal-stretch: 1;
+                height: Tokens.control;
+                background: Tokens.c.canvas;
+                border-width: Tokens.line;
+                border-color: Tokens.c.rule;
+                border-radius: Tokens.r1;
+                HorizontalLayout {
+                    padding-left: Tokens.s3;
+                    padding-right: Tokens.s3;
+                    Number { text: root.command; overflow: elide; vertical-alignment: center; }
+                }
+            }
+            Button {
+                text: root.copied ? "Copied" : "Copy";
+                clicked => { copier.select-all(); copier.copy(); root.copied = true; }
+            }
+        }
+    }
+    copier := TextInput { visible: false; width: 0px; height: 0px; text: root.command; read-only: true; }
+}
+
+export component Toast inherits Rectangle {
+    in property <string> text;
+    in property <string> action;
+    callback act();
+    callback dismiss();
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    background: Tokens.c.surface;
+    border-width: Tokens.line;
+    border-color: Tokens.c.control;
+    border-radius: Tokens.r3;
+    // It comes up from the edge, so the eye finds it.
+    out property <length> below: Tokens.s6;
+    init => { self.below = 0px; }
+    animate below { duration: Tokens.slow; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    HorizontalLayout {
+        padding: Tokens.s3;
+        spacing: Tokens.s3;
+        // The mark of Headroom, so nobody takes it for a message of the page.
+        VerticalLayout { alignment: center; Rectangle {
+            width: Tokens.picture;
+            height: Tokens.picture;
+            border-radius: Tokens.r1;
+            background: Tokens.c.accent;
+            Rectangle { x: parent.width * 0.24; y: parent.height * 0.27; width: parent.width * 0.52; height: parent.height * 0.18; border-radius: Tokens.line; background: Tokens.c.on-accent; }
+            Rectangle { x: parent.width * 0.24; y: parent.height * 0.55; width: parent.width * 0.52; height: parent.height * 0.18; border-radius: Tokens.line; background: Tokens.c.on-accent; }
+        } }
+        Text { text: root.text; color: Tokens.c.text; font-size: Tokens.body; vertical-alignment: center; }
+        if root.action != "": Button { text: root.action; kind: ButtonKind.quiet; clicked => { root.act(); } }
+        IconButton { label: "Dismiss"; shape: Shape.close; tip-on-left: true; clicked => { root.dismiss(); } }
+    }
+}
+
+// The safe choice has the focus first, so Enter picks it. Esc is handled by the window.
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <string> detail;
+    in property <string> safe;
+    // Empty when there is nothing to decide.
+    in property <string> other;
+    in property <bool> risky;
+    in property <Shape> shape: Shape.help;
+    // From a little below up to its place.
+    out property <length> below: Tokens.s5;
+    animate below { duration: Tokens.slow; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    init => { self.below = 0px; }
+    callback safe-chosen();
+    callback other-chosen();
+    accessible-role: groupbox;
+    accessible-label: root.title + ". " + root.detail;
+    public function start() { safe-button.focus(); }
+    width: Tokens.dialog;
+    background: Tokens.c.surface;
+    border-width: Tokens.line;
+    border-color: Tokens.c.control;
+    border-radius: Tokens.r3;
+    drop-shadow-blur: Tokens.plain ? 0px : Tokens.s6;
+    drop-shadow-offset-y: Tokens.plain ? 0px : Tokens.s2;
+    drop-shadow-color: Tokens.shade;
+    VerticalLayout {
+        padding: Tokens.s5;
+        spacing: Tokens.s3;
+        HorizontalLayout { alignment: LayoutAlignment.start; Badge { shape: root.shape; ink: root.risky ? Tokens.c.danger : Tokens.c.accent; } }
+        Title { text: root.title; wrap: word-wrap; }
+        Body { text: root.detail; wrap: word-wrap; }
+        HorizontalLayout {
+            padding-top: Tokens.s3;
+            spacing: Tokens.s2;
+            alignment: end;
+            if root.other != "": Button {
+                in-dialog: true;
+                text: root.other;
+                kind: root.risky ? ButtonKind.danger : ButtonKind.secondary;
+                clicked => { root.other-chosen(); }
+            }
+            safe-button := Button {
+                in-dialog: true;
+                text: root.safe;
+                kind: root.risky ? ButtonKind.secondary : ButtonKind.primary;
+                clicked => { root.safe-chosen(); }
+            }
+        }
+    }
+}

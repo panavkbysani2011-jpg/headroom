@@ -1,0 +1,226 @@
+// Every colour and size in the app. Values come from DESIGN.md; a test compares the colours.
+import "fonts/Geist-Regular.ttf";
+import "fonts/Geist-Medium.ttf";
+import "fonts/Geist-SemiBold.ttf";
+import "fonts/GeistMono-Regular.ttf";
+
+export enum Theme { paper, ink, classic, pulse, own, contrast }
+
+export struct Colours {
+    canvas: color,
+    surface: color,
+    text: color,
+    text-2: color,
+    text-3: color,
+    rule: color,
+    control: color,
+    accent: color,
+    on-accent: color,
+    good: color,
+    warning: color,
+    danger: color,
+}
+
+export global Tokens {
+    in property <Theme> theme;
+    // The user's own colours, used when Windows high contrast is on.
+    in property <Colours> system;
+    // The look worked out from the person's own background.
+    in property <Colours> own-look;
+    in property <bool> own-dark;
+    // True when Windows animations are off.
+    in property <bool> still;
+    // The person's own choices. A clear accent means: the theme's own.
+    in property <color> own-accent: transparent;
+    in property <color> own-on-accent;
+    in property <float> zoom: 1;
+    in property <string> font: "Geist";
+    in property <float> room: 1;
+    // 0 is the look's own, then square, soft, round.
+    in property <int> corners;
+    in property <bool> strong-lines;
+
+    property <Colours> paper: {
+        canvas: #F6F5F1,
+        surface: #FFFFFF,
+        text: #171512,
+        text-2: #55514A,
+        text-3: #6B665E,
+        rule: #DCD8CD,
+        control: #8A857C,
+        accent: #1460D2,
+        on-accent: #FFFFFF,
+        good: #1F6B3A,
+        warning: #855000,
+        danger: #B3261E,
+    };
+    property <Colours> ink: {
+        canvas: #100F0E,
+        surface: #1F1E1B,
+        text: #EDEAE4,
+        text-2: #B5B0A7,
+        text-3: #99948B,
+        rule: #383531,
+        control: #716C64,
+        accent: #82B1FF,
+        on-accent: #0B1420,
+        good: #7BC796,
+        warning: #E2B45C,
+        danger: #FF8A80,
+    };
+    property <Colours> classic: {
+        canvas: #FFFFFF,
+        surface: #FFFFFF,
+        text: #000000,
+        text-2: #000000,
+        text-3: #000000,
+        rule: #000000,
+        control: #000000,
+        accent: #000000,
+        on-accent: #FFFFFF,
+        good: #000000,
+        warning: #000000,
+        danger: #000000,
+    };
+    property <Colours> pulse: {
+        canvas: #0B0F12,
+        surface: #12181C,
+        text: #ECF2F4,
+        text-2: #A9B6BB,
+        text-3: #8A999F,
+        rule: #222B30,
+        control: #66757C,
+        accent: #5FE3C0,
+        on-accent: #06130F,
+        good: #7BD88F,
+        warning: #F2B84B,
+        danger: #FF7B72,
+    };
+    property <Colours> base: root.theme == Theme.contrast ? root.system : root.theme == Theme.ink ? root.ink : root.theme == Theme.classic ? root.classic : root.theme == Theme.pulse ? root.pulse : root.theme == Theme.own ? root.own-look : root.paper;
+    out property <bool> dark: root.theme == Theme.ink || root.theme == Theme.pulse || (root.theme == Theme.own && root.own-dark);
+    // Too few colours to tell things apart, so outlines and letters do it.
+    out property <bool> plain: root.theme == Theme.contrast || root.theme == Theme.classic;
+    property <bool> own: root.own-accent.alpha > 0 && root.theme != Theme.contrast;
+    out property <Colours> c: {
+        canvas: root.base.canvas,
+        surface: root.base.surface,
+        text: root.base.text,
+        text-2: root.base.text-2,
+        text-3: root.base.text-3,
+        rule: root.strong-lines ? root.base.control : root.base.rule,
+        control: root.base.control,
+        accent: root.own ? root.own-accent : root.base.accent,
+        on-accent: root.own ? root.own-on-accent : root.base.on-accent,
+        good: root.base.good,
+        warning: root.base.warning,
+        danger: root.base.danger,
+    };
+    // For a second line in a chart. Tested for colour blindness.
+    out property <[color]> parts: root.dark
+        ? [#338CED, #E76624, #00A888, #D28E05, #E24D8B, #0AAC23]
+        : [#257DE0, #F47230, #00B894, #F2A600, #EE7FAC, #008A17];
+    // Each part of the laptop keeps its colour on every page. With few colours, or a colour of the person's own, it is one.
+    property <bool> one-colour: root.plain || root.own;
+    out property <color> memory: root.c.accent;
+    out property <color> processor: root.one-colour ? root.c.accent : root.dark ? #FFA36B : #C2500A;
+    out property <color> storage: root.one-colour ? root.c.accent : root.dark ? #BBA6FF : #6A4FCB;
+    out property <color> battery: root.one-colour ? root.c.accent : root.dark ? #7BC796 : #26763C;
+    out property <color> network: root.one-colour ? root.c.accent : root.dark ? #5CCDBB : #0B7668;
+    // The other lines in the graphs. Never two alike in one graph.
+    out property <color> graphics: root.one-colour ? root.c.accent : root.dark ? #F58BB8 : #B0306A;
+    out property <color> pace: root.one-colour ? root.c.accent : root.dark ? #6FC3F2 : #1B6E9E;
+    out property <color> heat: root.one-colour ? root.c.accent : root.dark ? #F2A13C : #9A5B00;
+    out property <color> power: root.one-colour ? root.c.accent : root.dark ? #D9CB4E : #746600;
+    out property <color> upload: root.one-colour ? root.c.text-2 : root.heat;
+    // Something that is switched on.
+    out property <color> on: root.one-colour ? root.c.accent : root.c.good;
+    // Behind a picture, in a light tone of its colour.
+    out property <float> tint: root.plain ? 0 : root.dark ? 0.2 : 0.12;
+    // The chosen one of several, raised a little.
+    out property <color> raised: root.dark ? root.c.text.with-alpha(18%) : root.c.surface;
+    // Laid over a surface under the pointer, and while pressed.
+    out property <color> hover: root.c.text.with-alpha(6%);
+    out property <color> press: root.c.text.with-alpha(12%);
+    // A button that is not the main one.
+    out property <color> soft: root.c.text.with-alpha(8%);
+
+    out property <string> words: root.font;
+    out property <string> numbers: "Geist Mono";
+    out property <length> caption: 13px * root.zoom;
+    out property <length> body: 14px * root.zoom;
+    out property <length> lead: 16px * root.zoom;
+    // The name of a section. Larger than the name of a card in it.
+    out property <length> section: 19px * root.zoom;
+    out property <length> title: 24px * root.zoom;
+    out property <length> hero: 32px * root.zoom;
+    out property <length> figure: 44px * root.zoom;
+    out property <int> regular: 400;
+    out property <int> medium: 500;
+    out property <int> strong: 600;
+
+    property <bool> square: root.corners == 1 || (root.corners == 0 && (root.theme == Theme.pulse || root.theme == Theme.classic));
+    out property <length> s1: round(root.room * 4) * 1px;
+    out property <length> s2: round(root.room * 8) * 1px;
+    out property <length> s3: round(root.room * 12) * 1px;
+    out property <length> s4: round(root.room * 16) * 1px;
+    // From the edge of a card to what is in it. The same on every side of every card.
+    out property <length> pad: round(root.room * 20) * 1px;
+    out property <length> s5: round(root.room * 24) * 1px;
+    // From the edge of the page to its cards.
+    out property <length> margin: round(root.room * 40) * 1px;
+    out property <length> s6: round(root.room * 32) * 1px;
+    out property <length> s7: round(root.room * 48) * 1px;
+
+    out property <length> r1: root.square ? 0px : root.corners == 3 ? 10px : 6px;
+    out property <length> r2: root.square ? 0px : root.corners == 3 ? 16px : 8px;
+    // Cards.
+    out property <length> r3: root.square ? 0px : root.corners == 3 ? 20px : 14px;
+    // Below a question that lies over the page.
+    out property <color> shade: #00000040;
+    out property <length> line: 1px;
+    out property <length> focus: 2px;
+    out property <length> pen: 2px;
+    out property <length> icon: 16px * root.zoom;
+    out property <length> control: 32px * root.zoom;
+    // The one button a page is about.
+    out property <length> control-large: 48px * root.zoom;
+    out property <length> ring: 184px * root.zoom;
+    out property <length> ring-pen: 16px * root.zoom;
+    out property <length> meter: 6px;
+    // The square behind a picture, and the picture of an app.
+    out property <length> badge: 32px * root.zoom;
+    out property <length> picture: 24px * root.zoom;
+    out property <length> picture-large: 48px * root.zoom;
+    out property <length> chart: 168px;
+    // Room for the numbers beside a graph.
+    out property <length> scale: 48px * root.zoom;
+    out property <length> dot: 10px;
+    out property <length> spark: 32px;
+    out property <length> tile: 176px * root.zoom;
+    out property <length> core: 72px * root.zoom;
+
+    out property <length> sidebar: 216px * root.zoom;
+    out property <length> sidebar-narrow: 56px * root.zoom;
+    out property <length> collapse-below: 820px;
+    out property <length> column: 1120px;
+    out property <length> dialog: 420px * root.zoom;
+    out property <length> label-column: 96px * root.zoom;
+    out property <length> value-column: 144px * root.zoom;
+    out property <length> min-width: 720px;
+    out property <length> min-height: 520px;
+    out property <length> start-width: 960px;
+    out property <length> start-height: 640px;
+    // The small window with only the memory.
+    out property <length> quick-width: 320px * root.zoom;
+    out property <length> quick-height: 460px * root.zoom;
+
+    out property <duration> fast: root.still ? 0ms : 120ms;
+    out property <duration> slow: root.still ? 0ms : 240ms;
+    // A graph moves on to its next reading.
+    out property <duration> glide: root.still ? 0ms : 600ms;
+}
+
+// While a dialog is open, controls behind it take no clicks or keys.
+export global Modal {
+    in-out property <bool> open;
+}

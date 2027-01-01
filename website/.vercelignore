@@ -1,0 +1,6 @@
+# With this file here, Vercel does not look at .gitignore. So the program and its source code, which git leaves out, go online.
+.vercel
+.env*
+.gitignore
+.vercelignore
+files/*.part

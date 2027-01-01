@@ -1,0 +1,96 @@
+# Everyday questions, written before the answers for them. What should answer | question. "|" inside the first part means any of these.
+# lists and meanings by their id, how-to answers by the first words of their title, words by their title.
+Hello|hi
+Hello|hey there
+Hello|good morning
+How are you|how are you
+How are you|whats up
+You are welcome|thanks
+You are welcome|thank you so much
+You are welcome|great that worked
+Goodbye|bye
+I am Headroom|who are you
+I am Headroom|what are you
+I am Headroom|what is your name
+I am Headroom|are you a real person
+I am Headroom|are you chatgpt
+What I can do|what can you do
+What I can do|help
+What I can do|how do i use this
+What I can do|what can i ask you
+Who made|who made you
+Who made|who created headroom
+Is it free|is this app free
+Is it free|do i have to pay for this
+Do I need the internet|do you work without internet
+Do I need the internet|does this app need wifi
+Is Headroom safe|is this app safe
+Is Headroom safe|are you a virus
+What Headroom sends|do you collect my data
+What Headroom sends|what do you know about me
+memory,specs|how much ram do i have
+memory|how much memory is free
+specs,processor|what processor do i have
+specs,modules|how much memory does this laptop have
+space|how much storage is left
+battery|how much battery do i have
+windows|what windows do i have
+It is|what time is it
+Today is|what day is it today
+Today is|what is the date
+Windows|what is windows
+Laptop or desktop|what is the difference between a laptop and a desktop
+Memory or storage|what is the difference between ram and storage
+Memory or storage|is ram the same as storage
+Memory (RAM)|what does ram do
+Memory (RAM)|how does ram work
+Memory (RAM)|why do i need ram
+Processor|what does a cpu do
+Processor|how does a processor work
+SSD or hard disk|ssd vs hdd
+SSD or hard disk|which is better ssd or hard disk
+How much memory is enough|is 8 gb of ram enough
+How much memory is enough|how much ram do i need
+Internet|how does the internet work
+Wi-Fi|what is wifi
+Browser|what is a browser
+Which browser|which browser is the best
+App|what is an app
+File|what is a file
+Folder|what is a folder
+Gigabyte|what is a gigabyte
+Gigabyte|how many mb are in a gb
+Operating system|what is an operating system
+Copy and paste|how do i copy and paste
+Undo|how do i undo something
+Shut down|how do i turn off my laptop
+Restart|how do i restart my laptop
+Volume|how do i change the volume
+Brightness|how do i make my screen brighter
+Download|how do i download an app
+Remove an app|how do i uninstall an app
+Update Windows|how do i update windows
+Shortcuts|what are some useful keyboard shortcuts
+Update or shut down|is it bad to shut down my laptop every day
+Charging|is it bad to leave my laptop plugged in
+Charging|should i charge my laptop overnight
+Tabs|do many tabs slow down my laptop
+Keep it fast|how can i make my laptop last longer
+Keep it fast|how do i keep my laptop fast
+Signs of a virus|how do i know if i have a virus
+Strong password|how do i make a strong password
+none|what is the capital of france
+none|write me an essay about water
+none|who won the football game
+none|do my homework
+none|tell me about history
+none|what is the weather today
+none|asdfghjkl
+12|what is 12 times 8
+5|5 + 7
+slow|my laptop is so slow
+slow|why is it lagging
+heat|it is really hot
+battery|my battery dies fast
+internet|the wifi does not work
+order|free up memory

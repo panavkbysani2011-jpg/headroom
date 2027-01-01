@@ -1,0 +1,172 @@
+// What no program can check by itself: every point of the screen, every key, every part of the touchpad.
+import { Tokens, Modal } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Number, Rule, Panel, Status, StatusMark } from "../components/basics.slint";
+import { Button, ButtonKind, SettingRow } from "../components/controls.slint";
+import { Section } from "watchdog.slint";
+
+export struct KeySpot { name: string, seen: bool }
+export struct KeyLine { keys: [KeySpot] }
+
+export global Hands {
+    in property <[KeyLine]> lines;
+    in property <string> keys-text;
+    // Keys that are not on the picture, as they came.
+    in property <string> others;
+    in property <[bool]> spots;
+    in property <int> across: 8;
+    in property <int> down: 4;
+    in property <string> pad-text;
+    in property <bool> left;
+    in property <bool> right;
+    in property <bool> scrolled;
+    callback fill-screen();
+    callback key(string);
+    callback keys-again();
+    // Shares of the width and the height.
+    callback over(float, float);
+    callback away();
+    callback click(bool);
+    callback scroll();
+    callback pad-again();
+}
+
+component Keys inherits VerticalLayout {
+    property <bool> on: scope.has-focus;
+    spacing: Tokens.s3;
+    Panel {
+        VerticalLayout {
+            padding: Tokens.pad;
+            spacing: Tokens.s1;
+            for line in Hands.lines: HorizontalLayout {
+                spacing: Tokens.s1;
+                for spot in line.keys: Rectangle {
+                    horizontal-stretch: 1;
+                    height: Tokens.control;
+                    min-width: Tokens.s4;
+                    border-radius: Tokens.r1;
+                    border-width: Tokens.line;
+                    border-color: spot.seen ? Tokens.c.accent : Tokens.c.rule;
+                    background: spot.seen ? Tokens.c.accent : transparent;
+                    animate background { duration: Tokens.fast; easing: ease-out; }
+                    Text { text: spot.name; color: spot.seen ? Tokens.c.on-accent : Tokens.c.text-2; font-size: Tokens.caption; font-weight: Tokens.medium; horizontal-alignment: center; vertical-alignment: center; overflow: elide; width: 100%; }
+                }
+            }
+        }
+        scope := FocusScope {
+            accessible-role: none;
+            key-pressed(event) => {
+                if (event.text == Key.Control || event.text == Key.ControlR) { Hands.key(event.text); return accept; }
+                if (event.text == Key.Escape || event.text == Key.Tab || event.text == Key.Backtab || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) { return reject; }
+                Hands.key(event.text);
+                return accept;
+            }
+        }
+        if root.on: Rectangle { border-width: Tokens.focus; border-color: Tokens.c.accent; border-radius: Tokens.r2; }
+    }
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        Caption { horizontal-stretch: 1; min-width: 0px; text: Hands.keys-text + (Hands.others == "" ? "" : " Also seen: " + Hands.others); font-weight: Tokens.regular; wrap: word-wrap; accessible-live-region: polite; }
+        VerticalLayout { alignment: center; Button { text: root.on ? "Listening" : "Start"; accessible-label: "Start the test of the keys"; kind: root.on ? ButtonKind.quiet : ButtonKind.secondary; clicked => { scope.focus(); } } }
+        VerticalLayout { alignment: center; Button { text: "Start again"; accessible-label: "Start the test of the keys again"; kind: ButtonKind.quiet; clicked => { Hands.keys-again(); scope.focus(); } } }
+    }
+}
+
+component Pad inherits VerticalLayout {
+    spacing: Tokens.s3;
+    field := Rectangle {
+        height: Tokens.chart * 1.2;
+        border-width: Tokens.line;
+        border-color: Tokens.c.control;
+        border-radius: Tokens.r2;
+        background: Tokens.c.surface;
+        clip: true;
+        accessible-role: image;
+        accessible-label: "Move over the whole field. " + Hands.pad-text;
+        for seen[i] in Hands.spots: Rectangle {
+            x: mod(i, Hands.across) * field.width / Hands.across + Tokens.line;
+            y: floor(i / Hands.across) * field.height / Hands.down + Tokens.line;
+            width: field.width / Hands.across - Tokens.focus;
+            height: field.height / Hands.down - Tokens.focus;
+            border-radius: Tokens.r1;
+            background: seen ? Tokens.c.accent.with-alpha(45%) : transparent;
+            animate background { duration: Tokens.fast; easing: ease-out; }
+        }
+        touch := TouchArea {
+            enabled: !Modal.open;
+            changed mouse-x => { if (self.has-hover) { Hands.over(self.mouse-x / self.width, self.mouse-y / self.height); } }
+            changed mouse-y => { if (self.has-hover) { Hands.over(self.mouse-x / self.width, self.mouse-y / self.height); } }
+            changed has-hover => { if (self.has-hover) { Hands.over(self.mouse-x / self.width, self.mouse-y / self.height); } else { Hands.away(); } }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { Hands.click(true); }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) { Hands.click(false); }
+            }
+            // Only the first one is taken, so the page can still be moved from here.
+            scroll-event(event) => { if (Hands.scrolled) { return reject; } Hands.scroll(); return accept; }
+        }
+    }
+    HorizontalLayout {
+        spacing: Tokens.s4;
+        alignment: start;
+        StatusMark { status: Hands.left ? Status.good : Status.unknown; text: "Left click"; }
+        StatusMark { status: Hands.right ? Status.good : Status.unknown; text: "Right click"; }
+        StatusMark { status: Hands.scrolled ? Status.good : Status.unknown; text: "Scroll with two fingers"; }
+    }
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        Caption { horizontal-stretch: 1; min-width: 0px; text: Hands.pad-text; font-weight: Tokens.regular; wrap: word-wrap; }
+        VerticalLayout { alignment: center; Button { text: "Start again"; accessible-label: "Start the test of the touchpad again"; kind: ButtonKind.quiet; clicked => { Hands.pad-again(); } } }
+    }
+}
+
+export component HandsScreen inherits VerticalLayout {
+    callback leave();
+    callback go-fix();
+    spacing: Tokens.s5;
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Title { text: "Test by hand"; }
+        Body { text: "Two minutes that are worth it on a new or a used laptop. Only your eyes and hands can tell whether these parts work, and a shop takes a laptop back most easily in the first days."; wrap: word-wrap; }
+    }
+    SettingRow {
+        name: "Screen";
+        detail: "Fills the screen with one colour after the other. Look for a dot or a line that does not change. Any key or a click goes on, Esc ends it.";
+        Button { text: "Fill the screen"; kind: ButtonKind.primary; clicked => { Hands.fill-screen(); } }
+    }
+    Section {
+        title: "Keys";
+        detail: "Press Start, then every key once. The place of some letters differs from country to country. What you type goes nowhere.";
+        Keys { }
+    }
+    Section {
+        title: "Touchpad";
+        detail: "Move over the whole field without lifting your finger. An empty box in the middle of your way is a part that does not answer.";
+        Pad { }
+    }
+    SettingRow {
+        name: "Sound, microphone, camera and printer";
+        detail: "Headroom can check these by itself.";
+        Button { text: "Open Fix a problem"; clicked => { root.go-fix(); } }
+    }
+    HorizontalLayout { alignment: start; Button { text: "Back"; kind: ButtonKind.quiet; clicked => { root.leave(); } } }
+}
+
+// A window of its own that covers everything. One colour after the other, and at the end it closes itself.
+export component ScreenTest inherits Window {
+    property <int> at;
+    property <[color]> fills: [Colors.white, Colors.black, Colors.red, Colors.lime, Colors.blue, Colors.gray];
+    callback done();
+    function go() {
+        if (root.at + 1 >= root.fills.length) { root.done(); } else { root.at += 1; }
+    }
+    title: "Headroom screen test";
+    no-frame: true;
+    background: root.fills[root.at];
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.done(); } else { root.go(); }
+            return accept;
+        }
+    }
+    TouchArea { mouse-cursor: none; clicked => { root.go(); } }
+}

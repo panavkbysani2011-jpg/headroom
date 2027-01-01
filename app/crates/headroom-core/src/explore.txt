@@ -1,0 +1,129 @@
+# id|title|what it shows|where|name of a row|value of a row|what lies behind a row
+# Where: c = cimv2, n = StandardCimv2, s = Storage, w = wmi, d = Defender, t = TaskScheduler, p = SecurityCenter2, g = DeviceGuard, e = power. "own" = made by Headroom.
+# ~ before the title: slow, so the page does not ask it by itself.
+# {Name} is a value of the row, and in "where" one of the row that was opened. * before the value: largest first, with a bar. ^: the first line is the newest and says it all.
+== memory
+modules|Memory parts inside|Each memory stick or chip: size, speed, maker, place|c Win32_PhysicalMemory|{DeviceLocator} {Manufacturer} {PartNumber}|{Capacity}|
+board-memory|What fits in|How much memory the mainboard can take, and how many places it has|c Win32_PhysicalMemoryArray|Room for memory|{MaxCapacityEx} at most|
+memory-now|Every memory number right now|What Windows counts: free, kept ready, promised, moved in and out|c Win32_PerfFormattedData_PerfOS_Memory|Memory|{AvailableBytes} free|
+memory-apps|Memory of every single process|Not only apps: each of their parts, with everything Windows counts about it|c Win32_PerfFormattedData_PerfProc_Process WHERE Name<>'_Total' AND Name<>'Idle'|{IDProcess}|*{WorkingSetPrivate}|process?ProcessId={IDProcess};modules-of?ProcessId={IDProcess};threads?ProcessId={IDProcess};connections-of?ProcessId={IDProcess};children?ProcessId={IDProcess};services-of?ProcessId={IDProcess}
+page-file|The file that helps out|Where Windows puts memory when there is not enough|c Win32_PageFileUsage|{Name}|{CurrentUsage} in use|
+page-now|How full that file is|Now and at its highest|c Win32_PerfFormattedData_PerfOS_PagingFile WHERE Name<>'_Total'|{Name}|{PercentUsage} in use|
+cache|Memory inside the processor|Small and very fast, in steps|c Win32_CacheMemory|{Purpose}|{InstalledSize}|
+objects|Things that are open|Processes, threads, files and other objects of all apps together|c Win32_PerfFormattedData_PerfOS_Objects|Open things|{Threads} threads|
+== processor
+processor|The processor itself|Name, cores, speeds, and what it can do|c Win32_Processor|{Name}|{MaxClockSpeed}|
+cores|Every core right now|How busy each one is, its speed, and whether it is held back|c Win32_PerfFormattedData_Counters_ProcessorInformation WHERE NOT Name LIKE '%_Total'|Core {Name}|*{PercentProcessorTime}|
+processor-apps|Processor time of every single process|Who works right now, part by part|c Win32_PerfFormattedData_PerfProc_Process WHERE Name<>'_Total' AND Name<>'Idle'|{IDProcess}|*{PercentProcessorTime}|process?ProcessId={IDProcess};modules-of?ProcessId={IDProcess};threads?ProcessId={IDProcess};connections-of?ProcessId={IDProcess};children?ProcessId={IDProcess};services-of?ProcessId={IDProcess}
+system-now|What the whole system does|Changes between tasks, calls to Windows, how long it runs|c Win32_PerfFormattedData_PerfOS_System|System|{Processes} processes|
+graphics|Graphics parts|Name, driver, memory and picture|c Win32_VideoController|{Name}|{DriverVersion}|
+graphics-apps|Graphics memory of every process|Who keeps pictures and textures there|c Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory|{Name}|*{TotalCommitted}|
+graphics-memory|Graphics memory in all|Its own, and what it borrows from the memory|c Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory|Graphics part|*{TotalCommitted}|
+graphics-work|What the graphics part works on|Drawing, video, copying, for each process|c Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine WHERE UtilizationPercentage>0|{Name}|*{UtilizationPercentage}|
+heat|Heat sensors of Windows|Only what the firmware shares|c Win32_PerfFormattedData_Counters_ThermalZoneInformation|{Name}|{Temperature}|
+watts|Power meters|What the processor, memory and graphics take|c Win32_PerfFormattedData_PowerMeterCounter_EnergyMeter|{Name}|*{Power}|
+score|Marks Windows gave|An old test of Windows for each part, 1 to 9.9|c Win32_WinSAT|Marks|{WinSPRLevel}|
+== storage
+drives|Drives|The real drives: maker, size, how they are connected|c Win32_DiskDrive|{Model}|{Size}|partitions?Index={Index};drive-more?Index={Index}
+drive-health|Health and kind of each drive|SSD or hard disk, what Windows thinks of it|s MSFT_PhysicalDisk|{FriendlyName}|{HealthStatus}|
+volumes|Folders and files, by size|Open a drive, then folder after folder, down to each file|c Win32_LogicalDisk|{DeviceID} {VolumeName}|{FreeSpace} free|folder?Path={DeviceID}\;volume-more?DriveLetter={DeviceID}
+all-volumes|All parts, also the hidden ones|Recovery and start parts have no letter|c Win32_Volume|{Caption} {Label}|{Capacity}|
+drive-now|What each drive does right now|Reading, writing, waiting|c Win32_PerfFormattedData_PerfDisk_PhysicalDisk WHERE Name<>'_Total'|{Name}|{PercentDiskTime} busy|
+drive-apps|What every process reads and writes|Drive, network and devices together|c Win32_PerfFormattedData_PerfProc_Process WHERE Name<>'_Total' AND Name<>'Idle'|{IDProcess}|*{IODataBytesPersec}|process?ProcessId={IDProcess};modules-of?ProcessId={IDProcess}
+files-now|What Windows reads and writes for files|Before it reaches the drive, much is answered from memory|c Win32_PerfFormattedData_Counters_FileSystemDiskActivity WHERE Name='_Total'|All drives|{FileSystemBytesRead} read|
+shares|Folders others can open|Shared in the network. Names with $ belong to Windows|c Win32_Share|{Name}|{Path}|
+== battery
+battery|The battery|Kind, charge and voltage as Windows sees them|c Win32_Battery|{Name}|{EstimatedChargeRemaining} full|
+battery-now|Charging and draining right now|In milliwatts, straight from the battery|w BatteryStatus|Battery|{RemainingCapacity} left|
+battery-full|What it holds when full|Compare it with when it was new, on the page before|w BatteryFullChargedCapacity|Battery|{FullChargedCapacity}|
+battery-cycles|How often it was used up|Zero means that the battery does not say|w BatteryCycleCount|Battery|{CycleCount} times|
+battery-time|Time left|What the battery itself expects|w BatteryRuntime|Battery|{EstimatedRuntime}|
+power-settings|Every power setting of Windows|Also those that the Settings app does not show|e Win32_PowerSetting|{ElementName}||power-values?Setting={InstanceID:end}
+== network
+adapters|Network parts|Wi-Fi, cable and virtual ones|n MSFT_NetAdapter|{Name}|{Speed}|adapter-counts?Name={Name};adapter-options?Name={Name};adapter-parts?Name={Name};adapter-addresses?InterfaceIndex={InterfaceIndex};adapter-names?InterfaceIndex={InterfaceIndex};adapter-routes?InterfaceIndex={InterfaceIndex};adapter-setup?InterfaceIndex={InterfaceIndex}
+wifi|The Wi-Fi link|Strength, channel, and tries that failed|own:wifi|{Description}|{WifiQuality}|
+bluetooth-now|The Bluetooth radio right now|What it sends, and how often it looks for others|c Win32_PerfFormattedData_Counters_BluetoothRadio|{Name}|{ClassicACLConnections} connected|
+bluetooth|Bluetooth devices|Everything this laptop is paired with, and the parts it is made of|c Win32_PnPEntity WHERE PNPClass='Bluetooth'|{Name}|{Status}|device-driver?DeviceID={DeviceID}
+network-name|The network you are in|Public or private, and whether the internet answers|n MSFT_NetConnectionProfile|{Name}|{NetworkCategory}|
+setup|Addresses, router and name servers|What ipconfig shows|c Win32_NetworkAdapterConfiguration WHERE IPEnabled=TRUE|{Description}|{IPAddress}|
+connections|Every connection right now|Which app talks to which address. What netstat shows|n MSFT_NetTCPConnection WHERE RemotePort>0|{OwningProcess} to {RemoteAddress}|{State}|process?ProcessId={OwningProcess}
+listening|Apps that wait for others|An open door in this laptop, usually only for its own apps|n MSFT_NetTCPConnection WHERE State=2|{OwningProcess}|{LocalPort}|process?ProcessId={OwningProcess}
+listening-udp|Apps that listen without a connection|For finding devices, calls and games|n MSFT_NetUDPEndpoint|{OwningProcess}|{LocalPort}|process?ProcessId={OwningProcess}
+neighbours|Devices nearby|Those this laptop talked to in the same network|n MSFT_NetNeighbor WHERE AddressFamily=2 AND LinkLayerAddress<>'' AND LinkLayerAddress<>'00-00-00-00-00-00' AND LinkLayerAddress<>'FF-FF-FF-FF-FF-FF' AND NOT LinkLayerAddress LIKE '01-00-5E%'|{IPAddress}|{LinkLayerAddress}|
+looked-up|Names it looked up lately|Sites and services, as long as Windows remembers them|n MSFT_DNSClientCache|{Entry}|{Data}|
+routes|Ways out|Which way each kind of address takes|n MSFT_NetRoute|{DestinationPrefix}|{NextHop}|
+traffic-now|Every network number right now|Amounts, errors and lost parts|c Win32_PerfFormattedData_Tcpip_NetworkInterface|{Name}|{BytesTotalPersec}|
+tcp-now|Connections in numbers|Opened, failed and sent again since the start|c Win32_PerfFormattedData_Tcpip_TCPv4|Connections|{ConnectionsEstablished} open|
+walls|The firewall|Its state in private, public and work networks|n MSFT_NetFirewallProfile|{Name}|{Enabled}|
+rules|Every rule of the firewall|Who may be reached from outside, and who may go out|n MSFT_NetFirewallRule|{DisplayName}|{Action}|
+== laptop
+system|This laptop|Maker, model, memory, name|c Win32_ComputerSystem|{Manufacturer} {Model}|{TotalPhysicalMemory}|
+windows|Windows|Version, when it was installed and started|c Win32_OperatingSystem|{Caption}|{Version}|
+bios|Firmware|The program that starts before Windows|c Win32_BIOS|{Manufacturer}|{SMBIOSBIOSVersion}|
+mainboard|Mainboard|The board that holds everything|c Win32_BaseBoard|{Manufacturer} {Product}||
+case|The case|Its kind and its number|c Win32_SystemEnclosure|{Manufacturer}|{ChassisTypes}|
+product|The number of this laptop|What the maker asks for when you need help|c Win32_ComputerSystemProduct|{Name}||
+devices|Every device|Also those deep inside. What Device Manager shows|c Win32_PnPEntity|{Name}|{Status}|device-driver?DeviceID={DeviceID}
+onboard|Parts on the mainboard|What the maker says is built in|c Win32_OnBoardDevice|{Description}||
+camera|Camera|Name, maker and driver|c Win32_PnPEntity WHERE PNPClass='Camera' OR PNPClass='Image'|{Name}|{Status}|device-driver?DeviceID={DeviceID}
+finger|Fingerprint and face|What can recognise you|c Win32_PnPEntity WHERE PNPClass='Biometric'|{Name}|{Status}|device-driver?DeviceID={DeviceID}
+drivers|~Every driver of a device|Maker, version and date|c Win32_PnPSignedDriver WHERE DeviceName IS NOT NULL|{DeviceName}|{DriverVersion}|
+screen-id|Which screen|Maker, model and year|w WmiMonitorID|{UserFriendlyName}|{YearOfManufacture}|
+screen|Screens|Size, brightness and maker|w WmiMonitorBasicDisplayParams|Screen|{MaxHorizontalImageSize} wide|
+brightness|Brightness|Now, and the steps it can take|w WmiMonitorBrightness|Screen|{CurrentBrightness}|
+sound|Sound parts|Speakers, microphones and their maker|c Win32_SoundDevice|{Name}|{Status}|
+usb|USB|What is plugged in through it|c Win32_USBHub|{Name}|{Status}|
+usb-parts|What drives the USB ports|One part often serves several ports|c Win32_USBController|{Name}|{Status}|device-driver?DeviceID={DeviceID}
+keyboard|Keyboard|How it is connected|c Win32_Keyboard|{Name}||
+pointer|Touchpad and mouse|Speed, buttons|c Win32_PointingDevice|{Name}||
+printers|Printers|State, driver, waiting documents|c Win32_Printer|{Name}|{PrinterStatus}|
+services|Every background service|Programs of Windows and others without a window|c Win32_Service|{DisplayName}|{State}|service-process?ProcessId={ProcessId}
+core-drivers|Every driver inside Windows|Also those that belong to no device. What driverquery shows|c Win32_SystemDriver|{DisplayName}|{State}|
+updates|~Installed updates|Number and day|c Win32_QuickFixEngineering|{HotFixID}|{InstalledOn}|
+features|~Parts of Windows that can be added|On, off or not there|c Win32_OptionalFeature|{Caption}|{InstallState}|
+people|Accounts|Everyone who has one on this laptop|c Win32_UserAccount|{Name}|{Description}|
+profiles|Personal folders|Whose they are, and when they were used last|c Win32_UserProfile|{LocalPath}|{LastUseTime}|
+groups|Groups of accounts|What each may do|c Win32_Group|{Name}|{Description}|
+signed-in|Who is signed in|How and since when|c Win32_LogonSession|{AuthenticationPackage}|{StartTime}|
+clock|Time zone|Where this laptop thinks it is|c Win32_TimeZone|{Caption}|{StandardName}|
+variables|Words that programs look up|Such as PATH, for this person and for everyone|c Win32_Environment|{Name}|{VariableValue}|
+protection|Virus protection in detail|Every part of it, and how old its lists are|d MSFT_MpComputerStatus|Windows Security|{AMRunningMode}|
+guards|Programs that protect|Every one that has told Windows about itself|p AntiVirusProduct|{displayName}|{productState}|
+guard|Protection of the core of Windows|What is possible here, and what is on|g Win32_DeviceGuard|Core protection|{VirtualizationBasedSecurityStatus}|
+stability|Stability of Windows, hour by hour|1 to 10. What the Reliability Monitor shows|c Win32_ReliabilityStabilityMetrics|{TimeGenerated}|^{SystemStabilityIndex}|
+history|What was installed and what failed|The list behind the Reliability Monitor|c Win32_ReliabilityRecords|{ProductName}|{TimeGenerated}|
+log-system|The log of Windows|The newest 200 lines, with the text of Event Viewer|own:log?Name=System|{Message}|{When}|
+log-apps|The log of apps|The newest 200 lines|own:log?Name=Application|{Message}|{When}|
+logs|All old logs|How large each one is|c Win32_NTEventlogFile|{LogfileName}|*{FileSize}|
+== apps
+all-processes|Every process|With its command, its parent and what it has open|c Win32_Process|{ProcessId}|*{WorkingSetSize}|modules-of?ProcessId={ProcessId};threads?ProcessId={ProcessId};connections-of?ProcessId={ProcessId};children?ProcessId={ProcessId};services-of?ProcessId={ProcessId}
+tasks|Every planned task|What Windows and apps start by the clock or at an event|t MSFT_ScheduledTask|{TaskName}|{State}|
+starts|Everything that starts at sign-in|Also for other people on this laptop|c Win32_StartupCommand|{Name}|{Location}|
+programs|Installed programs|Size, version, maker and folder|own:programs|{Name}|*{Size}|
+heard|Microphone and camera|Which apps used them, when, and for how long. Headroom reads only these times, never sound or pictures|own:listening|{App}|{Last}|
+store-apps|Apps from the Store|Also those that came with Windows|own:store|{Name}|{Version}|
+== rest
+classes|Every other list inside Windows|Hundreds, each with its own values. Many are empty on any one laptop|own:classes|{ListName}|{Area}|rows-of?Class={Class}&Place={Place}
+== behind
+rows-of|What is in this list||own:rows|{LineName}||
+processes-of|Its processes|Each part of the app on its own|c Win32_Process WHERE Name='{Name}'|{ProcessId}|*{WorkingSetSize}|modules-of?ProcessId={ProcessId};threads?ProcessId={ProcessId};connections-of?ProcessId={ProcessId};children?ProcessId={ProcessId};services-of?ProcessId={ProcessId}
+process|The process itself|Its command, file, parent, start time|c Win32_Process WHERE ProcessId={ProcessId}|{ProcessId}|{WorkingSetSize}|modules-of?ProcessId={ProcessId};threads?ProcessId={ProcessId};children?ProcessId={ProcessId}
+service-process|The process it runs in|Several services often share one|c Win32_Process WHERE ProcessId={ProcessId}|{ProcessId}|{WorkingSetSize}|modules-of?ProcessId={ProcessId};threads?ProcessId={ProcessId};services-of?ProcessId={ProcessId}
+modules-of|Files it has loaded|Its own, those of Windows, and those of others that got in|own:modules?ProcessId={ProcessId}|{FileName}|{Whose}|
+threads|Its threads|The single lines of work inside it|c Win32_Thread WHERE ProcessHandle='{ProcessId}'|Thread {Handle}|{ThreadState}|
+connections-of|Its connections|Where it talks to right now|n MSFT_NetTCPConnection WHERE OwningProcess={ProcessId}|{RemoteAddress}|{State}|
+children|Processes it started||c Win32_Process WHERE ParentProcessId={ProcessId}|{ProcessId}|*{WorkingSetSize}|modules-of?ProcessId={ProcessId};children?ProcessId={ProcessId}
+services-of|Services inside it||c Win32_Service WHERE ProcessId={ProcessId}|{DisplayName}|{State}|
+partitions|Its parts|How the drive is cut into pieces|s MSFT_Partition WHERE DiskNumber={Index}|Part {PartitionNumber} {DriveLetter}|{Size}|
+drive-more|More about this drive|What the storage part of Windows knows|s MSFT_Disk WHERE Number={Index}|{FriendlyName}|{Size}|
+volume-more|More about this drive letter|File system, size of a block, checks|c Win32_Volume WHERE DriveLetter='{DriveLetter}'|{Caption}|{FreeSpace}|
+adapter-counts|Everything it has counted|Good, lost and broken packets|n MSFT_NetAdapterStatisticsSettingData WHERE Name='{Name}'|{Name}|{ReceivedBytes}|
+adapter-options|Its own options|Set by the maker of the driver|n MSFT_NetAdapterAdvancedPropertySettingData WHERE Name='{Name}'|{DisplayName}|{DisplayValue}|
+adapter-parts|What it is tied to|Protocols and other programs that sit on it|n MSFT_NetAdapterBindingSettingData WHERE Name='{Name}'|{DisplayName}|{Enabled}|
+adapter-addresses|Its addresses||n MSFT_NetIPAddress WHERE InterfaceIndex={InterfaceIndex}|{IPAddress}|{PrefixLength}|
+adapter-names|Its name servers|Who it asks where a site is|n MSFT_DNSClientServerAddress WHERE InterfaceIndex={InterfaceIndex}|{ElementName}|{ServerAddresses}|
+adapter-routes|Its ways out||n MSFT_NetRoute WHERE InterfaceIndex={InterfaceIndex}|{DestinationPrefix}|{NextHop}|
+adapter-setup|How it is set up||n MSFT_NetIPInterface WHERE InterfaceIndex={InterfaceIndex}|{InterfaceAlias} {AddressFamily}|{ConnectionState}|
+device-driver|Its driver||c Win32_PnPSignedDriver WHERE DeviceID='{DeviceID}'|{DeviceName}|{DriverVersion}|
+folder|Folders and files|The largest first. Open a folder to go deeper|own:folder?Path={Path}|{FileName}|*{FileSize}|folder?Path={Folder}
+power-values|What it is set to|In each power plan, with the charger and on battery|e Win32_PowerSettingDataIndex WHERE InstanceID LIKE '%{Setting}'|{InstanceID}|{SettingIndexValue}|

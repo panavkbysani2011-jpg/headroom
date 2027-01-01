@@ -1,0 +1,290 @@
+# 286 real questions to learn from.
+# Titles of real questions from Super User (https://superuser.com), by its users, licence CC BY-SA 4.0. The number leads to
+# the question and its author: https://superuser.com/q/<number>. Chosen by subject, the meaning was added by Claude.
+# number | meaning | title
+1936769|option|Why does Windows group applications in the taskbar even though with they have different AUMIDs?
+1933857|crash|Why am I getting Windows 10 BSoDs over and over?
+32023|usb|How do I get Windows to re-attach a USB device without having to plug it in again?
+99530|backup|Windows 7 Backup Disk Full
+339413|virus|What should I look for in an antivirus program?
+326578|space|My C drive is 20GB large and almost full, how do I  regain space?
+1938615|option|Is it possible to have different background pictures on different monitors in Windows 11?
+1155377|bluetooth|Make Windows 10 PC appear as bluetooth speaker
+949118|remove|Can't uninstall Asus Smart Gesture
+455362|microphone|Why can't I use my internal microphone at the same time as my headphones?
+1905593|display|Why won’t BIOS display on an external display using Alienware 17 R3 laptop?
+471767|bluetooth|Bluetooth Headset pairs and appears in Sound Devices, but shows as Disconnected?
+1569417|update|How to update Lenovo BIOS on a T460 without battery?
+709571|crash|BSOD during Windows 7 64 bit installation - Dell Inspirion R15 3537
+480202|usb|Why are the USB ports not working on my Asus K55V laptop?
+1822865|option|Move option to primary context menu in Windows 11
+408886|virus|"Stop running this script?" -- is this legit?
+1267234|option|Is it possible to disable Precision Touchpad's scrolling inertia?
+1334730|heat|ryzen 2600X speccy temps really high temps
+1506522|specs|Where is the Windows license key on Windows 10?
+1822958|battery|Is it safe to replace a 11.25V laptop battery with 11.1V or 10.8V?
+649694|processor|High CPU usage by dwm.exe when nothing is happening
+1458660|safe|How to prevent windows defender antivirus from deleting a file of a program
+1906073|slow|Is there any practical way to improve video playback on old laptop?
+352187|heat|Set fan speed by RPM on Thinkpad T420s in Linux
+609694|heat|Why is my CPU cooler fan delayed at startup?
+80151|option|How to setup custom DPI below 100% on Windows 7?
+965549|processor|High CPU from ntoskrnl.exe during idle on GetStackLimits
+533102|heat|Laptop fan is always ON using Linux Mint 14
+1017867|bluetooth|Make Windows 10 Recognize Bluetooth Dongle as Bluetooth?
+359138|option|Changing the size of the audio volume increment of the "volume up" / "volume down" keys
+410916|update|Why is Windows Update trying to install an update I don't need?
+325991|processor|How to find out which processes consume most energy on Linux
+65552|processor|How to tell which process is hogging my CPU when they don't add up to 100%?
+469477|memory|Do 64bit software/applications require more RAM than their 32bit counterparts?
+1533204|option|Why is my Windows 10 laptop locking itself randomly only when plugged in?
+288134|backup|How does one go about backing up older CD-ROM games from the 90's?
+1930853|internet|When laptop connected to wifi it slows the network down
+983797|option|How to remove shutdown option in start menu of Windows 10?
+429139|processor|Why am I experiencing poor image quality and high CPU usage while streaming in high resolution using webcam and VLC in Linux?
+1502628|option|Why can I still hear Chrome notification on my laptop even when it's sleeping?
+155395|battery|Battery charge suddenly drops from about 25% to 6%
+1936260|none|How to communicate between two computers on the same network?
+167511|virus|How do "Powerusers" manually find and remove malware from Windows
+886095|none|Indexed and seekable tar files
+872983|virus|csrss.exe anomalies, is this a rootkit?
+257606|display|Is there a work around to configure brightness or color on a DisplayLink monitor?
+844636|startup|How to resolve BackgroundContainer.dll error on startup?
+1936471|option|How to disable Windows Antimalware service?
+1937234|big|How can I quickly and easily check for duplicate files on my machine?
+1854846|hands|Backtick key needs to be pressed twice to type a backtick character on Windows 11 with NZ Aotearoa Keyboard
+1259845|display|Why am I unable to get 1080p resolution when connecting my laptop to an HD TV?
+726850|heat|Clean GeForce GT 220 still overheating with 3D acceleration
+1591390|camera|Getting an audio notification when webcam is turned on
+497152|safe|Antivirus in Windows 8
+1499692|failing|Laptop Clicking sound
+998785|backup|Windows 10: Difference between File history, and Backup and Restore
+1103798|remove|How do I uninstall an application whose installer has a revoked signing certificate
+1060567|processor|CPU Constantly at 100% In Task Manager, But Not in Process Explorer
+663782|space|Windows 8.1 Insufficient storage available to create shadow copy
+468634|space|Running out of disk space on /home directory?
+505189|bluetooth|Permanently reject Bluetooth pairing request
+1911125|hands|Windows 11 laptop's power button isn't responding sometimes
+78765|slow|Why does starting up while cold make a laptop run slowly until I restart it after it's warmed up?
+210921|none|How does RAID5 work?
+1017756|none|Create a bootable Windows 10 USB drive (UEFI) from Linux
+1932963|display|Why doesn't the HDMI port on an HP EliteBook Ultra G1i work as an output port?
+1909140|display|What cause new lcd replacement turning purple on black?
+220855|specs|How to ascertain what DDR my SDRAM is?
+1598516|processor|CPU Speed stuck at 0.78 GHz, How do I increase it to its base speed of 2.30 GHz?
+1937649|usb|Laptop USB ports stop working after power cable is unplugged, do not work even if power restored
+1140923|none|4 pin Molex KK (PWM) CPU fan connector
+1050666|black|Why am I experiencing a black screen after "starting Windows?"
+957981|remove|Force MSI To Uninstall
+741065|update|Cannot install Windows 8.1 Update Kb2919355. Windows Update Error 80073712
+1098229|heat|How do I improve laptop heat dissipation in docking station?
+725746|printer|Is using generic toner detrimental to laser printers?
+1311104|slow|Avast detected slow program
+1292236|heat|Why is my HP laptop showing "System Fan (90B)" error even after cleaning the fan with compressed air?
+46612|option|Pidgin still notifies me when buddies come online, even though I'm set to "Do not Disturb"
+1030643|none|Shortcut keys to move windows between virtual Windows 10 desktops?
+644862|backup|Move existing Windows 7 or 10 installation to new computer?
+735788|none|Exact copy of files from NTFS to another NTFS using Linux
+1938898|option|Can the Windows 11 auto-hide taskbar activation area be adjusted?
+287877|safe|Would my virus scanner be able to scan multiple files concurrently with dual CPU instead of multi-core?
+1113638|option|Can't enable Windows Hello - Some settings are managed by your organization
+608307|heat|GPU is overheating after re-applying thermal paste
+989572|specs|What does the 1Rx8 mean vs. 2Rx8 for RAM and are they compatible?
+1363978|microphone|Always use laptop mic when headset is plugged in
+473053|remove|CLI way of uninstalling a Windows update?
+277747|crash|How can I resolve the BSOD with the STOP Code 0x0000007B?
+232919|remove|How to uninstall Internet Explorer 9 or rollback to Internet Explorer 8?
+994389|option|Remove a language from the language bar in WIndows 10
+357033|update|Windows Update waking machine from hibernation
+1089262|option|Change Position of notifications
+1728621|option|onedrive won't let me stop syncing Desktop and Documents
+136310|processor|How can I monitor the CPU usage of one process over a period of time?
+174939|update|Patch is preventing the system from starting, need to manually uninstall Windows 7 update
+1588631|bluetooth|Why is there audio lag with Bluetooth Earbuds in Windows 10?
+164696|camera|Simple webcam server
+1937084|sound|Front panel combo audio jack Realtek detection issues (win 11, MasterBox NR600, MSI B650)
+1022273|option|Separate custom scaling levels for each display in Windows 10
+1572978|bluetooth|Bluetooth headset mutes audio when mic is enabled
+1938893|update|Windows Update/2026-06 Security Update (KB5094126) (26200.8655) failing with Install error 0x80074101
+1105479|sound|Automatically adjust volume for audio jack vs. built in speakers?
+859807|crash|Recurring BSOD 0x139 KERNEL_SECURITY_CHECK_FAILURE in NETIO.SYS (bugcheck analyses within)
+389573|heat|Troubleshooting an overheating CPU
+169303|virus|Why are my browsers suddenly configured to use a proxy?
+1202906|popups|How do I revoke chrome notification permissions?
+1294848|update|Windows 10 is rebooting against my explicit will in order to install updates
+392387|crash|Win7 VirtualBox Server with TeamCity keeps BSODing
+1938122|failing|Can I recover files after emptying the Recycle Bin in Windows 11?
+5664|black|How do I make Windows 7 boot further than a blank screen with only a mouse cursor?
+1244282|crash|Windows 10 stuck in BSOD reboot loop
+1410728|battery|Is it safe to try charging my laptop with a USB-C PD charger that has less wattage than recommended?
+1047077|bluetooth|Bluetooth mouse has to pair everytime for different device
+39213|microphone|How can I stop the 'live' microphone sound playing through the speakers?
+416182|startup|Control "sequence" of startup programs in Windows
+950283|option|How to show seconds on the Windows 10 tray clock
+290447|processor|Why is my CPU usage broken in Process Explorer?
+1024203|none|How to get rights of admin after I disabled all admin accounts in my computer
+1930094|crash|Apps and games are crashing randomly on my laptop. I suspect my disk drive might be the cause
+217276|processor|Why does my iTunes use so much CPU time?
+943175|memory|Windows says RAM ran out while there is still 4 GB of physical memory available
+423766|big|How do I delete left-over Windows Update folders?
+799028|heat|Controlling fan speed with Windows
+947649|microphone|Cortana cannot hear me - But my microphone works fine everywhere else
+1685568|open|Windows 11 Snipping Tool: "This app can't open" error message
+1585231|heat|How to track down what's "melting" my laptop - spinning the fan
+1200262|update|How to make "Give me updates for other Microsoft products" enabled again?
+127452|hands|touch pad randomly stopped working on ubuntu desktop
+437556|option|Adjust MBP trackpad scrolling speed in Windows
+994185|wear|Where does `powercfg` get battery health information, and why isn't it in WMI?
+83758|leave|How to keep Windows 7 from sleeping while scanning the PC
+1132718|option|Keyboard shortcuts keep getting reset on startup (Win 10)
+955623|internet|Why am I regularly disconnected from my WiFi every few hours?
+1904219|battery|Why am I experiencing a power / charging issue on my Asus E410K notebook PC?
+1936408|internet|Windows 11 WiFi Hotspot/AP - Devices can connect, but no internet connection after Docker Desktop installation
+1726631|bluetooth|Enable Bluetooth auto-connect in Windows 11
+1913666|display|External monitor has 100% brightness but it is not bright
+184722|battery|Should I disconnect the power cable when the battery is full?
+1676169|option|Laptop not going to Sleep with press of Power Button
+1239422|popups|Suppress "Windows Defender Antivirus did not find any threats..." notification on Windows 10
+961713|crash|Laptop shuts down unexpectedly
+1049183|specs|How to check if my laptop is thunderbolt 3 enabled?
+219859|option|Is there a quick/automatic way to change monitor brightness at night on Windows 7 or Linux?
+1938955|slow|What Windows settings can improve performance for Nintendo Switch emulators on a mid-range PC?
+1875710|popups|How can I disable this advertisement for Logitech software?
+582138|space|Are we supposed to manually delete the contents of /tmp?
+1850877|slow|Applications take a few seconds to open, but only the first time I open them
+1031736|option|Language Hotkeys removed by itself in Windows 10
+1282011|crash|What's causing AppCrash and BSOD events, general instability?
+696396|heat|Laptop with Haswell processor gets 98-99 Celcius
+495693|hands|Windows 8 doesn't detect my MacBook Pro trackpad
+1103136|battery|windows 10 desktop - does sleep mode use a lot of energy?
+1776472|sound|How to force Windows to re-check the headphone jack without a reboot?
+66842|memory|How does VirtualBox's memory usage work?
+1425699|heat|Exessive fan noise and overheating on Dell Latitude 7480, especially when on TB-16 dock
+1939434|hands|Why am I experiencing Touchpad and function key (F1-F12) issues on Acer Nitro V 15 after clean Windows install?
+283434|battery|Make computer shutdown if battery < 50%
+69326|none|How can I log my hard drive activity by program?
+385662|virus|How to restore Windows Firewall after some malware deleted its service?
+903134|display|I can not reduce the brightness of my laptop's monitor
+933704|virus|If my taskbar turns to a light blue color, does that mean I've been hacked?
+647985|specs|Why does my PC have 4 graphics adapters?
+1653101|battery|Why is my charger not staying plugged in?
+970991|option|Windows 10 Taskbar Icon Highlight Sticks
+982265|camera|How to disable a specific (faulty) laptop webcam in Ubuntu?
+1760426|display|Docking station and external monitors not detected on Ubuntu and related distros
+942418|remove|How do you forcefully remove apps in Windows 10?
+1912436|option|Why does my laptop's display turn off when I'm away from the keyboard?
+941584|microphone|How to make Windows 8.1 recognise/use the inline mic of headphones connected to a dual input
+1328938|option|Scale < 100% on Windows 10
+1695515|option|Task bar icons missing on second screen
+736324|memory|Can Task Manager show the total memory usage for a group of processes?
+202807|heat|What is the maximum temperature my CPUs can reach before causing damage?
+1922740|internet|Why has the Wi-Fi suddenly gone missing, and the network adapter MediaTek 802.11 AC MT7663 Wireless LAN Card become corrupted?
+1733880|hands|Why is there a line of pixels that is copying other colors from a certain area on my display?
+175412|crash|how to debug BSOD irql_not_less_or_equal error
+1939123|crash|Why am I experiencing some crash with KERNELBASE.DLL?
+1236536|remove|Cannot uninstall application in Windows 10
+907216|option|How to change mouse to left handed but keep touchpad right handed?
+1940396|hands|Why am I experiencing a lag on the touchpad on a Thinkpad P15 Gen 2 with Ubuntu 26.04?
+1214503|popups|Disable Windows 10 Update Notification OSD
+457301|memory|Why does Windows 7 use the page file when there's free physical RAM?
+802804|popups|Disable Google Now weather notifications only
+345006|slow|How can I identify the culprit of my slow Windows shutdown?
+977834|black|Windows gets stuck at restarting screen
+1161596|option|How to prevent Google Chrome from keeping computer awake?
+1173675|none|How much faster is memory (RAM) compared to SSD for random access?
+131717|battery|Should I use UPS with my laptop to extend the battery life?
+383434|option|Is there an easy way to disable this laptop's touchpad?
+1936427|slow|Disk usage at 100% when any single program runs
+1939144|update|Laptop loses sleep mode after a BIOS update
+1439819|option|Disabling Win+V on Windows
+1017188|none|Windows 10 virtual desktops - preserve taskbar order
+675182|display|How to properly adjust monitor brightness and contrast?
+48272|option|On my netbook, how can I disable the touch pad while I'm typing to avoid bumping it?
+1939601|none|Why does my Windows 11 notebook sometimes swaps to integrated GPU only?
+163843|heat|Can my laptop fan die? If yes, what to do?
+134986|option|What is the downside to Windows XP style DPI scaling in Windows 7
+181318|failing|New Laptop hard drive is clicking
+334626|none|Is it okay to vacuum a laptop keyboard?
+30805|slow|Do disabled Firefox extensions make Firefox slower?
+1933661|hands|Horizontal multi-colored horizontal lines: Is this a failing screen or a cable/GPU issue?
+866272|memory|Available memory differs by several GiB from what is installed
+289441|processor|Why does Firefox cause high-CPU-usage "spikes" every few seconds?
+1751098|option|How can I disable double pressing Esc closes the active window on Windows 11?
+1690384|option|How to fix unknown icons on Taskbar on Windows 11
+315195|memory|Is there a command to find out the available memory in Windows?
+1228219|hands|Why won’t my USB mouse cursor move?
+1669493|bluetooth|Bluetooth microphone hangs/crashes audio services after Win11 upgrade
+955073|heat|Turn off laptop's fan in Windows 10
+501591|remove|How do you uninstall Windows 8 apps that are not on the start screen?
+26001|safe|Is there any point in using a strong password on a laptop if the HDD is not encrypted?
+877664|option|How do I make my Asus touchpad behave in a reasonable way?
+358263|option|How to disable screen orientation hot keys
+396108|virus|MacKeeper has hijacked my Safari Browser
+663916|heat|Wireless card overheating?
+1926943|hands|How to fix green-pink pixels appearing randomly and sound distortions?
+635837|processor|High CPU load from System when idle
+156|processor|Limit CPU usage for flash in Firefox?
+429154|heat|Will hot weather break my laptop?
+1923415|display|Windows 11, connected HDMI monitor to a laptop sometimes doesn't work
+497875|heat|HP Pavilion dv6 overheating, how do I set fan speed to 100% all the time?
+16493|popups|Turn off the Desktop Cleanup Wizard popup forever
+1754010|option|How to enable light mode/dark mode in Windows 11 programatically?
+1747223|none|How to unlock my HP Pavilion laptop's BIOS advanced option?
+98147|printer|What will happen if i put colored toner in Black white laser printer cartridge
+1031824|printer|brother printer firmware update password reset
+906575|none|GhostScript print to network printer in silent mode
+1554691|none|Access microphone with gphoto2
+264461|none|Start a program based on a wildcard in a Batch Script
+115757|none|Google Notifier Replacement for Mac OS X?
+391176|none|Flipping the Removable Media bit -- alternatives to BootIt?
+227713|none|eCryptFS: How to mount a backup of an encrypted home dir?
+1419130|none|What connection does MS Office have to Netscape Navigator?
+84234|none|Run Linux script at time 'n' on first day, 'n+15 mins' next day, and so on
+364715|none|Can I use my Linux-PC/Laptop as a Bluetooth headset for my mobile phone?
+301753|printer|How do I print directly to LPT port in Ubuntu?
+17572|none|What's DMZ used for in a home wireless router?
+1843439|none|How does Teams know which physical room I am in?
+709739|usb|What is a name of this port? And for what purpose can it be used?
+9229|usb|How long would it take to transfer 1TB over USB 2.0?
+281176|display|Mouse gets stuck in lower edge of screen on portrait oriented window
+1938982|none|Is there any way to rearrange shortcuts in Quick Access toolbar in File Explorer in Windows 11?
+215376|none|When should I activate the "launch folder windows in a separate process" option?
+721713|update|Why does Windows need to restart every time it updates while Linux doesn't?
+1938144|none|Why does clicking on Windows 11 Pro Center closes wrong tab?
+891213|none|What exactly is a laptop "display audio" driver?
+299082|sound|What's the reason behind "Stereo Mix" becoming a missing option?
+1854731|none|How to connect 20 plus external hard drives to a computer?
+1355585|none|If I copy a bootable USB drive to another USB, will it create a duplicate bootable drive?
+464388|none|3.5mm Analog Audio vs. Bluetooth Audio Quality
+1938609|leave|Why is it that Thunderbird seems to prevent Windows 11 shutdown?
+735140|none|If you block an .exe file in Windows Firewall, are you also blocking the .dll files it uses or it needs to be done separatly?
+1744404|none|Why does Windows 10 list "Windows_NT" as OS?
+1066470|none|Is it possible to restart a computer in response to an email notification?
+104850|battery|Why is the laptop charger thing (transformer) making a noise?
+1884731|none|How should I clean the ports on my electronic devices?
+1037272|big|Why does my 500GB hard drive have a capacity of exactly 500,107,862,016 bytes?
+510880|update|Complete auto-updating of fresh Windows install
+695681|heat|Arctic Silver paste for a new laptop?
+138960|none|Time-lapse software for Windows 7
+104050|none|Difference between Ethernet splitter and switch 
+1317530|none|Why is it faster to restore applications from System Tray than from the Taskbar?
+741429|camera|Running Webcam with multiple applications
+13982|none|Why does my Mac go "whoosh" sporadically during the day?
+382042|internet|Why use wifi channels other than 1, 6 or 11?
+516735|microphone|I have nice headphones. Need a wireless USB microphone so I don't have to switch to a headset to make a call
+258399|bluetooth|How to block bluetooth signals?
+68730|big|Is it safe to remove the Adobe Acrobat 9.0 Professional setup files?
+50252|sound|Is there an equalizer for windows that works regardles of audio/video player
+327807|none|How can you tell a USB cable version?
+1195468|big|Is it safe to empty C:\ProgramData\Microsoft\DataMart\PaidWiFi\OffersCache\Offers\?
+192515|microphone|Is there a way to suppress keyboard sounds picked up by a desktop microphone in Windows 7?
+490075|safe|Cannot stop Avira Antivirus service: access denied
+1378620|printer|How to identify a specific printer driver you are using in Windows 10
+1066984|internet|how to see what frequency the wireless network is using
+1931328|display|Why do I get a dim screen on a Razer Blade 15 laptop if I enable the dedicated GPU?
+1892113|virus|Local ClamAV cannot detect infected file, while VirusTotal can
+609899|none|How to make a virtual USB drive in Windows?
+1935509|none|Why are there "Don't Touch!" warnings on the bottom edge of a replacement laptop LCD?
+1938209|none|What are the contents of %USERPROFILE%\Pictures\Screenshots\desktop.ini?
+424622|big|Newly formatted (NTFS) external hard drive already has 'Used space'. What determines the used space's amount? Is it correlated to the HD's capacity?
+1765220|none|How can I sign out of Windows 10?

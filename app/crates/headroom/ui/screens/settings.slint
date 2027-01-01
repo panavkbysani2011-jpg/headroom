@@ -1,0 +1,850 @@
+import { Report } from "report.slint";
+import { Tools } from "tools.slint";
+import { Names } from "../components/data.slint";
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Press, Card, ListCard, Badge, Shape } from "../components/basics.slint";
+import { Segmented, Button, ButtonKind, SettingRow, Switch, Entry, SearchBox, MenuLine, SidebarItem } from "../components/controls.slint";
+import { Facts, FactRow, Live, Page } from "../components/live.slint";
+import { OwnRulesPart } from "rules.slint";
+
+export struct Swatch { name: string, canvas: color, ink: color, accent: color, square: bool }
+
+// Choices that came later. Shared, so they need no passing on through the window.
+export struct MessageRow { name: string, detail: string, on: bool }
+export struct LearnedRow { name: string, detail: string }
+// `folded`: it stands under "Each kind of help".
+export struct FoundSetting { name: string, part: string, tab: int, folded: bool }
+
+// Signing in with Google. Only to take the settings along.
+export global Account {
+    // 0 signed out, 1 waiting for the browser, 2 signed in.
+    in property <int> phase;
+    in property <bool> busy;
+    in property <string> email;
+    in property <string> name;
+    in property <string> note;
+    callback sign-in();
+    callback cancel();
+    callback keep();
+    callback fetch();
+    callback sign-out();
+    callback leave();
+}
+
+export global Options {
+    in property <string> results;
+    callback show-results();
+    // What the person wants to tell the maker. Kept only until Headroom ends, and only in the report.
+    in-out property <int> feels: -1;
+    in-out property <string> unclear;
+    in-out property <string> missed;
+    // Typed in the search box of this page, and what fits.
+    in-out property <string> wanted;
+    in property <[FoundSetting]> found;
+    callback find(string);
+    callback copied-results();
+    in property <bool> starts;
+    callback choose-starts(bool);
+    in property <int> spacing: 1;
+    in property <int> corners;
+    in property <bool> strong-lines;
+    in property <string> background;
+    in property <bool> own-look;
+    in property <bool> automatic;
+    in property <int> eager: 1;
+    in property <[string]> protected;
+    in property <[string]> pausing;
+    in property <bool> slow-key;
+    // The letters for: slow right now, free memory, open Headroom. True where another program has the keys.
+    in property <[string]> letters;
+    in property <[bool]> keys-taken;
+    callback type-key(int, string);
+    // Which parts Home shows.
+    in property <[bool]> home-shows: [true, true, true];
+    callback choose-home(int, bool);
+    // What the laptop is used for: school, games, pictures, code, browsing.
+    in property <[bool]> uses: [false, false, false, false, false];
+    callback choose-use(int, bool);
+    // The numbers that Home shows, the most wanted first, and ways to other pages the person comes for.
+    in property <[Page]> glances: [Page.processor, Page.storage, Page.battery];
+    in property <bool> glances-learned;
+    in property <[Page]> ways;
+    callback forget-ways();
+    // Numbers go to the maker once an hour.
+    in property <bool> sharing;
+    // Whether the person has seen that question before.
+    in property <bool> sharing-answered;
+    in property <string> sharing-note;
+    callback choose-sharing(bool);
+    callback see-sent();
+    callback forget-sent();
+    // The check number of this copy, once it was asked for.
+    in property <string> number;
+    callback check-number();
+    callback choose-slow-key(bool);
+    callback choose-automatic(bool);
+    in property <bool> say-help;
+    callback choose-say-help(bool);
+    in property <bool> ahead;
+    callback choose-ahead(bool);
+    // Gentle, balanced, strong. -1 is a mix of the person's own.
+    in property <int> amount: 1;
+    callback choose-amount(int);
+    // Each kind of help is shown with its own switch.
+    in-out property <bool> each;
+    // Processor, memory, drive, heat.
+    in property <[bool]> help-with;
+    // What each of these gave in the last 30 days, as a sentence, or nothing.
+    in property <[string]> gave;
+    callback choose-help-with(int, bool);
+    in property <[MessageRow]> kinds;
+    callback choose-message(int, bool);
+    // What automatic help did today.
+    in property <[FactRow]> today;
+    in property <int> first-page;
+    callback choose-first-page(int);
+    callback set-up();
+    in property <bool> auto-clean;
+    callback choose-auto-clean(bool);
+    in property <[LearnedRow]> learned;
+    callback forget-learned();
+    callback choose-eager(int);
+    callback unprotect(string);
+    // Which part of the page is open. Stays while Headroom runs.
+    in-out property <int> tab;
+    in property <bool> messages;
+    in property <bool> remembering;
+    in property <string> remembered;
+    // A record exists, so it can be shown and deleted.
+    in property <bool> has-record;
+    callback choose-spacing(int);
+    callback choose-corners(int);
+    callback choose-strong-lines(bool);
+    callback type-background(string);
+    callback choose-messages(bool);
+    callback example();
+    callback choose-remembering(bool);
+    callback show-record();
+    callback delete-record();
+    in property <int> space-alert;
+    callback choose-space-alert(int);
+    // 0 plain, 1 the block, 2 the number.
+    in property <int> icon;
+    callback choose-icon(int);
+    // A click on the icon opens the small window, not this one.
+    in property <bool> quick-click: true;
+    callback choose-quick-click(bool);
+    in property <bool> recording;
+    in property <string> recorded;
+    in property <bool> has-readings;
+    callback choose-recording(bool);
+    callback show-readings();
+    callback delete-readings();
+    callback open-data();
+    callback forget-history();
+    // Everything Headroom wrote down about this laptop. Settings and what can still be undone stay.
+    callback delete-all();
+}
+
+// A tiny window in the colours of the look, so the choice is seen before it is made.
+component LookCard inherits Press {
+    in property <Swatch> item;
+    in property <bool> chosen;
+    label: root.item.name;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    ring-radius: Tokens.r2;
+    border-radius: Tokens.r2;
+    border-width: root.chosen ? Tokens.focus : Tokens.line;
+    border-color: root.chosen ? Tokens.c.accent : root.has-hover ? Tokens.c.control : Tokens.c.rule;
+    background: Tokens.c.surface;
+    animate border-color { duration: Tokens.fast; }
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        padding: Tokens.s2;
+        spacing: Tokens.s2;
+        Rectangle {
+            vertical-stretch: 1;
+            background: root.item.canvas;
+            border-width: Tokens.line;
+            border-color: root.item.ink.with-alpha(40%);
+            border-radius: root.item.square ? 0px : Tokens.r1;
+            Rectangle { x: Tokens.s2; y: Tokens.s2; width: 50%; height: Tokens.s2; background: root.item.ink; }
+            Rectangle { x: Tokens.s2; y: parent.height - self.height - Tokens.s2; width: 30%; height: Tokens.s2; background: root.item.accent; border-radius: root.item.square ? 0px : Tokens.r1; }
+        }
+        Text { text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: root.chosen ? Tokens.strong : Tokens.medium; min-width: 0px; overflow: elide; }
+    }
+}
+
+component ColourDot inherits Press {
+    in property <color> ink;
+    in property <bool> chosen;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    width: Tokens.control;
+    height: Tokens.control;
+    background: root.has-hover ? Tokens.hover : transparent;
+    Rectangle {
+        width: root.has-hover || root.chosen ? Tokens.s5 : Tokens.s4 + Tokens.s1;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.ink;
+        border-width: root.chosen ? Tokens.focus : Tokens.line;
+        border-color: root.chosen ? Tokens.c.text : Tokens.c.control;
+        animate width { duration: Tokens.fast; easing: ease-out; }
+    }
+}
+
+struct KeyWord { keys: string, what: string }
+
+// Keys on small key caps, two beside each other where there is room.
+component KeyList inherits Rectangle {
+    in property <[KeyWord]> items;
+    property <int> across: root.width >= Tokens.sidebar * 2.4 ? 2 : 1;
+    property <length> line: Tokens.control + Tokens.s1;
+    min-width: 0px;
+    preferred-width: 0px;
+    height: ceil(root.items.length / root.across) * root.line;
+    for item[i] in root.items: HorizontalLayout {
+        x: mod(i, root.across) * root.width / root.across;
+        y: floor(i / root.across) * root.line;
+        width: root.width / root.across;
+        height: root.line;
+        spacing: Tokens.s3;
+        accessible-role: text;
+        accessible-label: item.keys + ": " + item.what;
+        VerticalLayout {
+            width: Tokens.label-column;
+            alignment: center;
+            Rectangle {
+                height: Tokens.s5;
+                border-radius: Tokens.r1;
+                border-width: Tokens.line;
+                border-color: Tokens.c.rule;
+                background: Tokens.soft;
+                Caption { text: item.keys; color: Tokens.c.text; }
+            }
+        }
+        Body { horizontal-stretch: 1; min-width: 0px; text: item.what; vertical-alignment: center; overflow: elide; }
+    }
+}
+
+// One part of the settings: its picture in its own colour, and its name.
+component PartTile inherits Press {
+    in property <Shape> shape;
+    in property <bool> chosen;
+    accessible-role: tab;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.chosen;
+    height: Tokens.badge + words.preferred-height + Tokens.s2 + 2 * Tokens.s3;
+    ring-radius: Tokens.r2;
+    border-radius: Tokens.r2;
+    border-width: Tokens.line;
+    border-color: root.chosen ? Tokens.c.accent : transparent;
+    background: root.chosen ? Tokens.c.surface : root.pressed ? Tokens.press : root.has-hover ? Tokens.hover : transparent;
+    animate background { duration: Tokens.fast; easing: ease-out; }
+    Badge { y: Tokens.s3; shape: root.shape; }
+    words := Text {
+        y: parent.height - self.height - Tokens.s3;
+        width: parent.width - 2 * Tokens.line;
+        text: root.label;
+        color: root.chosen ? Tokens.c.text : Tokens.c.text-2;
+        font-size: Tokens.caption;
+        font-weight: root.chosen ? Tokens.strong : Tokens.medium;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+}
+
+component Row inherits SettingRow { listed: true; }
+
+export component SettingsScreen inherits VerticalLayout {
+    callback open-app(string);
+    in property <[Swatch]> looks;
+    in property <int> look;
+    in property <bool> contrast;
+    in property <[color]> accents;
+    // -1 is the look's own colour, -2 a colour that was typed in.
+    in property <int> accent;
+    in property <string> accent-text;
+    in property <string> accent-note;
+    in property <[string]> fonts;
+    in property <int> font;
+    in property <int> text-size;
+    in property <int> speed;
+    in property <bool> still;
+    in property <bool> advanced;
+    in property <int> level;
+    callback choose-level(int);
+    in property <bool> closed;
+    in property <bool> on-right;
+    in property <string> about;
+    callback choose-look(int);
+    callback choose-accent(int);
+    callback type-accent(string);
+    callback choose-font(int);
+    callback choose-text-size(int);
+    callback choose-speed(int);
+    callback choose-still(bool);
+    callback choose-advanced(bool);
+    callback choose-closed(bool);
+    callback choose-side(bool);
+    callback tour();
+    callback save-settings();
+    callback load-settings();
+    callback reset();
+    callback ask-delete();
+    callback ask-delete-all();
+    callback ask-leave();
+    callback ask-unlearn();
+    callback open-coding();
+    property <[{ name: string, shape: Shape }]> parts: [
+        { name: "General", shape: Shape.settings },
+        { name: "Automatic help", shape: Shape.watchdog },
+        { name: "Messages", shape: Shape.bell },
+        { name: "Look", shape: Shape.look },
+        { name: "Your rules", shape: Shape.tools },
+        { name: "Account, data", shape: Shape.shield },
+    ];
+    property <bool> wide: root.width >= Tokens.sidebar * 3.7;
+    property <length> aside: Tokens.sidebar * 0.85;
+    spacing: Tokens.s5;
+
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Title { text: "Settings"; }
+        Body { text: "Changes apply at once."; }
+    }
+    SearchBox { placeholder: "Find a setting, for example: colour, battery, key"; text <=> Options.wanted; edited(text) => { Options.find(text); } }
+    if Options.wanted != "": ListCard {
+        title: Options.found.length == 0 ? "No setting has these words" : "Press one to go there";
+        for item in Options.found: MenuLine {
+            shape: Shape.settings;
+            name: item.name;
+            detail: item.part;
+            clicked => { Options.tab = item.tab; Options.each = Options.each || item.folded; Options.wanted = ""; }
+        }
+    }
+    if Options.wanted == "" && !root.wide: Rectangle {
+        property <int> across: root.width >= Tokens.sidebar * 2.8 ? 6 : 3;
+        property <length> step: (self.width + Tokens.s2) / self.across;
+        property <length> tall: Tokens.badge + Tokens.caption * 1.6 + Tokens.s2 + 2 * Tokens.s3;
+        height: 6 / self.across * (self.tall + Tokens.s2) - Tokens.s2;
+        accessible-role: tab-list;
+        accessible-label: "Part of the settings";
+        for part[i] in root.parts: PartTile {
+            x: mod(i, parent.across) * parent.step;
+            y: floor(i / parent.across) * (parent.tall + Tokens.s2);
+            width: parent.step - Tokens.s2;
+            height: parent.tall;
+            label: part.name;
+            shape: part.shape;
+            chosen: Options.tab == i;
+            clicked => { Options.tab = i; }
+        }
+    }
+    // In a wide window the parts stand beside what is in them, so both stay in sight.
+    if Options.wanted == "": HorizontalLayout {
+        spacing: Tokens.s5;
+        if root.wide: VerticalLayout {
+            width: root.aside;
+            alignment: start;
+            spacing: Tokens.pen;
+            accessible-role: tab-list;
+            accessible-label: "Part of the settings";
+            for part[i] in root.parts: SidebarItem {
+                label: part.name;
+                shape: part.shape;
+                current: Options.tab == i;
+                clicked => { Options.tab = i; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: start;
+            spacing: Tokens.s5;
+            if Options.tab == 0: ListCard {
+                title: "What you see";
+                Row {
+                    name: "How much to show";
+                    detail: root.level == 0 ? "Plain words, only the numbers that matter." : root.level == 1 ? "Every page also shows all its readings, with their lowest, highest and source." : "All the numbers. Programs that build code are never slowed down.";
+                    Segmented { label: "How much to show"; options: ["Simple", "Numbers", "I write code"]; chosen: root.level; choose(index) => { root.choose-level(index); } }
+                }
+                if root.level == 2: Row {
+                    name: "Tools for coding";
+                    detail: "Ports, projects and the folders that builds leave behind.";
+                    Button { text: "Open"; accessible-label: "Open the tools for coding"; clicked => { root.open-coding(); } }
+                }
+                Row {
+                    name: "Start with Windows";
+                    detail: "It then waits next to the clock and uses very little.";
+                    Switch { label: "Start with Windows"; on: Options.starts; clicked => { Options.choose-starts(!Options.starts); } }
+                }
+                if root.level > 0: Row {
+                    name: "Open first";
+                    detail: "The page you see when you open Headroom.";
+                    Segmented { label: "Open first"; options: ["Home", "Automatic help", "Apps"]; chosen: Options.first-page; choose(index) => { Options.choose-first-page(index); } }
+                }
+                if root.level > 0: Row {
+                    name: "New readings";
+                    detail: "Every second looks smoother but costs a little more battery.";
+                    Segmented { label: "New readings"; options: ["Every second", "2 seconds", "5 seconds"]; chosen: root.speed; choose(index) => { root.choose-speed(index); } }
+                }
+                Row {
+                    name: "Set up this laptop";
+                    detail: "For a new or a messy laptop, one thing at a time.";
+                    Button { text: "Open the list"; clicked => { Options.set-up(); } }
+                }
+                Row {
+                    name: "The first start";
+                    detail: "What you use the laptop for, help by itself, and what may be sent.";
+                    Button { text: "Show it again"; clicked => { root.tour(); } }
+                }
+            }
+            if Options.tab == 0: Card {
+                title: "Keys";
+                KeyList {
+                    items: [
+                        { keys: "Ctrl K", what: "Ask in your own words" },
+                        { keys: "Ctrl F", what: "Search running apps" },
+                        { keys: "Ctrl 1 to 6", what: "Pages from Home to More" },
+                        { keys: "Ctrl B", what: "Open or close the sidebar" },
+                        { keys: "Ctrl ,", what: "Settings" },
+                        { keys: "F1", what: "Explain this page" },
+                        { keys: "+  and  -", what: "Zoom a graph" },
+                        { keys: "Left, Right", what: "Move a graph in time" },
+                        { keys: "Space", what: "Pause a graph" },
+                        { keys: "0", what: "Graph back to live" },
+                        { keys: "Shift and drag", what: "Measure a part of a graph" },
+                    ];
+                }
+            }
+            if Options.tab == 0: ListCard {
+                title: "Keys that work in every app";
+                Row {
+                    name: "Use them";
+                    detail: "Hold Windows and Alt and press the letter, whatever app you are in.";
+                    Switch { label: "Keys that work in every app"; on: Options.slow-key; clicked => { Options.choose-slow-key(!Options.slow-key); } }
+                }
+                for key in Options.slow-key ? [
+                    { at: 3, name: "Emergency window", detail: "A small window that opens even when everything else hangs. It names the app that fills the laptop, and can make it wait or close it." },
+                    { at: 4, name: "Small window", detail: "Only your memory and the button that frees it. The same keys close it again." },
+                    { at: 0, name: "It is slow right now", detail: "Looks for the cause at once and answers with one silent message." },
+                    { at: 1, name: "Free memory", detail: "The same as the button on Home." },
+                    { at: 2, name: "Open Headroom", detail: "Brings this window to the front, and puts it away again." },
+                ] : []: Row {
+                    name: key.name;
+                    detail: Options.keys-taken[key.at] ? "Another program uses these keys already, so they do not work here. Take another letter." : key.detail;
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        Caption { text: "Windows + Alt +"; vertical-alignment: center; }
+                        Entry { width: Tokens.control + Tokens.s4; text: Options.letters[key.at]; hint: "none"; label: "Letter for: " + key.name; done(text) => { Options.type-key(key.at, text); } }
+                    }
+                }
+            }
+            if Options.tab == 1 && Options.automatic: Facts { items: Options.today; }
+            if Options.tab == 1: ListCard {
+                title: "Automatic help";
+                Row {
+                    name: "Help by itself";
+                    detail: "Finds what makes the laptop stutter and slows that down in the background. Undone at once if it did not help. Never Windows, the app you use, apps with sound, or protected apps.";
+                    Switch { label: "Help by itself"; on: Options.automatic; clicked => { Options.choose-automatic(!Options.automatic); } }
+                }
+                if Options.automatic: Row {
+                    name: "How much it may do";
+                    detail: Options.amount == 0 ? "Steps in late, and only for real trouble. Nothing is paused, and nothing is slowed down to save power."
+                        : Options.amount == 1 ? "Steps in when it gets slow, pauses what fills the memory, and saves power without the charger. Right for most people."
+                        : Options.amount == 2 ? "Steps in early. Also lets unused browsers sleep, so their messages come a little later, and opens apps before you need them."
+                        : "A mix of your own, from the switches below. Choosing one of these three replaces it.";
+                    Segmented { label: "How much it may do"; options: ["Gentle", "Balanced", "Strong"]; chosen: Options.amount; choose(index) => { Options.choose-amount(index); } }
+                }
+                if Options.automatic: Row {
+                    name: "Take a break";
+                    detail: Live.resting ? "Automatic help is resting. What it changed is undone." : "Changes nothing for an hour, for example during a test or a game. Then it goes on by itself.";
+                    Button { text: Live.resting ? "Go on now" : "Rest for an hour"; accessible-label: Live.resting ? "Go on with automatic help" : "Let automatic help rest for an hour"; clicked => { Live.rest(!Live.resting); } }
+                }
+                if Options.automatic: Row {
+                    name: "Each kind of help";
+                    detail: "For people who want to decide on every single one.";
+                    Button { text: Options.each ? "Hide" : "Show"; accessible-label: Options.each ? "Hide each kind of help" : "Show each kind of help"; clicked => { Options.each = !Options.each; } }
+                }
+            }
+            if Options.tab == 1 && Options.automatic && Options.each: ListCard {
+                title: "How it decides";
+                Row {
+                    name: "When to step in";
+                    detail: "When the processor is 95%, 85% or 70% busy for five seconds. Completely overloaded: after one second.";
+                    Segmented { label: "When to step in"; options: ["Late", "Normal", "Early"]; chosen: Options.eager; choose(index) => { Options.choose-eager(index); } }
+                }
+                Row {
+                    name: "Act before it is felt";
+                    detail: "Makes room a few seconds before trouble starts. Every fifth time it holds back, to check that this really helps you.";
+                    Switch { label: "Act before it is felt"; on: Options.ahead; clicked => { Options.choose-ahead(!Options.ahead); } }
+                }
+            }
+            if Options.tab == 1 && Options.automatic && Options.each: ListCard {
+                title: "What it may do";
+                for item[i] in [
+                    { name: "When the processor is overloaded", detail: "The app you use goes first." },
+                    { name: "When memory gets full", detail: "Apps at rest give some back. They open a little slower the next time." },
+                    { name: "When the drive cannot keep up", detail: "Apps in the background wait for their turn." },
+                    { name: "When the laptop gets too hot", detail: "Busy apps in the background slow down until it is cooler." },
+                    { name: "Pause what fills the memory", detail: "The last step before everything stands still. The app goes on when you point at it, and nothing in it is lost." },
+                    { name: "Open apps before you need them", detail: "Learns what you open and when, and opens it small in the taskbar beforehand. Closed again after 45 minutes if you did not use it." },
+                    { name: "Save power without the charger", detail: "Apps in the background run slower and use less power. Full speed is back when you open them or plug in. Left out now and then, to measure what it saves." },
+                    { name: "Let unused browsers sleep", detail: "After ten minutes without a look, and never with sound or a download. Wakes when you point at it, and for a moment every five minutes, so its messages come a little later." },
+                ]: Row {
+                    name: item.name;
+                    detail: item.detail + (i < Options.gave.length && Options.gave[i] != "" ? " " + Options.gave[i] : "");
+                    Switch { label: item.name; on: Options.help-with[i]; clicked => { Options.choose-help-with(i, !Options.help-with[i]); } }
+                }
+            }
+            if Options.tab == 1: ListCard {
+                title: "More reach";
+                Row {
+                    name: "Clear memory of Windows too";
+                    detail: "Also reaches services and the file cache, with a small helper in Program Files that can clear memory and nothing else. Windows asks you for permission.";
+                    Switch { label: "Clear memory of Windows too"; enabled: !Tools.deeper-asking; on: Tools.deeper; clicked => { Tools.allow-deeper(!Tools.deeper); } }
+                }
+                if Options.automatic: Row {
+                    name: "Clean up by itself";
+                    detail: "Once a week, only old temporary files. Kept for 7 days, so you can put them back.";
+                    Switch { label: "Clean up by itself"; on: Options.auto-clean; clicked => { Options.choose-auto-clean(!Options.auto-clean); } }
+                }
+            }
+            if Options.tab == 1: ListCard {
+                title: "Single apps";
+                if Options.protected.length == 0: Row {
+                    name: "Protected apps";
+                    detail: "None yet. Press the shield beside an app on the Apps page, and Headroom never touches it.";
+                }
+                for app in Options.protected: Row {
+                    name: Names.plain(app);
+                    detail: "Protected. Headroom never touches it.";
+                    Button { text: "Stop protecting"; accessible-label: "Stop protecting " + Names.plain(app); clicked => { Options.unprotect(app); } }
+                }
+                if Names.fixed != "": Row {
+                    name: "Left alone for good";
+                    detail: Names.fixed;
+                }
+                for app in Options.pausing: Row {
+                    name: Names.plain(app);
+                    detail: "Stands still while you do not use it.";
+                    Button { text: "Change"; accessible-label: "Change the rule for " + Names.plain(app); clicked => { root.open-app(app); } }
+                }
+                Row {
+                    name: "What Headroom has learned";
+                    detail: Options.learned.length == 0 ? "Nothing yet. After each try it remembers whether slowing that app down helped, and stops trying what does not." : "From tries on this laptop. What does not help is not tried again for a week.";
+                    if Options.learned.length > 0: Button { text: "Forget it"; kind: ButtonKind.careful; accessible-label: "Forget what was learned"; clicked => { root.ask-unlearn(); } }
+                }
+                for app in Options.learned: Row {
+                    name: app.name;
+                    detail: app.detail;
+                }
+            }
+            if Options.tab == 2: ListCard {
+                title: "Messages";
+                Row {
+                    name: "Messages from Windows";
+                    detail: "At most two a week, never during full screen or a call.";
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        Button { text: "Show an example"; clicked => { Options.example(); } }
+                        Switch { label: "Messages from Windows"; on: Options.messages; clicked => { Options.choose-messages(!Options.messages); } }
+                    }
+                }
+                for kind[i] in Options.messages ? Options.kinds : []: Row {
+                    name: kind.name;
+                    detail: kind.detail;
+                    Switch { label: kind.name; on: kind.on; clicked => { Options.choose-message(i, !kind.on); } }
+                }
+                Row {
+                    name: "What counts as almost no space";
+                    detail: "Almost full means less than 10 GB or 5% of the drive.";
+                    Segmented { label: "What counts as almost no space"; options: ["Almost full", "Under 20 GB", "Under 50 GB"]; chosen: Options.space-alert; choose(index) => { Options.choose-space-alert(index); } }
+                }
+                if Options.automatic: Row {
+                    name: "Say when it made a difference";
+                    detail: "One silent message, at most once an hour.";
+                    Switch { label: "Say when it made a difference"; on: Options.say-help; clicked => { Options.choose-say-help(!Options.say-help); } }
+                }
+            }
+            if Options.tab == 2: ListCard {
+                title: "Next to the clock";
+                Row {
+                    name: "Icon next to the clock";
+                    detail: Options.icon == 2 ? "Percent of the memory in use. Orange means something is under pressure." : Options.icon == 1 ? "The block rises as memory fills up. Orange means something is under pressure." : "Always the same.";
+                    Segmented { label: "Icon next to the clock"; options: ["Plain", "Block", "Number"]; chosen: Options.icon; choose(index) => { Options.choose-icon(index); } }
+                }
+                Row {
+                    name: "A click on the icon opens";
+                    detail: Options.quick-click ? "A small window with your memory and the button that frees it. Headroom itself opens from there." : "The whole Headroom window.";
+                    Segmented { label: "A click on the icon opens"; options: ["Small window", "Headroom"]; chosen: Options.quick-click ? 0 : 1; choose(index) => { Options.choose-quick-click(index == 0); } }
+                }
+            }
+            if Options.tab == 3: ListCard {
+                title: "Look";
+                VerticalLayout {
+                    padding-bottom: Tokens.s4;
+                Rectangle {
+                    property <int> across: root.width - (root.wide ? root.aside : 0px) >= Tokens.sidebar * 4.4 ? 6 : 3;
+                    property <length> step: (self.width + Tokens.s2) / self.across;
+                    height: ceil(root.looks.length / self.across) * (Tokens.core + Tokens.control + Tokens.s2) - Tokens.s2;
+                    accessible-role: radio-group;
+                    accessible-label: "Look";
+                    for item[i] in root.looks: LookCard {
+                        x: mod(i, parent.across) * parent.step;
+                        y: floor(i / parent.across) * (Tokens.core + Tokens.control + Tokens.s2);
+                        width: parent.step - Tokens.s2;
+                        height: Tokens.core + Tokens.control;
+                        item: item;
+                        chosen: i == root.look;
+                        clicked => { root.choose-look(i); }
+                    }
+                }
+                }
+                if root.contrast: Body { text: "Windows high contrast is on, so your Windows colours are used instead."; }
+                if Options.own-look: Row {
+                    name: "Your background";
+                    detail: "Any colour code. The other colours follow, so text stays readable.";
+                    Entry { width: Tokens.label-column; text: Options.background; hint: "Code"; label: "Background colour code"; done(text) => { Options.type-background(text); } }
+                }
+                Row {
+                    name: "Colour for buttons and lines";
+                    detail: root.accent-note;
+                    HorizontalLayout {
+                        spacing: Tokens.s1;
+                        Button { text: "Look's own"; kind: root.accent == -1 ? ButtonKind.primary : ButtonKind.secondary; clicked => { root.choose-accent(-1); } }
+                        for colour[i] in root.accents: ColourDot {
+                            label: "Colour " + (i + 1);
+                            ink: colour;
+                            chosen: i == root.accent;
+                            clicked => { root.choose-accent(i); }
+                        }
+                        Entry { width: Tokens.label-column; text: root.accent-text; hint: "Own code"; label: "Colour code of six letters or digits"; done(text) => { root.type-accent(text); } }
+                    }
+                }
+                Row {
+                    name: "Spacing";
+                    detail: "Compact shows more at once. Roomy is calmer and easier to hit.";
+                    Segmented { label: "Spacing"; options: ["Compact", "Normal", "Roomy"]; chosen: Options.spacing; choose(index) => { Options.choose-spacing(index); } }
+                }
+                Row {
+                    name: "Corners";
+                    detail: "The shape of boxes and buttons.";
+                    Segmented { label: "Corners"; options: ["Look's own", "Square", "Soft", "Round"]; chosen: Options.corners; choose(index) => { Options.choose-corners(index); } }
+                }
+            }
+            if Options.tab == 3: ListCard {
+                title: "Sidebar";
+                Row {
+                    name: "Show the sidebar";
+                    detail: "When it is away, rest on its button to see the pages, or press Ctrl+B.";
+                    Switch { label: "Show the sidebar"; on: !root.closed; clicked => { root.choose-closed(!root.closed); } }
+                }
+                Row {
+                    name: "Side";
+                    detail: "Where the list of pages is.";
+                    Segmented { label: "Side"; options: ["Left", "Right"]; chosen: root.on-right ? 1 : 0; choose(index) => { root.choose-side(index == 1); } }
+                }
+            }
+            if Options.tab == 3: ListCard {
+                title: "Reading";
+                Row {
+                    name: "Text size";
+                    detail: "On top of the display scale chosen in Windows.";
+                    Segmented { label: "Text size"; options: ["Normal", "Large", "Largest"]; chosen: root.text-size; choose(index) => { root.choose-text-size(index); } }
+                }
+                Row {
+                    name: "Letters";
+                    detail: "Verdana and Comic Sans have wide, simple shapes that some people read more easily.";
+                    Segmented { label: "Letters"; options: root.fonts; chosen: root.font; choose(index) => { root.choose-font(index); } }
+                }
+                Row {
+                    name: "Stronger lines";
+                    detail: "Makes the edges of boxes and sections easier to see.";
+                    Switch { label: "Stronger lines"; on: Options.strong-lines; clicked => { Options.choose-strong-lines(!Options.strong-lines); } }
+                }
+                Row {
+                    name: "Less movement";
+                    detail: "Turns off every animation here, even when Windows has them on.";
+                    Switch { label: "Less movement"; on: root.still; clicked => { root.choose-still(!root.still); } }
+                }
+            }
+            if Options.tab == 3: ListCard {
+                title: "What Home shows";
+                detail: "The large answer, Free memory and the box for questions are always there.";
+                for part[i] in [
+                    { name: "The rest of the laptop", detail: "The numbers you look at most, and the pages you open often." },
+                    { name: "What fills your memory", detail: "The map and the largest apps." },
+                    { name: "Automatic help", detail: "What it did, and whether lag is likely." },
+                ]: Row {
+                    name: part.name;
+                    detail: part.detail;
+                    Switch { label: part.name; on: Options.home-shows[i]; clicked => { Options.choose-home(i, !Options.home-shows[i]); } }
+                }
+            }
+            if Options.tab == 4: OwnRulesPart { }
+            if Options.tab == 5: ListCard {
+                title: "Your account";
+                if Account.phase == 0: Row {
+                    name: "Take your settings along";
+                    detail: "Sign in to use the same settings on another laptop. Everything else works without it. Headroom gets your name, your email address and the address of your picture from Google, never your password.";
+                    Button { text: "Sign in with Google"; kind: ButtonKind.primary; enabled: !Account.busy; clicked => { Account.sign-in(); } }
+                }
+                if Account.phase == 1: Row {
+                    name: "Waiting for your browser";
+                    detail: "Choose your Google account there. This page goes on by itself.";
+                    Button { text: "Cancel"; accessible-label: "Cancel signing in"; clicked => { Account.cancel(); } }
+                }
+                if Account.phase == 2: Row {
+                    name: Account.name == "" ? "Signed in" : Account.name;
+                    detail: Account.email;
+                    Button { text: "Sign out"; enabled: !Account.busy; clicked => { Account.sign-out(); } }
+                }
+                if Account.phase == 2: Row {
+                    name: "Settings in your account";
+                    detail: "Names of your apps, your own rules, files and readings are not part of it.";
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        Button { text: "Save them online"; enabled: !Account.busy; clicked => { Account.keep(); } }
+                        Button { text: "Use them here"; enabled: !Account.busy; clicked => { Account.fetch(); } }
+                    }
+                }
+                if Account.phase == 2: Row {
+                    name: "Delete your account";
+                    detail: "The account and the settings in it. This laptop keeps its own.";
+                    Button { text: "Delete the account"; kind: ButtonKind.careful; enabled: !Account.busy; clicked => { root.ask-leave(); } }
+                }
+                if Account.note != "": Body { text: Account.note; color: Tokens.c.text; wrap: word-wrap; }
+                if Account.note != "": Rectangle { height: Tokens.s3; }
+            }
+            if Options.tab == 5: ListCard {
+                title: "Help make Headroom better";
+                Row {
+                    name: "Share a few numbers";
+                    detail: "Once an hour: what kind of laptop it is, how full, busy and warm it was, when it stuttered, what Headroom did and whether that helped, which of its pages were opened, and what you use the laptop for. Apps only by name if nearly everybody knows them. Never your name, files, windows, websites or what you type.";
+                    Switch { label: "Share a few numbers"; on: Options.sharing; clicked => { Options.choose-sharing(!Options.sharing); } }
+                }
+                Row {
+                    name: "See it for yourself";
+                    detail: Options.sharing-note != "" ? Options.sharing-note : "The last letter, word for word.";
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        Button { text: "Show the last letter"; clicked => { Options.see-sent(); } }
+                        Button { text: "Delete what was sent"; kind: ButtonKind.careful; clicked => { Options.forget-sent(); } }
+                    }
+                }
+            }
+            if Options.tab == 5: ListCard {
+                title: "Your data";
+                Row {
+                    name: "What Headroom keeps";
+                    detail: "Settings, changes of the last 90 days, what it learned, and recordings you switch on. All in one folder on this laptop. The internet is used only when you sign in, test it, search for updates of your apps, if you share numbers, or when you send a report.";
+                    Button { text: "Open the folder"; clicked => { Options.open-data(); } }
+                }
+            }
+            if Options.tab == 5: Card {
+                title: "Report for the maker";
+                detail: "How much Headroom helped here, as sums, the Windows version, and the last mistake of Headroom itself. No names of apps, files, networks or people. Nothing is sent: you copy it, read it, and give it to whoever you want.";
+                Row {
+                    name: "How does the laptop feel since you use Headroom?";
+                    Segmented { label: "How the laptop feels"; options: ["Faster", "The same", "Slower"]; chosen: Options.feels; choose(index) => { Options.feels = index; } }
+                }
+                Row {
+                    name: "What was unclear or did not work?";
+                    Entry { width: root.width / 2.4; text: Options.unclear; hint: "You can leave it empty"; label: "What was unclear or did not work"; done(text) => { Options.unclear = text; } }
+                }
+                Row {
+                    name: "What did you miss?";
+                    Entry { width: root.width / 2.4; text: Options.missed; hint: "You can leave it empty"; label: "What you missed"; done(text) => { Options.missed = text; } }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    Button { text: Options.results == "" ? "Write the report" : "Write it again"; clicked => { Options.show-results(); } }
+                }
+                if Options.results != "": Body { text: Options.results; color: Tokens.c.text; wrap: word-wrap; }
+                if Options.results != "": HorizontalLayout {
+                    alignment: start;
+                    copier := TextInput { visible: false; width: 0px; height: 0px; text: Options.results; read-only: true; }
+                    Button { text: "Copy"; accessible-label: "Copy the report"; clicked => { copier.select-all(); copier.copy(); Options.copied-results(); } }
+                }
+            }
+            if Options.tab == 5: ListCard {
+                title: "Recordings";
+                Row {
+                    name: "Long recording";
+                    detail: "One line of numbers a minute for up to 7 days, to find a problem that comes and goes. No app names. " + Options.recorded;
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        if Options.has-readings: Button { text: "See the file"; clicked => { Options.show-readings(); } }
+                        if Options.has-readings: Button { text: "Delete it"; kind: ButtonKind.careful; accessible-label: "Delete the long recording"; clicked => { Options.delete-readings(); } }
+                        Switch { label: "Long recording"; on: Options.recording; clicked => { Options.choose-recording(!Options.recording); } }
+                    }
+                }
+                Row {
+                    name: "Remember app switches";
+                    detail: "The name of the app in front and the time, for up to four weeks, on this laptop only. Never what is inside an app. " + Options.remembered;
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        if Options.has-record: Button { text: "See the file"; clicked => { Options.show-record(); } }
+                        if Options.has-record: Button { text: "Delete it"; kind: ButtonKind.careful; accessible-label: "Delete the record of app switches"; clicked => { root.ask-delete(); } }
+                        Switch { label: "Remember app switches"; on: Options.remembering; clicked => { Options.choose-remembering(!Options.remembering); } }
+                    }
+                }
+            }
+            if Options.tab == 5: ListCard {
+                title: "Your settings";
+                Row {
+                    name: "Move them to another laptop";
+                    detail: "Saves one small text file. It holds no names, files or readings.";
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        Button { text: "Save to a file"; clicked => { root.save-settings(); } }
+                        Button { text: "Load from a file"; clicked => { root.load-settings(); } }
+                    }
+                }
+            }
+            // Everything that deletes stands together, in its own colour, and asks first.
+            if Options.tab == 5: ListCard {
+                title: "Delete";
+                ink: Tokens.c.danger;
+                border-color: Tokens.c.danger.with-alpha(55%);
+                Row {
+                    name: "Delete the finished history";
+                    detail: "The lines under Changes made about changes that are over.";
+                    Button { text: "Delete it"; kind: ButtonKind.careful; accessible-label: "Delete the finished history"; clicked => { Options.forget-history(); } }
+                }
+                Row {
+                    name: "Reset settings";
+                    detail: "Back to how everything started. You can undo it.";
+                    Button { text: "Reset settings"; kind: ButtonKind.careful; clicked => { root.reset(); } }
+                }
+                Row {
+                    name: "Delete all my data";
+                    detail: "What Headroom learned, its record, both recordings and the finished history. Your settings stay, and so does everything that can still be undone.";
+                    Button { text: "Delete all my data"; kind: ButtonKind.danger; clicked => { root.ask-delete-all(); } }
+                }
+            }
+            if Options.tab == 5: Card {
+                title: "About Headroom";
+                Caption { text: root.about; wrap: word-wrap; font-weight: Tokens.regular; }
+                Body { text: Options.number == "" ? "Is this copy genuine? Every file has a check number. If it is the same as the one you were given, nobody changed the program on the way." : "Check number (SHA-256): " + Options.number; wrap: Options.number == "" ? TextWrap.word-wrap : TextWrap.char-wrap; }
+                if Report.looked != "": Body { text: Report.looked; color: Tokens.c.text; wrap: word-wrap; }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: Tokens.s2;
+                    if Report.newer == "": Button { text: "Look for a new version"; clicked => { Report.look-newer(); } }
+                    if Report.newer != "": Button { text: "Get the new version"; kind: ButtonKind.primary; clicked => { Report.get-newer(); } }
+                    if Options.number == "": Button { text: "Show the check number"; clicked => { Options.check-number(); } }
+                }
+            }
+        }
+    }
+}

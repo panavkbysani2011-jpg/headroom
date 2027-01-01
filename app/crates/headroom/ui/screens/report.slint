@@ -1,0 +1,109 @@
+// "Report a bug": what went wrong, in the person's own words, straight to the maker. Nothing leaves before Send.
+import { Tokens, Modal } from "../tokens.slint";
+import { Body, Caption, Strong, Card, Panel, Shape, Badge, PageTitle } from "../components/basics.slint";
+import { Button, ButtonKind, Segmented } from "../components/controls.slint";
+import { Busy } from "../components/blocks.slint";
+
+export enum ReportPhase { writing, sending, sent, failed }
+
+export global Report {
+    in-out property <int> kind;
+    in-out property <string> text;
+    in-out property <ReportPhase> phase;
+    // Everything that goes along with the words.
+    in property <string> along;
+    in property <string> note;
+    // A newer Headroom: its number and what is new.
+    in property <string> newer;
+    in property <string> newer-words;
+    in property <string> looked;
+    callback send();
+    // Opens the page with words that are there already.
+    callback begin(int, string);
+    callback look-newer();
+    callback get-newer();
+}
+
+// Several lines of text. It grows with them.
+component Lines inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> label;
+    in property <string> hint;
+    height: max(Tokens.control * 5, input.preferred-height + 2 * Tokens.s3);
+    background: Tokens.c.surface;
+    border-width: input.has-focus ? Tokens.focus : Tokens.line;
+    border-color: input.has-focus ? Tokens.c.accent : Tokens.c.control;
+    border-radius: Tokens.r2;
+    clip: true;
+    input := TextInput {
+        x: Tokens.s3;
+        y: Tokens.s3;
+        width: parent.width - 2 * Tokens.s3;
+        height: parent.height - 2 * Tokens.s3;
+        enabled: !Modal.open;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        single-line: false;
+        wrap: word-wrap;
+        color: Tokens.c.text;
+        font-size: Tokens.body;
+        selection-background-color: Tokens.c.accent;
+        selection-foreground-color: Tokens.c.on-accent;
+    }
+    if input.text == "": Text { x: Tokens.s3; y: Tokens.s3; width: parent.width - 2 * Tokens.s3; text: root.hint; color: Tokens.c.text-3; font-size: Tokens.body; wrap: word-wrap; }
+}
+
+// One quiet line on Home, only when there is something newer.
+export component NewerLine inherits Panel {
+    HorizontalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s4;
+        VerticalLayout { alignment: center; Badge { shape: Shape.save; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Tokens.pen;
+            Strong { text: "A new version of Headroom is ready"; }
+            if Report.newer-words != "": Body { text: Report.newer-words; wrap: word-wrap; }
+        }
+        VerticalLayout { alignment: center; Button { text: "Get it"; accessible-label: "Get the new version"; kind: ButtonKind.primary; clicked => { Report.get-newer(); } } }
+    }
+}
+
+export component ReportScreen inherits VerticalLayout {
+    spacing: Tokens.s5;
+    VerticalLayout {
+        spacing: Tokens.s2;
+        PageTitle { shape: Shape.bug; text: "Report a bug"; }
+        Body { text: "Something does not work, or an answer was wrong? Write it here. It goes straight to the person who makes Headroom."; wrap: word-wrap; }
+    }
+    if Report.phase == ReportPhase.sent: Card {
+        title: "Thank you, it has arrived";
+        Body { text: "Every report is read. If it is a mistake in Headroom, it will be repaired in a later version."; wrap: word-wrap; }
+        HorizontalLayout { alignment: start; Button { text: "Write another one"; clicked => { Report.phase = ReportPhase.writing; } } }
+    }
+    if Report.phase != ReportPhase.sent: Card {
+        HorizontalLayout {
+            alignment: start;
+            Segmented { label: "What it is about"; options: ["Does not work", "Wrong answer", "An idea"]; chosen: Report.kind; choose(index) => { Report.kind = index; } }
+        }
+        Lines {
+            label: "What happened";
+            hint: Report.kind == 0 ? "What did you press, and what happened then?" : Report.kind == 1 ? "What did you ask, and what would have been right?" : "What should Headroom do?";
+            text <=> Report.text;
+        }
+        Caption { text: "Please do not write names, passwords or other private things."; font-weight: Tokens.regular; wrap: word-wrap; }
+        if Report.note != "": Body { text: Report.note; color: Tokens.c.text; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s3;
+            Button { text: "Send"; accessible-label: "Send the report"; kind: ButtonKind.primary; enabled: Report.text != "" && Report.phase != ReportPhase.sending; clicked => { Report.send(); } }
+            if Report.phase == ReportPhase.sending: Busy { about: "Sending"; }
+        }
+    }
+    if Report.phase != ReportPhase.sent: Card {
+        title: "What goes along with it";
+        Body { text: Report.along; wrap: word-wrap; }
+        Caption { text: "Not your name, your files or what is open. Nothing is sent before you press Send."; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+}

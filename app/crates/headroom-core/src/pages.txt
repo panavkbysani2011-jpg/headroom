@@ -1,0 +1,96 @@
+# Pages of Windows' own Settings app: address | title | what a person finds there, with the words people use
+display|Screen: size of text, resolution, more than one screen|Make everything larger or smaller, change the resolution, turn the picture, arrange a second monitor or projector
+display-advanced|How often the screen redraws|Refresh rate in hertz, 60, 120 or 144 Hz, and what the monitor can do
+nightlight|Night light|Warmer, less blue colours in the evening, easier on the eyes
+display-advancedgraphics|Which graphics chip an app uses|Choose the fast or the saving graphics for a game or an app, hardware scheduling
+colors|Dark or light mode, and colours|Dark mode, light mode, accent colour, see-through windows
+personalization-background|Desktop picture|Change the wallpaper, another picture for each screen, slideshow
+lockscreen|Lock screen|The picture and the texts before you sign in, and how soon the screen turns off
+themes|Themes, pointer and desktop icons|Save a look with picture, colours and sounds, show This PC and the bin on the desktop
+fonts|Fonts|Install, look at or remove letters
+taskbar|Taskbar|Hide it by itself, move the buttons, search box, widgets, small icons near the clock, labels on buttons
+personalization-start|Start menu|What Start shows, pinned apps, recently added, recommendations
+sound|Sound: speakers, headphones, volume|Choose where sound comes out, headphones, volume, balance left and right, mono, test the microphone
+sound-devices|All sound devices|Switch off a speaker or a microphone that you do not use
+apps-volume|Volume of each app|One app louder or quieter, or on other speakers
+notifications|Notifications|Switch off messages, pop-ups, banners and their sounds, for all apps or for one
+quiethours|Focus and do not disturb|No messages while you work, play or show something
+powersleep|Power, sleep and the lid|When the screen turns off, when the laptop sleeps, what the lid and the power button do, power mode
+batterysaver|Battery|Battery saver, how full it is, which apps used the battery
+storagesense|Storage|What fills the drive, clean up by itself, empty the bin and temporary files
+disksandvolumes|Drives and partitions|Give a drive another letter, format it, see its parts
+multitasking|Several windows and desktops|Snap windows side by side, Alt and Tab, virtual desktops
+project|Use this screen for another device|Show a phone or another PC on this laptop without a cable
+clipboard|Clipboard|Keep several copied things, Windows key and V, copy between devices
+remotedesktop|Remote Desktop|Reach this PC from another one
+about|About this PC|Name of the PC, processor, memory, Windows version, 32 or 64 bit, rename the PC
+bluetooth|Bluetooth and devices|Connect headphones, a mouse, a controller or a phone, remove a device
+connecteddevices|All devices|Everything connected, remove a device that no longer works
+printers|Printers and scanners|Add or remove a printer or scanner, choose the usual one, see what waits
+mousetouchpad|Mouse|Speed of the pointer, left handed buttons, how far the wheel scrolls
+devices-touchpad|Touchpad|Switch the touchpad off, tapping, scrolling direction, gestures with three fingers, sensitivity
+typing|Typing|Correct spelling, suggest words, language switch, several keyboards
+usb|USB|Messages about USB trouble, charging, stop devices to save power
+autoplay|What happens with a USB stick or card|Open folders by itself, ask, or do nothing
+camera|Camera|Test the camera, brightness, which camera
+network-status|Network and internet|Connection state, data use, reset the network
+network-wifi|Wi-Fi|Networks nearby, forget a network, password of the Wi-Fi, connect by itself
+network-ethernet|Network cable|Wired network, address of this PC, metered connection
+network-mobilehotspot|Hotspot|Share the internet of this laptop with a phone or another PC
+network-airplanemode|Flight mode|Switch all wireless off or on
+network-vpn|VPN|Add or remove a VPN
+network-proxy|Proxy|A proxy that somebody or a program put in, and the internet no longer works
+datausage|Data use|How much internet each app used, set a limit
+appsfeatures|Installed apps|Remove, repair, reset or move an app
+defaultapps|Default apps|Which browser opens links, which program opens a PDF, a picture or a video
+startupapps|Apps that start with Windows|Switch off what opens when you sign in
+optionalfeatures|Extra parts of Windows|Add or remove things like handwriting, old media player, fonts, OpenSSH
+appsforwebsites|Apps that open websites|Open a website in its app or in the browser
+videoplayback|Playing video|Better picture or less battery while playing video, HDR
+yourinfo|Your account picture and name|Change your picture, sign in with a Microsoft or a local account
+signinoptions|Sign in: PIN, fingerprint, face, password|Change the password or PIN, fingerprint, face, ask again after sleep
+emailandaccounts|Accounts used by other apps|Add or remove an e-mail, a work or a school account
+workplace|Work or school|Disconnect this PC from a school or a company
+otherusers|Other people on this PC|Add a user, a child, a guest, make somebody administrator
+sync|Backup and sync|Keep settings, apps and folders in the cloud, OneDrive
+dateandtime|Date and time|Time zone, clock is wrong, set the time by itself
+regionlanguage|Language and region|Language of Windows, add a keyboard, country, format of dates
+speech|Speech|Language in which you speak to Windows
+gaming-gamebar|Game Bar|Open or stop the bar that comes with Windows key and G or the controller
+gaming-gamedvr|Record games|Video of the game, recording in the background, quality
+gaming-gamemode|Game Mode|Windows gives a game more power
+easeofaccess-display|Larger text|Only the letters larger, not everything else
+easeofaccess-visualeffects|Animations and scroll bars|Switch animations off, always show scroll bars, see-through windows, how long messages stay
+easeofaccess-mousepointer|Mouse pointer and touch|Larger pointer or another colour
+easeofaccess-cursor|Text cursor|Thicker or coloured line where you type, easier to find
+easeofaccess-magnifier|Magnifier|Zoom a part of the screen
+easeofaccess-colorfilter|Colour filters|Help for colour blindness, grey picture
+easeofaccess-highcontrast|Contrast themes|Strong colours that are easy to tell apart
+easeofaccess-narrator|Narrator|A voice reads the screen, switch the voice off
+easeofaccess-audio|Hearing|Mono sound, flash the screen for a message
+easeofaccess-closedcaptioning|Captions|Live captions for any sound, look of subtitles
+easeofaccess-keyboard|Keyboard help|Sticky keys, slow keys, keyboard on the screen, Print Screen key opens the snipping tool
+easeofaccess-speechrecognition|Type by voice|Speak in place of typing, control the PC with your voice
+privacy|Privacy|Advertising number, suggested content, app launches
+privacy-location|Location|Which apps may know where you are, find my device
+privacy-webcam|Who may use the camera|An app cannot see you, or should not be allowed to
+privacy-microphone|Who may use the microphone|An app cannot hear you, or should not be allowed to
+privacy-notifications|Who may read notifications|Apps that read your messages
+privacy-backgroundapps|Apps in the background|Which apps may work while you do not use them
+privacy-feedback|Diagnostic data|What Windows sends to Microsoft, telemetry, delete it
+privacy-activityhistory|Activity history|What you opened, kept and sent
+search-permissions|Search|Safe search, search history, results from the cloud
+cortana-windowssearch|Where Windows searches|Search the whole PC or leave folders out, a slow or broken search index
+windowsupdate|Windows Update|Look for updates, pause updates, update is stuck
+windowsupdate-activehours|When Windows may restart|Active hours, no restart for updates while you work
+windowsupdate-history|Update history|What was installed, remove an update
+windowsupdate-options|More update choices|Drivers and other Microsoft products, metered connection, optional updates
+delivery-optimization|Sharing updates|Windows sends updates to other PCs and uses your internet
+windowsdefender|Windows Security|Virus protection, firewall, scan now, what was blocked
+deviceencryption|Encryption of the drive|BitLocker, protect the files if the laptop is stolen
+findmydevice|Find my device|See on a map where a lost laptop is
+recovery|Reset and recovery|Set Windows up again, go back to the version before, start with a USB stick, open the firmware
+activation|Activation|Product key, is Windows real, another edition
+troubleshoot|Windows troubleshooters|Windows looks for trouble with sound, network, printer or updates itself
+developers|For developers|Developer mode, terminal, end task in the taskbar, file explorer choices
+crossdevice|Phone and PC|Link a phone, use it as a camera, see its messages

@@ -1,0 +1,738 @@
+// Parts that show live readings: tiles, checks, facts, processor cores and the memory map.
+import { MapRow } from "maps.slint";
+import { Tokens, Modal } from "../tokens.slint";
+import { Caption, Body, Strong, Number, Title, Hero, Rule, Panel, Press, Icon, Shape, Status, StatusMark, PageTitle } from "basics.slint";
+import { Button } from "controls.slint";
+import { Spark, Series, Charts, Who } from "charts.slint";
+import { PointCard } from "hover.slint";
+import { AppPicture, Meter, Names } from "data.slint";
+import { Blocks } from "blocks.slint";
+
+export enum Page { home, memory, processor, storage, battery, network, apps, one-app, settings, history, fix, trial, clean, startup, laptop, space, programs, watchdog, crashes, options, deeper, develop, begin, hands, more, whole, report, about }
+
+export struct CheckRow { name: string, word: string, proof: string, advice: string, status: Status, page: Page }
+export struct FactRow { name: string, value: string, meaning: string }
+// One line of a list. `bar` is measured against the longest line. `start` and `share` are its place in the whole, 0 to 1.
+// `head` is a line that sums up those below it. `open`: 0 nothing, 1 the page of that app, 2 the Apps page.
+// `tone` is the colour of a head: 0 apps, 1 Windows, 2 ready to use.
+export struct LineRow { name: string, key: string, note: string, size: string, bar: float, start: float, share: float, head: bool, tone: int, open: int }
+// `group` is only set on the first line of each. `place` is where now lies between lowest and highest, below 0 if it never changed.
+export struct ReadingRow { group: string, name: string, now: string, low: string, average: string, high: string, source: string, place: float, part: string }
+// An app that will probably be opened soon. `ready`: it waits in the taskbar already.
+export struct ExpectRow { name: string, key: string, why: string, chance: string, ready: bool }
+export struct VolumeRow { name: string, free: string, detail: string, share: float, word: string, status: Status }
+
+export global Live {
+    // What Headroom does by itself. Empty when that is off.
+    in property <string> helping;
+    in property <bool> resting;
+    // What the trained model says about the next ten seconds.
+    in property <string> lag-chance: "0%";
+    in property <string> lag-text;
+    in property <bool> lag-likely;
+    in property <[ExpectRow]> expects;
+    in property <string> expects-note;
+    // Apps that stand still.
+    in property <[string]> paused;
+    callback resume(string);
+    in property <string> stutters: "None noticed";
+    in property <string> stutters-note;
+    in property <string> eased: "Not needed yet";
+    in property <string> pressure: "Nothing";
+    in property <string> answer: "Not known";
+    // Lets automatic help rest for an hour, or go on.
+    callback rest(bool);
+    // Changes with every reading. The mark on the watchdog page follows it.
+    in property <bool> beat;
+    in property <string> verdict: "Reading your laptop";
+    in property <string> why;
+    in property <[CheckRow]> checks;
+    in property <string> memory: "Waiting";
+    in property <string> memory-share: "Waiting";
+    // 0 to 1, for the ring and the bars on Home.
+    in property <float> memory-level;
+    in property <float> processor-level;
+    in property <float> battery-level;
+    // The apps that hold the most memory, the largest first.
+    in property <[LineRow]> biggest;
+    // The one to name while memory is nearly full. Empty while there is room.
+    in property <LineRow> culprit;
+    callback let-wait(string);
+    in property <[MapRow]> memory-map;
+    in property <string> processor: "Waiting";
+    in property <string> disk: "Waiting";
+    in property <string> traffic: "Waiting";
+    in property <string> download: "Waiting";
+    in property <string> graphics: "Waiting";
+    in property <string> heat: "";
+    // Empty when this laptop does not say.
+    in property <string> speed: "";
+    in property <string> power: "";
+    in property <string> battery: "";
+    in property <string> battery-note;
+    in property <string> free: "Waiting";
+    in property <string> free-note;
+    in property <float> used-share;
+    in property <[FactRow]> processor-facts;
+    in property <[FactRow]> disk-facts;
+    in property <[FactRow]> battery-facts;
+    in property <[FactRow]> network-facts;
+    in property <[float]> cores;
+    // Speed of each core, or that it rests. Only while its page is open.
+    in property <[string]> core-notes;
+    // The Memory page.
+    in property <string> room: "Reading your memory";
+    in property <string> room-word: "Waiting";
+    in property <Status> room-status: Status.unknown;
+    in property <string> room-text;
+    // Whether more memory would be felt here. Empty until three days are known.
+    in property <string> more-memory;
+    in property <string> memory-total;
+    // Parts of all memory, 0 to 1. What is left of them is ready to use.
+    in property <float> in-apps;
+    in property <float> in-windows;
+    // Where it gets tight.
+    in property <float> tight-from: 0.8;
+    in property <string> tight-text;
+    // The line of the receipt whose memory is at this place in the bar.
+    pure callback line-at(float) -> int;
+    in property <[LineRow]> receipt;
+    in property <[LineRow]> gauges;
+    // The Processor page.
+    in property <string> pace-word: "Waiting";
+    in property <Status> pace-status: Status.unknown;
+    in property <string> pace-text;
+    in property <bool> one-full;
+    in property <[LineRow]> busiest;
+    // Who reads and writes most, and whether that is known already.
+    in property <[LineRow]> writers;
+    in property <bool> writers-known;
+    // Who uses the power, and the sentence about it.
+    in property <[LineRow]> power-users;
+    in property <string> power-title;
+    in property <string> power-note;
+    // Every reading of the open page.
+    in property <[ReadingRow]> readings;
+    callback readings-text() -> string;
+    callback apps-text() -> string;
+    callback readings-again();
+    in property <[VolumeRow]> volumes;
+    callback copy-report();
+    in property <string> report;
+}
+
+// The biggest number on the page, what it is, and its last minutes. Opens the page that explains it.
+export component Tile inherits Press {
+    in property <string> name;
+    in property <string> value;
+    in property <string> note;
+    in property <Series> series;
+    in property <bool> line: true;
+    // Shown as a bar when there is no line.
+    in property <float> share;
+    label: root.name + ", " + root.value + ". " + root.note;
+    ring-radius: Tokens.r2;
+    border-radius: Tokens.r2;
+    height: Tokens.tile;
+    background: Tokens.c.surface;
+    border-width: Tokens.line;
+    border-color: root.has-hover ? Tokens.c.control : Tokens.c.rule;
+    animate border-color { duration: Tokens.fast; }
+    Rectangle {
+        border-radius: Tokens.r2;
+        background: root.pressed ? Tokens.press : root.has-hover ? Tokens.hover : transparent;
+        animate background { duration: Tokens.fast; easing: ease-out; }
+    }
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        padding: Tokens.pad;
+        spacing: Tokens.s1;
+        HorizontalLayout {
+            Strong { text: root.name; horizontal-stretch: 1; }
+            Icon { shape: Shape.unfold; ink: root.has-hover ? Tokens.c.accent : Tokens.c.text-3; }
+        }
+        // A long number gets smaller. It is never cut, because half a number is a wrong number.
+        Rectangle {
+            height: full.preferred-height;
+            full := Text { visible: false; text: root.value; font-size: Tokens.figure; font-weight: Tokens.strong; }
+            Text {
+                x: 0px;
+                width: 100%;
+                height: 100%;
+                text: root.value;
+                color: Tokens.c.text;
+                font-size: Tokens.figure * min(1, parent.width / max(Tokens.line, full.preferred-width));
+                font-weight: Tokens.strong;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        Caption { text: root.note; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+        Rectangle { vertical-stretch: 1; }
+        // Pointed at, the line makes room for the apps behind the number.
+        foot := Rectangle {
+            property <Who> who: root.has-hover && root.line ? Charts.most(root.series, Charts.tick) : { about: "", names: "", amounts: "" };
+            property <bool> on: self.who.names != "";
+            property <float> up: self.on ? 1 : 0;
+            animate up { duration: Tokens.slow; easing: ease-out; }
+            height: Tokens.caption * 4;
+            clip: true;
+            if root.line: Spark { y: (parent.height - self.height) - parent.height * foot.up; series: root.series; }
+            if !root.line: Meter { y: parent.height - self.height; share: root.share; label: root.name + ", " + round(root.share * 100) + "% used"; }
+            if foot.on: HorizontalLayout {
+                y: parent.height * (1 - foot.up);
+                width: 100%;
+                height: 100%;
+                spacing: Tokens.s2;
+                Text { horizontal-stretch: 1; min-width: 0px; text: foot.who.names; color: Tokens.c.text; font-size: Tokens.caption; vertical-alignment: bottom; overflow: elide; }
+                Text { text: foot.who.amounts; color: Tokens.c.text-2; font-family: Tokens.numbers; font-size: Tokens.caption; vertical-alignment: bottom; horizontal-alignment: right; }
+            }
+        }
+    }
+}
+
+// Closed it says what is true. Open it says what that means and what to do.
+export component CheckLine inherits Rectangle {
+    in property <CheckRow> item;
+    in property <bool> link: true;
+    callback open-page();
+    property <bool> open;
+    height: head.height + (root.open ? body.preferred-height : 0px);
+    clip: true;
+    animate height { duration: Tokens.slow; easing: ease-out; }
+    head := Press {
+        y: 0px;
+        height: Tokens.control + Tokens.s2;
+        label: root.item.name + ", " + root.item.word + ". " + root.item.proof + (root.open ? ". " + root.item.advice : "");
+        accessible-expandable: true;
+        accessible-action-expand => { if (self.live) { self.clicked(); } }
+        accessible-expanded: root.open;
+        background: self.pressed ? Tokens.press : self.has-hover ? Tokens.hover : transparent;
+        animate background { duration: Tokens.fast; }
+        clicked => { root.open = !root.open; }
+        HorizontalLayout {
+            x: 0px;
+            width: 100%;
+            height: 100%;
+            padding-left: Tokens.s2;
+            padding-right: Tokens.s2;
+            spacing: Tokens.s4;
+            Strong { width: Tokens.label-column + Tokens.s4; text: root.item.name; vertical-alignment: center; }
+            StatusMark { width: Tokens.value-column; status: root.item.status; text: root.item.word; }
+            Body { horizontal-stretch: 1; min-width: 0px; text: root.item.proof; vertical-alignment: center; overflow: elide; }
+            VerticalLayout {
+                alignment: center;
+                Icon { shape: root.open ? Shape.minus : Shape.plus; ink: Tokens.c.text-3; }
+            }
+        }
+    }
+    if root.open || root.height > head.height: Rectangle {
+        y: head.height;
+        height: body.preferred-height;
+        HorizontalLayout {
+            x: Tokens.s2;
+            width: parent.width - 2 * Tokens.s2;
+            height: 100%;
+            spacing: Tokens.s4;
+            padding-bottom: Tokens.s3;
+            Body { horizontal-stretch: 1; text: root.item.advice; wrap: word-wrap; vertical-alignment: center; }
+            if root.link: Button { text: "Show me"; clicked => { root.open-page(); } }
+        }
+    }
+    // Only measures the open part, so the height is known before it is drawn.
+    body := VerticalLayout {
+        visible: false;
+        width: root.width - 2 * Tokens.s2 - Tokens.value-column;
+        padding-bottom: Tokens.s3;
+        Body { text: root.item.advice; wrap: word-wrap; min-height: Tokens.control; }
+    }
+}
+
+// Boxes of facts. All boxes of one row are as tall as the one with the most words, whatever the letters are.
+export component Facts inherits Rectangle {
+    in property <[FactRow]> items;
+    in property <color> ink: Tokens.c.text;
+    property <int> fit: max(1, min(min(4, max(2, root.items.length)), floor((root.width + Tokens.s3) / (Tokens.sidebar * 0.75 + Tokens.s3))));
+    // Four boxes look better as two and two than as three and one.
+    property <int> columns: root.items.length == 4 && root.fit == 3 ? 2 : root.fit;
+    property <length> wide: (root.width - (root.columns - 1) * Tokens.s3) / root.columns;
+    // The page decides the width, never the words.
+    min-width: 0px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    height: rows.preferred-height;
+    rows := VerticalLayout {
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: self.preferred-height;
+    spacing: Tokens.s3;
+    for row in ceil(root.items.length / root.columns): HorizontalLayout {
+        spacing: Tokens.s3;
+        alignment: start;
+        for place in root.columns: VerticalLayout {
+            property <int> i: row * root.columns + place;
+            width: root.wide;
+            if self.i < root.items.length: Panel {
+                property <FactRow> item: root.items[i];
+                accessible-role: AccessibleRole.text;
+                accessible-label: self.item.name + ", " + self.item.value + ". " + self.item.meaning;
+                VerticalLayout {
+                    padding: Tokens.pad;
+                    padding-top: Tokens.s4;
+                    padding-bottom: Tokens.s4;
+                    spacing: Tokens.s1;
+                    alignment: start;
+                    Caption { text: item.name; min-width: 0px; overflow: elide; }
+                    Text { text: item.value; color: root.ink; font-size: Tokens.title; font-weight: Tokens.strong; min-width: 0px; overflow: elide; }
+                    Caption { text: item.meaning; font-weight: Tokens.regular; wrap: word-wrap; min-width: 0px; }
+                }
+            }
+        }
+    }
+    }
+}
+
+// One box per logical processor, filled from the bottom.
+export component Cores inherits Rectangle {
+    in property <[float]> shares;
+    in property <[string]> notes;
+    property <length> high: root.notes.length > 0 ? Tokens.core + Tokens.s5 : Tokens.core;
+    in property <color> ink: Tokens.processor;
+    property <int> columns: max(1, min(root.shares.length, floor(root.width / Tokens.core)));
+    property <length> step: (root.width + Tokens.s1) / root.columns;
+    height: ceil(root.shares.length / root.columns) * (root.high + Tokens.s1) - Tokens.s1;
+    property <int> lit: -1;
+    for share[i] in root.shares: Panel {
+        x: mod(i, root.columns) * root.step;
+        y: floor(i / root.columns) * (root.high + Tokens.s1);
+        width: root.step - Tokens.s1;
+        height: root.high;
+        accessible-role: AccessibleRole.text;
+        accessible-label: "Core " + (i + 1) + ", " + round(share * 100) + "% busy";
+        border-color: root.lit == i ? Tokens.c.control : Tokens.c.rule;
+        // The warmer the tile, the busier the core. The words stand on their own, never on a bar.
+        Rectangle {
+            border-radius: parent.border-radius;
+            background: (share > 0.85 ? Tokens.c.danger : root.ink).with-alpha(Tokens.plain ? 0% : clamp(share, 0, 1) * 34%);
+        }
+        VerticalLayout {
+            padding: Tokens.s2;
+            spacing: Tokens.s1;
+            Caption { text: "Core " + (i + 1); color: Tokens.c.text-2; min-width: 0px; overflow: elide; }
+            Strong { text: round(share * 100) + "%"; }
+            if i < root.notes.length: Caption { text: root.notes[i]; color: Tokens.c.text-2; min-width: 0px; overflow: elide; }
+            Rectangle { vertical-stretch: 1; }
+            Rectangle {
+                height: Tokens.s1;
+                border-radius: self.height / 2;
+                background: Tokens.soft;
+                Rectangle {
+                    x: 0px;
+                    width: parent.width * clamp(share, 0, 1);
+                    border-radius: self.height / 2;
+                    background: share > 0.85 ? Tokens.c.danger : root.ink;
+                }
+            }
+        }
+        TouchArea {
+            enabled: !Modal.open;
+            changed has-hover => { if (self.has-hover) { root.lit = i; } else if (root.lit == i) { root.lit = -1; } }
+        }
+    }
+    if root.lit >= 0 && root.lit < root.shares.length: PointCard {
+        property <int> column: mod(root.lit, root.columns);
+        y: floor(root.lit / root.columns) * (root.high + Tokens.s1) + Tokens.s2;
+        room: root.width;
+        at: (self.column + 0.5) * root.step;
+        gap: root.step / 2 + Tokens.s1;
+        value: "Core " + (root.lit + 1) + ", " + round(root.shares[root.lit] * 100) + "%";
+        when: "now";
+        note: Charts.core(root.lit, Charts.tick);
+    }
+}
+
+// All memory as one bar: apps, Windows, and the empty rest, which is what is ready to use. `lit` is a line of the receipt.
+export component LevelBar inherits Rectangle {
+    in-out property <int> lit: -1;
+    in property <int> gigabytes: 8;
+    property <LineRow> at: root.lit >= 0 && root.lit < Live.receipt.length ? Live.receipt[root.lit] : { name: "", note: "", size: "", bar: 0, start: 0, share: 0, head: false, tone: 0, open: 0 };
+    height: bar.height + Tokens.s1 + Tokens.s4;
+    accessible-role: progress-indicator;
+    accessible-label: "Memory in use, " + Live.memory;
+    accessible-value: round((Live.in-apps + Live.in-windows) * 100);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    bar := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: Tokens.control + Tokens.s2;
+        background: Tokens.c.surface;
+        border-width: Tokens.line;
+        border-color: Tokens.c.control;
+        border-radius: Tokens.r2;
+        clip: true;
+        Rectangle { x: 0px; width: round(parent.width * Live.in-apps / Tokens.line) * Tokens.line; background: Tokens.c.accent; }
+        Rectangle {
+            x: round(parent.width * Live.in-apps / Tokens.line) * Tokens.line + Tokens.focus;
+            width: max(0px, round(parent.width * Live.in-windows / Tokens.line) * Tokens.line - Tokens.focus);
+            background: Tokens.c.control;
+        }
+        // Where the line that is pointed at lies. Nothing fades, one thing appears.
+        if root.at.share > 0: Rectangle {
+            x: round(parent.width * root.at.start / Tokens.line) * Tokens.line;
+            width: max(Tokens.s1, round(parent.width * root.at.share / Tokens.line) * Tokens.line);
+            background: root.at.tone == 2 && root.at.head ? Tokens.press : Tokens.c.on-accent.with-alpha(45%);
+            Rectangle { y: parent.height - self.height; height: Tokens.s1; background: Tokens.c.text; }
+        }
+        TouchArea {
+            enabled: !Modal.open;
+            changed mouse-x => { if (self.has-hover) { root.lit = Live.line-at(self.mouse-x / self.width); } }
+            changed has-hover => { root.lit = self.has-hover ? Live.line-at(self.mouse-x / self.width) : -1; }
+        }
+    }
+    // Where it gets tight, across the bar and a little outside it.
+    Rectangle { x: parent.width * Live.tight-from; y: -Tokens.s1; width: Tokens.focus; height: bar.height + Tokens.s2; background: Tokens.c.text-2; }
+    Caption { x: 0px; y: bar.height + Tokens.s1; text: "0"; font-weight: Tokens.regular; }
+    Caption { x: clamp(parent.width * Live.tight-from - self.width / 2, 0px, parent.width - self.width - total.width - Tokens.s4); y: bar.height + Tokens.s1; text: Live.tight-text; font-weight: Tokens.regular; }
+    total := Caption { x: parent.width - self.width; y: bar.height + Tokens.s1; text: Live.memory-total; font-weight: Tokens.regular; }
+}
+
+// Names, bars and sizes. Every bar starts at the same place, so they can be compared. With `total` the last line says
+// what the heads add up to.
+export component Lines inherits VerticalLayout {
+    in property <[LineRow]> items;
+    in property <string> total-name;
+    in property <string> total;
+    // Bars that show how much of a limit is used.
+    in property <bool> limits;
+    // The colour of the part these lines are about.
+    in property <color> ink: Tokens.memory;
+    // The line under the pointer. Can be shared with another part of the page.
+    in-out property <int> lit: -1;
+    callback open-app(string);
+    callback see-apps();
+    property <bool> tight: root.width < Tokens.sidebar * 2.5;
+    property <length> names: root.width * (root.tight ? 0.6 : 0.46);
+    accessible-role: list;
+    for item[i] in root.items: row := Rectangle {
+        property <bool> on: root.lit == i;
+        height: Tokens.control + Tokens.s1;
+        background: self.on ? Tokens.hover : transparent;
+        border-radius: Tokens.r1;
+        if item.open == 0: Rectangle {
+            accessible-role: list-item;
+            accessible-label: item.name + ", " + item.size + (item.note == "" ? "" : ". " + item.note);
+            TouchArea {
+                enabled: !Modal.open;
+                changed has-hover => { if (self.has-hover) { root.lit = i; } else if (root.lit == i) { root.lit = -1; } }
+            }
+        }
+        if item.open > 0: Press {
+            property <bool> pointed: self.has-hover || self.keyboard;
+            width: 100%;
+            height: 100%;
+            label: item.name + (item.size == "" ? "" : ", " + item.size);
+            background: self.pressed ? Tokens.press : transparent;
+            changed pointed => { if (self.pointed) { root.lit = i; } else if (root.lit == i) { root.lit = -1; } }
+            clicked => { if (item.open == 1) { root.open-app(item.key); } else { root.see-apps(); } }
+        }
+        HorizontalLayout {
+            x: 0px;
+            width: 100%;
+            height: 100%;
+            padding-left: Tokens.s2;
+            padding-right: Tokens.s2;
+            spacing: Tokens.s4;
+            HorizontalLayout {
+                width: root.names;
+                spacing: Tokens.s2;
+                if item.head: VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: Tokens.s3;
+                        height: Tokens.s3;
+                        background: item.tone == 0 ? Tokens.c.accent : item.tone == 1 ? Tokens.c.control : Tokens.c.surface;
+                        border-width: item.tone == 2 ? Tokens.line : 0px;
+                        border-color: Tokens.c.control;
+                    }
+                }
+                // Lines below a head start under its words.
+                if !item.head && root.total != "": Rectangle { width: Tokens.s3; }
+                if item.open == 1: VerticalLayout { alignment: center; AppPicture { key: item.key; side: Tokens.icon + Tokens.s1; } }
+                Text { horizontal-stretch: item.note == "" ? 1 : 0; min-width: 0px; text: item.name; color: item.open == 2 ? Tokens.c.accent : Tokens.c.text; font-size: Tokens.body; font-weight: item.head ? Tokens.strong : Tokens.regular; overflow: elide; vertical-alignment: center; }
+                if item.note != "" && !root.tight: Caption { horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; text: item.note; font-weight: Tokens.regular; overflow: elide; vertical-alignment: center; }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                if item.bar > 0: Rectangle {
+                    height: Tokens.s2;
+                    border-radius: self.height / 2;
+                    background: root.limits ? Tokens.hover : transparent;
+                    Rectangle {
+                        x: 0px;
+                        width: max(Tokens.pen, round(parent.width * min(1, item.bar) / Tokens.line) * Tokens.line);
+                        border-radius: parent.height / 2;
+                        background: row.on || root.limits || Tokens.plain ? root.ink : root.ink.with-alpha(75%);
+                    }
+                }
+            }
+            Number { width: Tokens.label-column; text: item.size; font-weight: item.head ? Tokens.strong : Tokens.regular; horizontal-alignment: right; vertical-alignment: center; }
+            VerticalLayout {
+                width: Tokens.icon;
+                alignment: center;
+                if item.open > 0: Icon { shape: Shape.unfold; ink: row.on ? Tokens.c.accent : Tokens.c.text-3; }
+            }
+        }
+    }
+    if root.total != "": Rectangle { height: Tokens.line; background: Tokens.c.control; }
+    if root.total != "": HorizontalLayout {
+        height: Tokens.control;
+        padding-left: Tokens.s2;
+        padding-right: Tokens.s2;
+        spacing: Tokens.s4;
+        Strong { horizontal-stretch: 1; text: root.total-name; vertical-alignment: center; }
+        Number { width: Tokens.label-column; text: root.total; font-weight: Tokens.strong; horizontal-alignment: right; vertical-alignment: center; }
+        Rectangle { width: Tokens.icon; }
+    }
+}
+
+// The answer at the top of a page: what is true now, one word about it, and what it means.
+export component Answer inherits VerticalLayout {
+    in property <string> title;
+    in property <string> value;
+    in property <Status> status;
+    in property <string> word;
+    in property <string> detail;
+    in property <Shape> shape;
+    spacing: Tokens.s2;
+    // The main action of the page stands beside its title.
+    HorizontalLayout {
+        height: Tokens.control;
+        PageTitle { shape: root.shape; text: root.title; horizontal-stretch: 1; }
+        @children
+    }
+    HorizontalLayout {
+        spacing: Tokens.s4;
+        Hero { text: root.value; vertical-alignment: center; }
+        if root.word != "": StatusMark { status: root.status; text: root.word; }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    if root.detail != "": Body { text: root.detail; wrap: word-wrap; }
+}
+
+// The end of a page in technical mode: every reading, its range, and where it comes from.
+export component Exact inherits VerticalLayout {
+    // Closed it is one line, so a page stays short for those who do not look for numbers.
+    in property <bool> advanced;
+    property <bool> open: root.advanced;
+    property <int> named: -1;
+    property <bool> tight: root.width < Tokens.sidebar * 3;
+    spacing: Tokens.s2;
+    Rule { }
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Strong { text: "All readings"; }
+            if !root.open: Caption { text: Live.readings.length + " readings with their lowest, average and highest value"; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+        }
+        if !root.open: Button { text: "Show"; accessible-label: "Show all readings"; clicked => { root.open = true; } }
+        if root.open && !root.advanced: Button { text: "Hide"; accessible-label: "Hide all readings"; clicked => { root.open = false; } }
+        if root.open: Button { text: "Start again"; accessible-label: "Start the lowest, average and highest again"; clicked => { Live.readings-again(); } }
+        if root.open: Button { text: "Save readings"; accessible-label: "Save the readings of the last hour to a file"; clicked => { Charts.save-readings(); } }
+        if root.open: Button { text: "Copy table"; clicked => { copier.text = Live.readings-text(); copier.select-all(); copier.copy(); } }
+    }
+    if root.open: HorizontalLayout {
+        height: Tokens.s5;
+        padding-left: Tokens.s2;
+        padding-right: Tokens.s2;
+        spacing: Tokens.s3;
+        Caption { horizontal-stretch: 1; min-width: 0px; text: "Since the window was opened"; vertical-alignment: center; overflow: elide; }
+        for head in root.tight ? ["Now", "Highest"] : ["Now", "Lowest", "Average", "Highest"]: Caption { width: Tokens.label-column; text: head; horizontal-alignment: right; vertical-alignment: center; }
+    }
+    if root.open && Live.readings.length == 0: Caption { text: "The first numbers come in a moment"; }
+    if root.open: VerticalLayout {
+        for row[i] in Live.readings: Rectangle {
+            height: Tokens.s5 + Tokens.s1;
+            background: root.named == i ? Tokens.hover : transparent;
+            accessible-role: list-item;
+            accessible-label: row.name + ", now " + row.now + ", lowest " + row.low + ", average " + row.average + ", highest " + row.high + ". " + row.source;
+            touch := TouchArea {
+                enabled: !Modal.open;
+                changed has-hover => { root.named = self.has-hover ? i : root.named == i ? -1 : root.named; }
+            }
+            HorizontalLayout {
+                padding-left: Tokens.s2;
+                padding-right: Tokens.s2;
+                spacing: Tokens.s3;
+                Body { horizontal-stretch: 1; min-width: 0px; text: row.name; overflow: elide; vertical-alignment: center; }
+                Number { width: Tokens.label-column; text: row.now; horizontal-alignment: right; vertical-alignment: center; }
+                if !root.tight: Number { width: Tokens.label-column; text: row.low; color: Tokens.c.text-2; horizontal-alignment: right; vertical-alignment: center; }
+                if !root.tight: Number { width: Tokens.label-column; text: row.average; color: Tokens.c.text-2; horizontal-alignment: right; vertical-alignment: center; }
+                Number { width: Tokens.label-column; text: row.high; color: Tokens.c.text-2; horizontal-alignment: right; vertical-alignment: center; }
+            }
+        }
+    }
+    // Always one line, so nothing below jumps.
+    if root.open: Caption { text: root.named >= 0 && root.named < Live.readings.length ? "Windows calls it: " + Live.readings[root.named].source : "Point at a line to see where Windows keeps that number."; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+    copier := TextInput { visible: false; height: 0px; single-line: false; read-only: true; }
+}
+
+export component VolumeLine inherits VerticalLayout {
+    in property <VolumeRow> item;
+    spacing: Tokens.s2;
+    HorizontalLayout {
+        spacing: Tokens.s4;
+        Hero { text: root.item.free; wrap: no-wrap; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Strong { text: "Drive " + root.item.name; }
+            Body { text: root.item.detail; }
+        }
+        StatusMark { status: root.item.status; text: root.item.word; }
+    }
+    Blocks { share: root.item.share; ink: root.item.status == Status.danger ? Tokens.c.danger : root.item.status == Status.warning ? Tokens.c.warning : Tokens.storage; label: root.item.name + ", " + root.item.free + " " + root.item.detail; }
+}
+
+// Every live reading at once: the number, and a mark for where it lies between the lowest and the highest so far.
+export component Board inherits VerticalLayout {
+    property <int> lit: -1;
+    property <int> across: max(2, min(5, floor(root.width / (Tokens.value-column * 1.35))));
+    property <length> step: (root.width + Tokens.s2) / root.across;
+    property <length> tall: Tokens.core;
+    spacing: Tokens.s2;
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Strong { text: "Live now"; }
+            Caption { text: Live.readings.length + " readings, new every few seconds. The mark shows where each one lies between its lowest and highest since the window was opened."; font-weight: Tokens.regular; wrap: word-wrap; }
+        }
+        VerticalLayout { alignment: center; Button { text: "Start again"; accessible-label: "Start the lowest and highest again"; clicked => { Live.readings-again(); } } }
+        VerticalLayout { alignment: center; Button { text: "Copy table"; clicked => { copier.text = Live.readings-text(); copier.select-all(); copier.copy(); } } }
+    }
+    if Live.readings.length == 0: Caption { text: "The first numbers come in a moment"; }
+    if Live.readings.length > 0: area := Rectangle {
+        height: ceil(Live.readings.length / root.across) * (root.tall + Tokens.s2) - Tokens.s2;
+        for row[i] in Live.readings: cell := Rectangle {
+            x: mod(i, root.across) * root.step;
+            y: floor(i / root.across) * (root.tall + Tokens.s2);
+            width: root.step - Tokens.s2;
+            height: root.tall;
+            border-radius: Tokens.r1;
+            border-width: Tokens.line;
+            border-color: root.lit == i ? Tokens.c.control : Tokens.c.rule;
+            background: Tokens.c.surface;
+            accessible-role: list-item;
+            accessible-label: row.part + ", " + row.name + ", now " + row.now + ", lowest " + row.low + ", highest " + row.high;
+            VerticalLayout {
+                padding: Tokens.s2;
+                spacing: Tokens.s1;
+                Caption { text: row.name; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    Number { text: row.now; font-weight: Tokens.strong; horizontal-stretch: 1; min-width: 0px; overflow: elide; vertical-alignment: center; }
+                    Caption { text: row.part; font-weight: Tokens.regular; vertical-alignment: center; }
+                }
+                Rectangle {
+                    height: Tokens.s1;
+                    Rectangle { y: (parent.height - self.height) / 2; height: Tokens.line; background: Tokens.c.control; }
+                    if row.place >= 0: Rectangle {
+                        x: (parent.width - self.width) * row.place;
+                        width: Tokens.s2;
+                        border-radius: Tokens.pen;
+                        background: Tokens.c.accent;
+                        animate x { duration: Tokens.slow; easing: ease-out; }
+                    }
+                }
+            }
+            TouchArea {
+                enabled: !Modal.open;
+                changed has-hover => { if (self.has-hover) { root.lit = i; } else if (root.lit == i) { root.lit = -1; } }
+            }
+        }
+        if root.lit >= 0 && root.lit < Live.readings.length: PointCard {
+            y: floor(root.lit / root.across) * (root.tall + Tokens.s2);
+            room: root.width;
+            at: (mod(root.lit, root.across) + 0.5) * root.step;
+            gap: root.step / 2;
+            value: Live.readings[root.lit].name;
+            when: Live.readings[root.lit].now;
+            about: "Since the window was opened";
+            names: "Lowest\nAverage\nHighest";
+            amounts: Live.readings[root.lit].low + "\n" + Live.readings[root.lit].average + "\n" + Live.readings[root.lit].high;
+            note: "Windows calls it: " + Live.readings[root.lit].source;
+        }
+    }
+    copier := TextInput { visible: false; height: 0px; single-line: false; read-only: true; }
+}
+
+// An app that will probably be opened next, and whether it is open already.
+export component ExpectLine inherits HorizontalLayout {
+    in property <ExpectRow> item;
+    spacing: Tokens.s3;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ", " + root.item.chance + ". " + root.item.why;
+    VerticalLayout { alignment: center; Rectangle { width: Tokens.badge; AppPicture { key: root.item.key; } } }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        Text { min-width: 0px; text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; overflow: elide; }
+        Caption { text: root.item.why; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+    Number { text: root.item.chance; vertical-alignment: center; }
+}
+
+// An app that stands still, and the button that lets it go on.
+export component PausedLine inherits HorizontalLayout {
+    in property <string> app;
+    spacing: Tokens.s3;
+    accessible-role: list-item;
+    accessible-label: Names.plain(root.app) + " is paused";
+    VerticalLayout { alignment: center; Rectangle { width: Tokens.badge; AppPicture { key: root.app; } } }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        Text { min-width: 0px; text: Names.plain(root.app) + " is paused"; color: Tokens.c.text; font-size: Tokens.body; overflow: elide; }
+        Caption { text: "It goes on as soon as you point at it or open it."; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+    VerticalLayout { alignment: center; Button { text: "Resume"; accessible-label: "Resume " + Names.plain(root.app); clicked => { Live.resume(root.app); } } }
+}
+
+// At the foot of the sidebar: how much memory is free, on every page. It leads to what fills it.
+export component SideLive inherits Press {
+    label: "Memory: " + Live.room + ", " + Live.memory-share + " in use. See what fills it";
+    height: words.preferred-height;
+    border-radius: Tokens.r2;
+    ring-radius: Tokens.r2;
+    border-width: Tokens.line;
+    border-color: root.has-hover ? Tokens.c.control : Tokens.c.rule;
+    background: root.pressed ? Tokens.press : Tokens.c.surface;
+    animate border-color { duration: Tokens.fast; }
+    words := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        padding: Tokens.s3;
+        spacing: Tokens.s2;
+        HorizontalLayout {
+            Caption { horizontal-stretch: 1; min-width: 0px; text: "Memory"; overflow: elide; }
+            Caption { text: Live.memory-share == "Waiting" ? "" : Live.memory-share; }
+        }
+        Text { text: Live.memory-share == "Waiting" ? "Reading" : Live.room; color: Tokens.c.text; font-size: Tokens.lead; font-weight: Tokens.strong; min-width: 0px; overflow: elide; }
+        Blocks {
+            across: 16;
+            tall: Tokens.s2;
+            share: Live.memory-level;
+            ink: Live.room-status == Status.danger ? Tokens.c.danger : Live.room-status == Status.warning ? Tokens.c.warning : Tokens.c.accent;
+            label: "Memory in use";
+        }
+    }
+}

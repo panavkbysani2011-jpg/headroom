@@ -1,0 +1,51 @@
+# What the number of a blue screen means. Number, the side it usually comes from, then plain words.
+a|driver|a driver touched the wrong memory
+d1|driver|a driver touched the wrong memory
+19|driver|a driver damaged memory that all share
+c2|driver|a driver damaged memory that all share
+c5|driver|a driver damaged memory that all share
+13a|driver|a driver damaged memory that all share
+1a|memory|Windows lost track of the memory
+4e|memory|Windows lost track of the memory
+12b|memory|a part of the memory gave back a wrong value
+1e|driver|a driver or a part of Windows failed
+7e|driver|a driver or a part of Windows failed
+3b|driver|a driver or a part of Windows failed
+8e|driver|a driver or a part of Windows failed
+24|drive|there was trouble with the files on the drive
+50|driver|something used memory that was not there
+7f|part|the processor reported something impossible
+74|drive|files with settings are damaged
+77|drive|the drive did not give back what was stored on it
+7a|drive|the drive did not give back what was stored on it
+7b|drive|Windows could not reach its own drive
+ed|drive|Windows could not open its own drive
+9f|driver|a driver did not sleep or wake up in time
+a0|firmware|going to sleep failed
+a5|firmware|the laptop's own firmware gave a wrong answer
+be|driver|a driver wrote where it may not
+fc|driver|a driver ran something where it may not
+ea|graphics|the graphics driver got stuck
+ef|windows|a main part of Windows ended
+f4|drive|a main part of Windows ended, often because the drive was gone for a moment
+fe|usb|a USB device or its driver failed
+144|usb|a USB device or its driver failed
+101|part|one core of the processor stopped answering
+109|driver|something changed the core of Windows
+10d|driver|a driver made a mistake
+10e|graphics|the graphics memory was used wrongly
+119|graphics|the graphics driver made a mistake
+116|graphics|the graphics part did not come back in time
+124|part|a part of the laptop failed
+133|driver|a driver took far too long
+139|driver|damaged memory was noticed
+140|drive|the drive answered much too slowly
+14f|driver|the laptop did not wake up
+154|drive|memory that was packed or stored could not be read back
+19c|graphics|the screen was not switched on in time
+1c8|button|the power button was held down
+1ca|part|the whole laptop stood still
+1d5|usb|a device got stuck while it was plugged in or out
+1de|driver|the Wi-Fi driver failed
+c000021a|windows|the part that signs you in ended
+20001|driver|the layer below Windows failed, which virtual machines use

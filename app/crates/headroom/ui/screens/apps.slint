@@ -1,0 +1,170 @@
+import { ListView } from "std-widgets.slint";
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Rule, Strong, Number, Press, Panel, PageTitle, Shape } from "../components/basics.slint";
+import { SearchBox, Button, Segmented, AppTabs } from "../components/controls.slint";
+import { BarRow, AppRow, SortHead, AppPicture } from "../components/data.slint";
+import { ScrollBar } from "../components/scroll.slint";
+import { Changes } from "history.slint";
+import { OneApp } from "app.slint";
+import { EmptyState } from "../components/messages.slint";
+
+// What one app did today or in the last days.
+export struct DidRow { app: string, name: string, note: string, work: string, front: string, traffic: string, share: float }
+
+export global Did {
+    // 0 now, 1 today, 2 the last seven days
+    in-out property <int> when;
+    in property <[DidRow]> rows;
+    in property <string> note;
+    callback choose(int);
+}
+
+component DidLine inherits HorizontalLayout {
+    in property <DidRow> item;
+    in property <bool> tight;
+    callback open();
+    spacing: Tokens.s4;
+    padding-top: Tokens.s2;
+    padding-bottom: Tokens.s2;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ". Processor " + root.item.work + ", in front " + root.item.front + ", drive " + root.item.traffic + ". " + root.item.note;
+    VerticalLayout { alignment: center; AppPicture { key: root.item.app; } }
+    Rectangle {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        Press {
+            width: 100%;
+            height: 100%;
+            label: "Look at " + root.item.name;
+            background: self.has-hover ? Tokens.hover : transparent;
+            clicked => { root.open(); }
+        }
+        VerticalLayout {
+        alignment: center;
+        spacing: Tokens.s1;
+        Strong { text: root.item.name; min-width: 0px; overflow: elide; }
+        if root.item.note != "": Caption { text: root.item.note; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+        Rectangle {
+            height: Tokens.s1;
+            Rectangle { x: 0px; width: max(Tokens.pen, parent.width * root.item.share); border-radius: self.height / 2; background: Tokens.c.accent; }
+        }
+        }
+    }
+    Number { width: Tokens.value-column * 0.7; text: root.item.work; horizontal-alignment: right; vertical-alignment: center; }
+    if !root.tight: Number { width: Tokens.value-column * 0.7; text: root.item.front; horizontal-alignment: right; vertical-alignment: center; }
+    if !root.tight: Number { width: Tokens.value-column * 0.7; text: root.item.traffic; horizontal-alignment: right; vertical-alignment: center; }
+}
+
+export component AppsScreen inherits VerticalLayout {
+    in property <[AppRow]> apps;
+    in property <string> note;
+    in property <bool> advanced;
+    in property <bool> tight;
+    in property <bool> roomy;
+    in-out property <string> search;
+    // 0 memory, 1 processor, 2 name
+    in-out property <int> order;
+    // 0 all, 1 busy, 2 paused, 3 protected, 4 not responding
+    in-out property <int> only;
+    callback searched(string);
+    callback tab(int);
+    callback copy-list();
+    // The search box is only there while the list of now is shown.
+    property <int> wanted;
+    property <bool> take;
+    public function find() {
+        if (Did.when == 0) { root.wanted += 1; } else { root.take = true; Did.choose(0); }
+    }
+    spacing: Tokens.s4;
+
+    VerticalLayout {
+        spacing: Tokens.s3;
+        PageTitle { shape: Shape.apps; text: "Apps"; }
+        AppTabs { chosen: 0; go(index) => { root.tab(index); } }
+        if Did.when == 0: Body { text: "Press an app to see more or to close it. Pause makes it stand still until you open it again."; wrap: word-wrap; }
+    }
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        if Did.when == 0: SearchBox {
+            property <int> wanted: root.wanted;
+            changed wanted => { self.select(); }
+            init => { if (root.take) { root.take = false; self.select(); } }
+            horizontal-stretch: 1;
+            min-width: 0px;
+            placeholder: root.tight ? "Search" : "Search apps (Ctrl+F)";
+            text <=> root.search;
+            edited(text) => { root.searched(text); }
+        }
+        if Did.when != 0: Rectangle { horizontal-stretch: 1; }
+        Segmented { label: "Time shown"; options: ["Now", "Today", "7 days"]; chosen: Did.when; choose(index) => { Did.choose(index); } }
+    }
+    if Did.when > 0: Panel { vertical-stretch: 1; VerticalLayout {
+        padding: Tokens.pad;
+        padding-bottom: 0px;
+        padding-right: Tokens.s2;
+        spacing: Tokens.s2;
+        Body { text: Did.note; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            padding-right: Tokens.s4;
+            Caption { horizontal-stretch: 1; text: "App"; }
+            Caption { width: Tokens.value-column * 0.7; text: "Processor"; horizontal-alignment: right; }
+            if !root.tight: Caption { width: Tokens.value-column * 0.7; text: "In front"; horizontal-alignment: right; }
+            if !root.tight: Caption { width: Tokens.value-column * 0.7; text: "Drive"; horizontal-alignment: right; }
+        }
+        Rule { }
+        Rectangle {
+            vertical-stretch: 1;
+            did := ListView {
+                vertical-scrollbar-policy: always-off;
+                for item in Did.rows: HorizontalLayout { padding-right: Tokens.s4; DidLine { item: item; tight: root.tight; open => { OneApp.look(item.app); } } }
+            }
+            ScrollBar { x: parent.width - self.width; seen: did.visible-height; total: did.content-height; offset <=> did.content-y; }
+        }
+    } }
+    if Did.when == 0 && (root.advanced || root.only != 0): HorizontalLayout {
+        spacing: Tokens.s2;
+        Segmented { label: "Show"; options: root.tight ? ["All", "Busy", "Paused", "Protected"] : ["All", "Busy", "Paused", "Protected", "Not responding"]; chosen: root.only; choose(index) => { root.only = index; root.searched(root.search); } }
+        Rectangle { horizontal-stretch: 1; }
+        if !root.tight: Button { text: "Copy list"; accessible-label: "Copy the list of running apps"; clicked => { root.copy-list(); } }
+    }
+    function sort(by: int) {
+        root.order = by;
+        root.searched(root.search);
+    }
+    if Did.when == 0 && root.apps.length > 0: Panel { vertical-stretch: 1; VerticalLayout {
+        padding: Tokens.pad;
+        padding-top: Tokens.s2;
+        padding-bottom: 0px;
+        padding-right: Tokens.s2;
+        spacing: Tokens.s1;
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            padding-right: Tokens.s4;
+            SortHead { text: "App"; on: root.order == 2; horizontal-stretch: 1; clicked => { root.sort(2); } }
+            if root.advanced && root.roomy && !root.tight: Caption { width: Tokens.label-column; text: "Parts"; horizontal-alignment: right; vertical-alignment: center; }
+            if root.advanced: SortHead { width: Tokens.label-column; text: "Processor"; at-end: true; on: root.order == 1; clicked => { root.sort(1); } }
+            SortHead { width: Tokens.label-column; text: "Memory"; at-end: true; on: root.order == 0; clicked => { root.sort(0); } }
+            Rectangle { width: Tokens.core + (root.advanced ? Tokens.s4 + Tokens.control : 0px); }
+        }
+        Rule { }
+        Rectangle {
+            vertical-stretch: 1;
+            view := ListView {
+                vertical-scrollbar-policy: always-off;
+                for app in root.apps: HorizontalLayout {
+                    padding-right: Tokens.s4;
+                    BarRow { item: app; advanced: root.advanced; tight: root.tight; roomy: root.roomy; can-calm: true; open => { OneApp.look(app.key); } toggle-calm => { Changes.calm(app.key); } toggle-protect => { Changes.protect(app.key); } }
+                }
+            }
+            ScrollBar { x: parent.width - self.width; seen: view.visible-height; total: view.content-height; offset <=> view.content-y; }
+        }
+    } }
+    if Did.when == 0 && root.apps.length == 0: EmptyState {
+        vertical-stretch: 1;
+        title: root.only != 0 ? "No app fits" : root.search == "" ? "Reading your apps" : "No app matches your search";
+        detail: root.only == 4 ? "Every window answers." : root.only != 0 ? "Choose All to see every app that is running." : root.search == "" ? "This takes a moment." : "Only apps that are running now are listed. Check the spelling, or clear the search.";
+        action: root.only != 0 ? "Show all" : root.search == "" ? "" : "Clear search";
+        act => { root.only = 0; root.search = ""; root.searched(""); }
+    }
+}

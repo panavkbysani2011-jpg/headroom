@@ -1,0 +1,231 @@
+// "Fix a problem": three checks, one answer at a time, and a list of common problems.
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Panel, Press, Icon, Shape, Status, StatusMark, Card, PageTitle } from "../components/basics.slint";
+import { Button, ButtonKind, MenuLine } from "../components/controls.slint";
+import { Meter } from "../components/data.slint";
+import { EmptyState } from "../components/messages.slint";
+import { TalkBox, Talk } from "ask.slint";
+import { Since, SincePart } from "since.slint";
+import { Tools, Ask, FileCard, ToolsPart, CommandCard } from "tools.slint";
+
+export enum Phase { start, running, answer }
+export struct StepRow { name: string, word: string, detail: string, status: Status }
+export struct TopicRow { title: string, steps: string, button: string, place: int, urgent: bool, tools: [int], check: int }
+
+export global Doctor {
+    in property <Phase> phase;
+    in property <string> name;
+    // While running.
+    in property <float> share;
+    in property <string> doing;
+    // The answer.
+    in property <string> title;
+    in property <string> sure;
+    in property <string> advice;
+    in property <string> see;
+    in property <string> button;
+    in property <[StepRow]> steps;
+    in property <string> report;
+    // After a fix.
+    in property <string> compared;
+    in property <bool> ask-helped;
+    in property <[TopicRow]> topics;
+    callback run(int);
+    callback stop();
+    callback act();
+    callback again();
+    callback back();
+    callback helped(bool);
+    callback copy-report();
+    callback open-place(int);
+}
+
+component TopicLine inherits Rectangle {
+    in property <TopicRow> item;
+    property <bool> open;
+    height: head.height + (root.open ? body.preferred-height : 0px);
+    clip: true;
+    animate height { duration: Tokens.slow; easing: ease-out; }
+    head := Press {
+        y: 0px;
+        height: Tokens.control + Tokens.s2;
+        label: root.item.title + (root.open ? ". " + root.item.steps : "");
+        accessible-expandable: true;
+        accessible-action-expand => { if (self.live) { self.clicked(); } }
+        accessible-expanded: root.open;
+        background: self.pressed ? Tokens.press : self.has-hover ? Tokens.hover : transparent;
+        animate background { duration: Tokens.fast; }
+        clicked => { root.open = !root.open; }
+        HorizontalLayout {
+            x: 0px;
+            width: 100%;
+            height: 100%;
+            padding-left: Tokens.s2;
+            padding-right: Tokens.s2;
+            spacing: Tokens.s4;
+            if root.item.urgent: StatusMark { status: Status.danger; text: "Safety first"; }
+            Text { horizontal-stretch: 1; min-width: 0px; text: root.item.title; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; vertical-alignment: center; overflow: elide; }
+            VerticalLayout {
+                alignment: center;
+                Icon { shape: root.open ? Shape.minus : Shape.plus; ink: Tokens.c.text-3; }
+            }
+        }
+    }
+    body := VerticalLayout {
+        y: head.height;
+        width: 100%;
+        height: self.preferred-height;
+        visible: root.open;
+        padding: Tokens.s2;
+        padding-bottom: Tokens.s4;
+        spacing: Tokens.s3;
+        Body { text: root.item.steps; wrap: word-wrap; }
+        if root.open && (root.item.button != "" || root.item.check >= 0): HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s3;
+            if root.item.check >= 0: Button { text: "Check it now"; kind: ButtonKind.primary; accessible-label: "Check it now. " + root.item.title; clicked => { Doctor.run(root.item.check); } }
+            if root.item.button != "": Button { text: root.item.button; clicked => { Doctor.open-place(root.item.place); } }
+        }
+        if root.open && root.item.tools.length > 0: Strong { text: "If that did not help"; }
+        for tool in root.open ? root.item.tools : []: CommandCard { item: Tools.all[tool]; }
+    }
+}
+
+component StepLine inherits HorizontalLayout {
+    in property <StepRow> item;
+    in property <bool> tight;
+    spacing: Tokens.s4;
+    padding-top: Tokens.s1;
+    padding-bottom: Tokens.s1;
+    Strong { width: Tokens.value-column; text: root.item.name; wrap: word-wrap; }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: Tokens.s1;
+        StatusMark { status: root.item.status; text: root.item.word; }
+        Body { text: root.item.detail; wrap: word-wrap; }
+    }
+}
+
+export component FixScreen inherits VerticalLayout {
+    callback go-options();
+    callback go-whole();
+    // 0 nothing, 1 all problems, 2 tools, 3 danger
+    property <int> more;
+    function find(text: string) {
+        Tools.search = text;
+        Tools.searched(text);
+    }
+    spacing: Tokens.s5;
+
+    if Doctor.phase == Phase.start && Since.open: SincePart { }
+    if Doctor.phase == Phase.start && !Since.open: VerticalLayout {
+        spacing: Tokens.s5;
+        VerticalLayout {
+            spacing: Tokens.s2;
+            PageTitle { shape: Shape.fix; text: "Fix a problem"; }
+            Body { text: "What is wrong? Headroom looks first and tells you what it found. Nothing changes until you say so."; wrap: word-wrap; }
+        }
+        TalkBox { tight: root.width < Tokens.sidebar * 3; room: root.width; ideas: false; edited(text) => { root.find(text); } }
+        if Tools.search == "": Panel { VerticalLayout {
+            MenuLine { shape: Shape.shield; action: "Check"; name: "I do not know, check everything"; detail: "Speed, parts, space, apps, Windows and safety in one look"; clicked => { root.go-whole(); } }
+            MenuLine { shape: Shape.processor; action: "Check"; name: "The laptop is slow"; detail: "Watches for 10 seconds and names what holds it up"; clicked => { Doctor.run(0); } }
+            MenuLine { shape: Shape.history; action: "Look"; name: "It was fine before. What changed?"; detail: "Finds the day it got worse, and what was installed or updated then"; clicked => { Since.start(); } }
+            MenuLine { shape: Shape.network; action: "Check"; name: "The internet does not work"; detail: "Finds out if it is this laptop, the router, the provider or the website"; clicked => { Doctor.run(1); } }
+            MenuLine { shape: Shape.sound; action: "Check"; name: "There is no sound"; clicked => { Doctor.run(4); } }
+            MenuLine { shape: Shape.microphone; action: "Check"; name: "The microphone or the camera does not work"; clicked => { Doctor.run(5); } }
+            MenuLine { shape: Shape.bluetooth; action: "Check"; name: "Bluetooth does not connect"; clicked => { Doctor.run(7); } }
+            MenuLine { shape: Shape.printer; action: "Check"; name: "The printer does not print"; clicked => { Doctor.run(6); } }
+            MenuLine { shape: Shape.usb; action: "Check"; name: "A USB device is not there"; clicked => { Doctor.run(8); } }
+            MenuLine { shape: Shape.screen; action: "Check"; name: "The second screen stays black"; clicked => { Doctor.run(9); } }
+        } }
+        if Tools.search == "": VerticalLayout {
+            spacing: Tokens.s2;
+            Text { text: "Check before you need it"; color: Tokens.c.text; font-size: Tokens.section; font-weight: Tokens.strong; }
+            Panel { VerticalLayout {
+                MenuLine { shape: Shape.laptop; action: "Check"; name: "Is everything ready for a class or a call?"; detail: "Internet, battery, microphone, updates and space"; clicked => { Doctor.run(2); } }
+                MenuLine { shape: Shape.battery; action: "Check"; name: "Can I close the laptop now?"; detail: "Downloads, calls, and work that is not saved"; clicked => { Doctor.run(3); } }
+                MenuLine { shape: Shape.save; action: "Check"; name: "Are my files saved twice?"; detail: "Which folders are only on this laptop"; clicked => { Doctor.run(10); } }
+                MenuLine { shape: Shape.search; action: "Choose"; name: "What is this file?"; detail: "What it is, where it came from and who uses it. It is not opened"; clicked => { Ask.choose(); } }
+            } }
+            if Ask.name != "": FileCard { }
+        }
+        // The long lists are there for whoever looks for them.
+        if Tools.search == "": HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            Button { text: "All problems"; accessible-checkable: true; accessible-checked: root.more == 1; clicked => { root.more = root.more == 1 ? 0 : 1; } }
+            Button { text: "Repair tools"; accessible-checkable: true; accessible-checked: root.more == 2; clicked => { root.more = root.more == 2 ? 0 : 2; } }
+            Button { text: "Smoke, heat or a stranger"; accessible-checkable: true; accessible-checked: root.more == 3; clicked => { root.more = root.more == 3 ? 0 : 3; } }
+        }
+        if (Tools.search != "" && (Doctor.topics.length > 0 || Talk.answers.length == 0)) || root.more == 1 || root.more == 3: VerticalLayout {
+            spacing: Tokens.s3;
+            if Tools.search == "" || Doctor.topics.length > 0: Strong { text: Tools.search != "" ? "Problems that fit" : root.more == 3 ? "Read this first" : "All problems"; }
+            VerticalLayout {
+                for topic in Doctor.topics: VerticalLayout {
+                    if Tools.search != "" || topic.urgent == (root.more == 3): TopicLine { item: topic; }
+                }
+            }
+            if Doctor.topics.length == 0 && Talk.answers.length == 0 && !Talk.unsure: EmptyState {
+                title: "No problem on the list has these words";
+                detail: "Press Enter, and Headroom answers your sentence.";
+                action: "Ask it";
+                act => { Talk.ask(Talk.text); }
+            }
+        }
+        if Tools.search != "" || root.more == 2: ToolsPart { open: true; go-options => { root.go-options(); } }
+    }
+
+    if Doctor.phase == Phase.running: VerticalLayout {
+        spacing: Tokens.s4;
+        Title { text: Doctor.name; }
+        Meter { share: Doctor.share; label: "Progress"; }
+        Body { text: Doctor.doing; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: start;
+            Button { text: "Cancel"; clicked => { Doctor.stop(); } }
+        }
+    }
+
+    if Doctor.phase == Phase.answer: VerticalLayout {
+        spacing: Tokens.s5;
+        VerticalLayout {
+            spacing: Tokens.s2;
+            Caption { text: Doctor.name; }
+            Title { text: Doctor.title; wrap: word-wrap; accessible-role: text; accessible-label: Doctor.title + ". " + Doctor.sure; }
+            if Doctor.sure != "": Text { text: Doctor.sure; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; wrap: word-wrap; }
+            Body { text: Doctor.advice; wrap: word-wrap; }
+        }
+        if Doctor.compared != "": Panel {
+            VerticalLayout {
+                padding: Tokens.pad;
+                spacing: Tokens.s2;
+                Strong { text: "Before and after"; }
+                Body { text: Doctor.compared; wrap: word-wrap; }
+                if Doctor.ask-helped: HorizontalLayout {
+                    alignment: start;
+                    spacing: Tokens.s2;
+                    padding-top: Tokens.s1;
+                    Button { text: "It helped, keep it"; clicked => { Doctor.helped(true); } }
+                    Button { text: "No, undo it"; clicked => { Doctor.helped(false); } }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            if Doctor.button != "": Button { text: Doctor.button; kind: ButtonKind.primary; clicked => { Doctor.act(); } }
+            Button { text: "Check again"; clicked => { Doctor.again(); } }
+            Button { text: "Back"; kind: ButtonKind.quiet; clicked => { Doctor.back(); } }
+        }
+        Card {
+            HorizontalLayout {
+                Strong { text: "What was checked"; horizontal-stretch: 1; vertical-alignment: center; }
+                Button { text: "Copy as text"; clicked => { copier.select-all(); copier.copy(); Doctor.copy-report(); } }
+            }
+            for step in Doctor.steps: StepLine { item: step; }
+            if Doctor.see != "": Caption { text: "Check it yourself: " + Doctor.see; font-weight: Tokens.regular; wrap: word-wrap; }
+        }
+        // Only here to reach the clipboard.
+        copier := TextInput { visible: false; height: 0px; text: Doctor.report; read-only: true; }
+    }
+}

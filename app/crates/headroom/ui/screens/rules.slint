@@ -1,0 +1,233 @@
+import { Tokens } from "../tokens.slint";
+import { Body, Caption, Press, Card, ListCard, Shape } from "../components/basics.slint";
+import { Segmented, Button, ButtonKind, IconButton, SettingRow, Switch, Entry } from "../components/controls.slint";
+import { AppPicture } from "../components/data.slint";
+
+// `days`: how often it was used on each of the last 30 days, 0 to 1. Empty if it never was.
+export struct RuleRow { moment: string, deed: string, on: bool, now: bool, used: string, days: [float] }
+export struct AppChoice { key: string, name: string }
+
+// "When this is so, do that." Made by the person, kept on this laptop.
+export global OwnRules {
+    in property <[RuleRow]> items;
+    in property <[string]> ideas;
+    in property <[AppChoice]> apps;
+    // No more fit in.
+    in property <bool> full;
+    // The rule that is being made.
+    in-out property <int> when;
+    in-out property <int> does;
+    in-out property <string> app;
+    in-out property <int> from;
+    in-out property <int> to;
+    // Every day, Monday to Friday, weekends.
+    in-out property <int> days;
+    // The place of the rule that is being changed. -1: a new one is made.
+    in property <int> editing: -1;
+    // Why it cannot be added yet, or the whole rule as a sentence.
+    in property <string> wrong;
+    in property <string> preview;
+    callback opened();
+    callback edited();
+    callback add();
+    callback edit(int);
+    callback keep();
+    callback leave();
+    // The changed one comes before all others.
+    callback raise();
+    callback add-idea(string);
+    callback switch(int, bool);
+    callback remove(int);
+}
+
+component Choice inherits Press {
+    in property <bool> chosen;
+    in property <string> picture;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    height: Tokens.control + Tokens.s1;
+    border-radius: Tokens.r1;
+    ring-radius: Tokens.r1;
+    border-width: root.chosen ? Tokens.focus : Tokens.line;
+    border-color: root.chosen ? Tokens.c.accent : root.has-hover ? Tokens.c.control : Tokens.c.rule;
+    background: root.pressed ? Tokens.press : root.has-hover ? Tokens.hover : transparent;
+    HorizontalLayout {
+        x: 0px;
+        width: 100%;
+        height: 100%;
+        padding-left: Tokens.s3;
+        padding-right: Tokens.s2;
+        spacing: Tokens.s2;
+        if root.picture != "": VerticalLayout { alignment: center; AppPicture { key: root.picture; side: Tokens.s4 + Tokens.s1; } }
+        Text { horizontal-stretch: 1; min-width: 0px; text: root.label; color: Tokens.c.text; font-size: Tokens.body; font-weight: root.chosen ? Tokens.strong : Tokens.regular; vertical-alignment: center; overflow: elide; }
+    }
+}
+
+// All answers at once, so nothing has to be opened to see what there is.
+component Answers inherits Rectangle {
+    in property <string> about;
+    in property <[string]> names;
+    in property <int> chosen;
+    // Answers from this one on cannot be chosen now. -1: none.
+    in property <int> without: -1;
+    callback choose(int);
+    property <int> across: root.width >= Tokens.sidebar * 2.6 ? 4 : 2;
+    property <length> step: (root.width + Tokens.s2) / root.across;
+    property <length> line: Tokens.control + Tokens.s1 + Tokens.s2;
+    height: ceil(root.names.length / root.across) * root.line - Tokens.s2;
+    accessible-role: radio-group;
+    accessible-label: root.about;
+    for name[i] in root.names: Choice {
+        x: mod(i, root.across) * root.step;
+        y: floor(i / root.across) * root.line;
+        width: root.step - Tokens.s2;
+        label: name;
+        chosen: i == root.chosen;
+        opacity: i == root.without ? 0.45 : 1;
+        clicked => { root.choose(i); }
+    }
+}
+
+// One number with a button on each side.
+component Turner inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> shown;
+    callback turn(int);
+    spacing: Tokens.s1;
+    VerticalLayout { alignment: center; IconButton { shape: Shape.minus; label: root.name + " earlier or less"; no-tip: true; clicked => { root.turn(-1); } } }
+    Text { width: Tokens.core; text: root.shown; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; horizontal-alignment: center; vertical-alignment: center;  }
+    VerticalLayout { alignment: center; IconButton { shape: Shape.plus; label: root.name + " later or more"; no-tip: true; clicked => { root.turn(1); } } }
+}
+
+// Makes a new rule, or changes one that is there.
+component Maker inherits Card {
+    property <bool> changing: OwnRules.editing >= 0;
+    property <bool> app-needed: OwnRules.when <= 1;
+    title: root.changing ? "Change this rule" : "Make a rule";
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Caption { text: "When"; }
+        Answers {
+            about: "When";
+            names: ["I use an app", "An app is open", "On battery", "Battery is low", "Charger is in", "Full screen", "At certain hours", "Nobody is there", "Memory is full"];
+            chosen: OwnRules.when;
+            choose(i) => { OwnRules.when = i; OwnRules.edited(); }
+        }
+    }
+    if root.app-needed: VerticalLayout {
+        spacing: Tokens.s2;
+        Caption { text: "Which app"; }
+        Rectangle {
+            property <int> across: root.width >= Tokens.sidebar * 2.6 ? 4 : 2;
+            property <length> step: (self.width + Tokens.s2) / self.across;
+            property <length> line: Tokens.control + Tokens.s1 + Tokens.s2;
+            height: max(0, ceil(OwnRules.apps.length / self.across)) * self.line;
+            accessible-role: radio-group;
+            accessible-label: "Which app";
+            for app[i] in OwnRules.apps: Choice {
+                x: mod(i, parent.across) * parent.step;
+                y: floor(i / parent.across) * parent.line;
+                width: parent.step - Tokens.s2;
+                label: app.name;
+                picture: app.key;
+                chosen: OwnRules.app == app.key;
+                clicked => { OwnRules.app = app.key; OwnRules.edited(); }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s3;
+            VerticalLayout { alignment: center; Caption { text: "Not in the list? Its file name:"; font-weight: Tokens.regular; } }
+            Entry { width: Tokens.label-column; text: OwnRules.app; hint: "winword"; label: "File name of the app"; done(text) => { OwnRules.app = text; OwnRules.edited(); } }
+        }
+    }
+    if OwnRules.when == 3: HorizontalLayout {
+        alignment: start;
+        Turner { name: "Percent"; shown: "under " + OwnRules.from + "%"; turn(by) => { OwnRules.from = max(5, min(95, OwnRules.from + 5 * by)); OwnRules.edited(); } }
+    }
+    if OwnRules.when == 8: HorizontalLayout {
+        alignment: start;
+        Turner { name: "Percent"; shown: "at " + OwnRules.from + "%"; turn(by) => { OwnRules.from = max(50, min(95, OwnRules.from + 5 * by)); OwnRules.edited(); } }
+    }
+    if OwnRules.when == 6: HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s5;
+        Turner { name: "From"; shown: OwnRules.from + ":00"; turn(by) => { OwnRules.from = mod(OwnRules.from + by + 24, 24); OwnRules.edited(); } }
+        VerticalLayout { alignment: center; Body { text: "to"; } }
+        Turner { name: "To"; shown: OwnRules.to + ":00"; turn(by) => { OwnRules.to = mod(OwnRules.to + by + 24, 24); OwnRules.edited(); } }
+    }
+    if OwnRules.when == 6: HorizontalLayout {
+        alignment: start;
+        Segmented { label: "On which days"; options: ["Every day", "Monday to Friday", "Weekend"]; chosen: OwnRules.days; choose(i) => { OwnRules.days = i; OwnRules.edited(); } }
+    }
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Caption { text: "Do this"; }
+        Answers {
+            about: "Do this";
+            names: ["That app goes first", "Rest automatic help", "No messages", "Free memory", "Save power", "Full speed", "Tell me"];
+            chosen: OwnRules.does;
+            without: root.app-needed ? -1 : 0;
+            choose(i) => { OwnRules.does = i; OwnRules.edited(); }
+        }
+    }
+    HorizontalLayout {
+        spacing: Tokens.s4;
+        VerticalLayout { alignment: center; Button { text: root.changing ? "Save" : "Add this rule"; accessible-label: root.changing ? "Save the rule" : "Add this rule"; kind: ButtonKind.primary; enabled: OwnRules.wrong == ""; clicked => { if (root.changing) { OwnRules.keep(); } else { OwnRules.add(); } } } }
+        if root.changing: VerticalLayout { alignment: center; Button { text: "Cancel"; accessible-label: "Cancel changing the rule"; clicked => { OwnRules.leave(); } } }
+        Body { horizontal-stretch: 1; min-width: 0px; text: OwnRules.wrong == "" ? OwnRules.preview + "." : OwnRules.wrong; wrap: word-wrap; vertical-alignment: center; }
+    }
+    if root.changing: HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        if OwnRules.editing > 0: Button { text: "Put it first"; accessible-label: "This rule counts before the others"; clicked => { OwnRules.raise(); } }
+        Button { text: "Remove"; kind: ButtonKind.careful; accessible-label: "Remove this rule"; clicked => { OwnRules.remove(OwnRules.editing); } }
+    }
+}
+
+export component OwnRulesPart inherits VerticalLayout {
+    spacing: Tokens.s5;
+    init => { OwnRules.opened(); }
+    // While one is being changed, nothing else is there to look at.
+    if OwnRules.editing >= 0: Maker { }
+    if OwnRules.editing < 0: ListCard {
+        title: "Your own rules";
+        detail: "When this is so, do that. It is taken back when the moment is over. If two rules want different things, the higher one counts. None of them can break the safety rules.";
+        for rule[i] in OwnRules.items: SettingRow {
+            listed: true;
+            name: rule.moment + (rule.now ? "  (now)" : "");
+            detail: rule.deed + ". " + rule.used;
+            HorizontalLayout {
+                spacing: Tokens.s2;
+                if rule.days.length > 0 && root.width >= Tokens.sidebar * 2.6: VerticalLayout {
+                    alignment: center;
+                    padding-right: Tokens.s2;
+                    Rectangle {
+                        width: rule.days.length * Tokens.s1;
+                        height: Tokens.s5;
+                        accessible-role: image;
+                        accessible-label: rule.used;
+                        for share[i] in rule.days: Rectangle {
+                            x: i * Tokens.s1;
+                            width: Tokens.pen;
+                            height: share > 0 ? max(Tokens.s1, parent.height * share) : Tokens.line;
+                            y: parent.height - self.height;
+                            background: share > 0 ? Tokens.c.accent : Tokens.c.control;
+                        }
+                    }
+                }
+                Button { text: "Change"; accessible-label: "Change the rule: " + rule.moment; clicked => { OwnRules.edit(i); } }
+                Switch { label: rule.moment + ", " + rule.deed; on: rule.on; clicked => { OwnRules.switch(i, !rule.on); } }
+            }
+        }
+        for text in OwnRules.full ? [] : OwnRules.ideas: SettingRow {
+            listed: true;
+            name: text;
+            detail: "An idea, not in use yet.";
+            Button { text: "Add"; accessible-label: "Add the rule: " + text; clicked => { OwnRules.add-idea(text); } }
+        }
+    }
+    if OwnRules.full && OwnRules.editing < 0: Body { text: "There are 12 rules now. Remove one to make another."; }
+    if !OwnRules.full && OwnRules.editing < 0: Maker { }
+}

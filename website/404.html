@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-release="ready">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not found - Headroom</title>
+<meta name="description" content="This page does not exist, or not any more.">
+<meta property="og:title" content="Not found - Headroom"><meta property="og:description" content="This page does not exist, or not any more.">
+<meta property="og:image" content="https://headroom-windows.vercel.app/files/share.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1460d2">
+<link rel="preload" href="/files/geist-regular.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="/files/geist-semibold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/look.css">
+<style>
+.lost{background:var(--blue);color:#fff;min-height:calc(100svh - 64px);padding:0 var(--side);display:flex;flex-direction:column}.lost .in{width:100%;flex:1;display:flex;flex-direction:column}
+.lid{height:44px;border-radius:9px;background:#fff;margin-top:26px}.space{flex:1;display:grid;align-content:center;justify-items:start;gap:20px;padding:40px 0}.floor{position:relative;height:120px;border-radius:16px 16px 0 0;background:#fff}
+@media(prefers-reduced-motion:no-preference){.lid{animation:up 1.1s var(--ease) backwards}@keyframes up{from{transform:translateY(calc(100svh - 300px))}}.space{animation:in .6s .5s backwards}@keyframes in{from{opacity:0}}}
+.floor .figure{position:absolute;right:4%;bottom:calc(100% - clamp(34px,5vw,56px));width:clamp(180px,30vw,340px)}@media(max-width:720px){.space{align-content:start}}
+</style>
+</head>
+<body>
+<header class="bar"><nav aria-label="Pages">
+<a class="logo" href="/"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h26v4H3z" fill="#fff"/><rect x="3" y="15" width="26" height="14" rx="2" fill="#fff"/></svg>Headroom</a>
+<a class="text hide" href="/#can">What it can do</a><a class="text hide" href="/works">How it works</a><a class="text hide" href="/questions">Questions</a><a class="text hide" href="/privacy">Privacy</a><a class="text hide" href="/about">About us</a>
+<details class="menu"><summary>Menu</summary><div><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/questions">Questions</a><a href="/privacy">Privacy</a><a href="/about">About us</a></div></details>
+<a class="get" href="/download"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fall" d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 21h16"/></svg>Download</a>
+</nav></header>
+<main class="lost"><div class="in"><div class="lid"></div><div class="space"><h1>Nothing here but room.</h1><p>This page does not exist, or not any more.</p><a class="get big" href="/">Go to the first page</a></div><div class="floor"><canvas class="figure" data-mood="lost" data-ink="blue" aria-hidden="true"></canvas></div></div></main>
+<footer><div class="in"><div><b>Headroom</b><p>Free software under the GPL 3.0 licence, without a warranty. Not connected to Microsoft.</p></div>
+<div><b>The app</b><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/#proof">Does it help?</a><a href="/download">Download</a><a class="ready" href="/download#source">Source code</a></div>
+<div><b>Help</b><a href="/questions">All questions</a><a href="/questions#trouble">Something is wrong</a><a href="/download#fits">Does it fit my laptop?</a></div>
+<div><b>Small print</b><a href="/about">About us</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div></footer>
+<script src="/move.js"></script>
+<script type="module" src="/figure.js"></script>
+<script type="module" src="/dust.js"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-release="ready">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works - Headroom</title>
+<meta name="description" content="What happens inside Headroom, step by step, in one moving picture.">
+<meta property="og:title" content="How it works - Headroom"><meta property="og:description" content="What happens inside Headroom, step by step, in one moving picture.">
+<meta property="og:image" content="https://headroom-windows.vercel.app/files/share.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1460d2">
+<link rel="preload" href="/files/geist-regular.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="/files/geist-semibold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/look.css">
+<style>
+.how{background:var(--blue);color:#fff;padding:clamp(36px,5vw,64px) var(--side) clamp(56px,7vw,96px);overflow:clip}
+.how .in>p:not(.sr){font-size:clamp(18px,1.6vw,21px);margin-top:16px;color:var(--sky)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 30px}
+.pick button{font:600 16px/1.2 Geist,"Segoe UI",sans-serif;min-height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--deep);color:#fff;cursor:pointer;transition:background .25s,color .25s}
+.pick button:hover{background:#0a3579}.pick button[aria-pressed=true]{background:#fff;color:var(--blue)}
+/* The parts lie on a grid. The lines between them are worked out from where they really are. */
+.plan{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:52px clamp(36px,5vw,68px);padding:6px 0 34px;grid-template-areas:"look compare find you" ". quiet . note" ". back measure help"}
+.plan svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.plan path{fill:none;stroke:#5c93e6;stroke-width:3;stroke-linejoin:round}.plan path.lit{stroke:#fff;stroke-width:4}
+.plan .tip{fill:#5c93e6}.plan .tip.lit{fill:#fff}.plan circle{fill:var(--warm)}
+.part{position:relative;border-radius:10px;padding:14px 16px 16px;min-height:126px;background:var(--deep);color:#fff;transition:background .4s,color .4s,transform .5s var(--ease)}
+.part b{display:block;font-size:19px;line-height:1.25;letter-spacing:-.01em}.part span{display:block;font-size:15px;line-height:1.4;margin-top:5px;color:var(--sky);transition:color .4s}
+.part.been{background:var(--sky);color:#0d2c5e}.part.been span{color:#28497f}
+.part.now{background:#fff;color:#0d2c5e;transform:translateY(-4px)}.part.now span{color:#28497f}
+.word{position:absolute;font-size:14px;font-weight:600;color:#fff;background:var(--blue);padding:0 6px;line-height:20px;transform:translate(-50%,-50%);white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.foot{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:center;color:var(--sky);font-size:15px;margin-top:6px}
+.foot button{font:600 15px/1 Geist,"Segoe UI",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #6d9fea;background:none;color:#fff;cursor:pointer}.foot button:hover{background:var(--deep)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:clamp(28px,4vw,48px)}
+.rules article{padding:20px 22px 24px;border-radius:10px;min-height:172px;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.rules h3{font-size:clamp(20px,1.9vw,25px);line-height:1.15;letter-spacing:-.02em}.rules p{font-size:16px;line-height:1.45}
+.a{background:var(--blue);color:#fff}.b{background:var(--sky);color:#0d2c5e}.c{background:light-dark(#e9edf5,#1d212b);color:var(--ink)}
+@media(max-width:860px){.plan{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px 46px;padding:0 22px 30px;grid-template-areas:"look look" "compare quiet" "find find" "you you" "note note" "help help" "measure back"}.part{min-height:0;padding:12px 14px 14px}.rules{grid-template-columns:minmax(0,1fr)}.rules article{min-height:0;gap:6px}}
+</style>
+</head>
+<body>
+<header class="bar"><nav aria-label="Pages">
+<a class="logo" href="/"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h26v4H3z" fill="#fff"/><rect x="3" y="15" width="26" height="14" rx="2" fill="#fff"/></svg>Headroom</a>
+<a class="text hide" href="/#can">What it can do</a><a class="text hide" href="/works" aria-current="page">How it works</a><a class="text hide" href="/questions">Questions</a><a class="text hide" href="/privacy">Privacy</a><a class="text hide" href="/about">About us</a>
+<details class="menu"><summary>Menu</summary><div><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/questions">Questions</a><a href="/privacy">Privacy</a><a href="/about">About us</a></div></details>
+<a class="get" href="/download"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fall" d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 21h16"/></svg>Download</a>
+</nav></header>
+<section class="how"><div class="in"><h1>How Headroom works</h1><p>Choose what happens on the laptop, and follow the dot.</p>
+<div class="pick" id="pick"><button aria-pressed="true">The memory fills up</button><button aria-pressed="false">Everything is fine</button><button aria-pressed="false">The help does not help</button></div>
+<div class="plan" id="plan"></div>
+<div class="foot"><span>The numbers are examples. All of this happens on the laptop and works without the internet.</span><button id="stop">Pause</button></div>
+<p class="sr" id="said" role="status"></p></div></section>
+<main class="band"><div class="in"><h2>Three rules it always keeps</h2><div class="rules">
+<article class="a"><h3>Look first, then help</h3><p>It says the reason before it does anything. If it is not sure, it says that too.</p></article>
+<article class="b"><h3>Write it down first</h3><p>Before a change it notes how things were. This is why Undo still works after a restart.</p></article>
+<article class="c"><h3>Never touch your files</h3><p>It works with apps and memory. Your documents and pictures are never opened or deleted.</p></article>
+</div></div></main>
+<footer><div class="in"><div><b>Headroom</b><p>Free software under the GPL 3.0 licence, without a warranty. Not connected to Microsoft.</p></div>
+<div><b>The app</b><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/#proof">Does it help?</a><a href="/download">Download</a><a class="ready" href="/download#source">Source code</a></div>
+<div><b>Help</b><a href="/questions">All questions</a><a href="/questions#trouble">Something is wrong</a><a href="/download#fits">Does it fit my laptop?</a></div>
+<div><b>Small print</b><a href="/about">About us</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div></footer>
+<script src="/move.js"></script>
+<script type="module" src="/dust.js"></script>
+<script>
+{
+// The parts, what each does, and which way leads on. A way is a list of corners, worked out from the boxes.
+const PARTS={look:['Looks','At memory, processor, drive and heat'],compare:['Compares','Is this normal for this laptop?'],quiet:['Stays quiet','No message, no pop-up'],find:['Finds the reason','And says it in one plain sentence'],you:['You decide','Press a button, or let it help by itself'],note:['Writes it down','How it was before, for Undo'],help:['Helps','Background apps step back, nothing closes'],measure:['Measures again','Did it really help?'],back:['Takes it back','And remembers it for next time']};
+const TALES=[
+{look:'The memory is 91% full',compare:'Much fuller than usual',find:'The browser holds 3.1 GB',you:'You press Free memory',note:'Before: 7.3 GB in use',help:'5 apps give back memory',measure:'1.4 GB came free. It helped'},
+{look:'The memory is 54% full',compare:'Same as on other days',quiet:'You can just work on'},
+{look:'The processor is 98% busy',compare:'Not normal for this time',find:'An app works in the background',you:'You allowed help by itself',note:'Before: normal speed',help:'The app has to wait its turn',measure:'No difference this time',back:'The app gets its speed back'}];
+const WAYS=[['look','compare'],['compare','quiet','Yes'],['compare','find','No'],['quiet','look'],['find','you'],['you','note'],['note','help'],['help','measure'],['measure','look','Yes'],['measure','back','No'],['back','look']];
+const plan=$('#plan'),ns='http://www.w3.org/2000/svg',svg=plan.appendChild(document.createElementNS(ns,'svg')),box={},line={},stop=$('#stop'),said=$('#said');svg.setAttribute('aria-hidden','true');
+for(const k in PARTS){const e=box[k]=plan.appendChild(document.createElement('div'));e.className='part';e.style.gridArea=k;e.innerHTML=`<b>${PARTS[k][0]}</b><span>${PARTS[k][1]}</span>`}
+for(const [a,b,w] of WAYS){const p=svg.appendChild(document.createElementNS(ns,'path')),t=svg.appendChild(document.createElementNS(ns,'path'));t.setAttribute('class','tip');t.style.stroke='none';let l;if(w){l=plan.appendChild(document.createElement('i'));l.className='word';l.style.fontStyle='normal';l.textContent=w}line[a+b]={p,t,l,a,b}}
+const dot=svg.appendChild(document.createElementNS(ns,'circle'));dot.setAttribute('r',9);
+// Rounded corners through the points, then the tip of the arrow.
+const bend=pts=>{let d='M'+pts[0];for(let i=1;i<pts.length-1;i++){const [a,b,c]=[pts[i-1],pts[i],pts[i+1]],cut=(u,v)=>{const n=Math.hypot(v[0]-u[0],v[1]-u[1])||1,r=Math.min(12,n/2);return[u[0]+(v[0]-u[0])*r/n,u[1]+(v[1]-u[1])*r/n]};d+='L'+cut(b,a)+'Q'+b+' '+cut(b,c)}return d+'L'+pts.at(-1)};
+function lay(){const o=plan.getBoundingClientRect(),narrow=box.look.offsetWidth>box.compare.offsetWidth*1.5,r={};for(const k in box){const e=box[k];r[k]={l:e.offsetLeft,t:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight};r[k].x=(r[k].l+r[k].r)/2;r[k].y=(r[k].t+r[k].b)/2}
+const {look,compare,quiet,find,you,note,help,measure,back}=r,w=o.width,h=o.height,right=(a,b)=>[[a.r,a.y],[b.l,a.y]],down=(a,b,x=a.x)=>[[x,a.b],[x,b.t]];
+const at=narrow?{lookcompare:down(look,compare,compare.x),comparequiet:right(compare,quiet),comparefind:down(compare,find),quietlook:down({x:quiet.x,b:quiet.t},{t:look.b}),findyou:down(find,you,compare.x),younote:down(you,note,compare.x),notehelp:down(note,help,compare.x),helpmeasure:down(help,measure,measure.x),measureback:right(measure,back),measurelook:[[measure.l,measure.y],[8,measure.y],[8,look.y],[look.l,look.y]],backlook:[[back.r,back.y],[w-8,back.y],[w-8,look.y],[look.r,look.y]]}
+:{lookcompare:right(look,compare),comparequiet:down(compare,quiet),comparefind:right(compare,find),quietlook:[[quiet.l,quiet.y],[look.x,quiet.y],[look.x,look.b]],findyou:right(find,you),younote:down(you,note),notehelp:down(note,help),helpmeasure:[[help.l,help.y],[measure.r,help.y]],measureback:[[measure.l,measure.y],[back.r,measure.y]],backlook:[[back.l,back.y],[look.x,back.y],[look.x,look.b]],measurelook:[[measure.x,measure.b],[measure.x,h-8],[look.x-26,h-8],[look.x-26,look.b]]};
+for(const k in line){const g=line[k],p=at[k],[a,b]=p.slice(-2),n=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=[(b[0]-a[0])/n,(b[1]-a[1])/n],q=[b[0]-u[0]*11,b[1]-u[1]*11];g.p.setAttribute('d',bend([...p.slice(0,-1),q]));g.t.setAttribute('d',`M${b}L${q[0]-u[1]*8} ${q[1]+u[0]*8}L${q[0]+u[1]*8} ${q[1]-u[0]*8}Z`);if(g.l){const m=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2];g.l.style.left=m[0]+'px';g.l.style.top=m[1]+'px'}}}
+let turn=0,held=false,tale=0;const wait=ms=>new Promise(r=>{let left=ms,last=performance.now();const s=now=>{if(!held)left-=now-last;last=now;left<=0?r():requestAnimationFrame(s)};requestAnimationFrame(s)});
+const clean=()=>{for(const k in box){box[k].className='part';box[k].lastChild.textContent=PARTS[k][1]}for(const k in line)for(const e of[line[k].p,line[k].t])e.classList.remove('lit');dot.style.opacity=0};
+const light=(g,on)=>{for(const e of[g.p,g.t])e.classList.toggle('lit',on)};
+async function tell(){const mine=++turn,way=Object.keys(TALES[tale]);clean();said.textContent=way.map(k=>PARTS[k][0]+': '+TALES[tale][k]+'.').join(' ');
+if(still){for(const [i,k] of way.entries()){box[k].className='part been';box[k].lastChild.textContent=TALES[tale][k];light(line[k+(way[i+1]||'look')],true)}return}
+for(;;){for(const [i,k] of way.entries()){box[k].className='part now';box[k].lastChild.textContent=TALES[tale][k];await wait(i?1900:1500);if(mine!==turn)return;
+const g=line[k+(way[i+1]||'look')],n=g.p.getTotalLength(),time=Math.min(1500,350+n*1.6);light(g,true);dot.style.opacity=1;let t=0,last=performance.now();
+await new Promise(r=>{const s=now=>{if(mine!==turn)return r();if(!held)t+=now-last;last=now;const e=Math.min(1,t/time),at=g.p.getPointAtLength(n*(e<.5?2*e*e:1-(2-2*e)**2/2));dot.setAttribute('cx',at.x);dot.setAttribute('cy',at.y);e<1?requestAnimationFrame(s):r()};requestAnimationFrame(s)});
+if(mine!==turn)return;box[k].className='part been';dot.style.opacity=0}
+await wait(1600);if(mine!==turn)return;clean()}}
+all('#pick button').forEach((b,i,l)=>b.onclick=()=>{tale=i;for(const o of l)o.setAttribute('aria-pressed',o===b);held=false;stop.textContent='Pause';tell()});
+stop.onclick=()=>{held=!held;stop.textContent=held?'Go on':'Pause'};if(still)stop.hidden=true;
+new ResizeObserver(lay).observe(plan);addEventListener('resize',()=>requestAnimationFrame(lay));document.fonts?.ready.then(lay);lay();tell();
+}
+</script>
+</body>
+</html>

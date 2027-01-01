@@ -1,0 +1,34 @@
+// "About us": who makes Headroom, what it stands for, and where to go from here.
+import { Tokens } from "../tokens.slint";
+import { Body, Caption, Card, Shape, PageTitle } from "../components/basics.slint";
+import { Button, ButtonKind } from "../components/controls.slint";
+import { Report } from "report.slint";
+
+export component AboutScreen inherits VerticalLayout {
+    in property <string> version;
+    callback go-report();
+    spacing: Tokens.s5;
+    PageTitle { shape: Shape.person; text: "About us"; }
+    Card {
+        title: "Who makes Headroom";
+        Body { text: "Headroom is made by Panav, a student. It finds out why a laptop is slow and helps, so that nobody has to buy a new one too early."; wrap: word-wrap; }
+        Body { text: "It is built and tested on a normal laptop with 8 GB of memory. 12 people answered a survey about what slows their laptop down, and their answers helped to decide what Headroom does."; wrap: word-wrap; }
+    }
+    Card {
+        title: "What we stand for";
+        Body { text: "Headroom is free, without ads and without a paid version. Every change can be put back. When it is not sure about something, it says so."; wrap: word-wrap; }
+    }
+    Card {
+        title: "Help us make it better";
+        Body { text: "Tell us what does not work or what you miss. Every report is read."; wrap: word-wrap; }
+        if Report.looked != "": Body { text: Report.looked; color: Tokens.c.text; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            Button { text: "Report a bug"; kind: Report.newer == "" ? ButtonKind.primary : ButtonKind.secondary; clicked => { root.go-report(); } }
+            if Report.newer == "": Button { text: "Look for a new version"; clicked => { Report.look-newer(); } }
+            if Report.newer != "": Button { text: "Get the new version"; kind: ButtonKind.primary; clicked => { Report.get-newer(); } }
+        }
+        Caption { text: root.version; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+}

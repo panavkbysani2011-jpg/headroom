@@ -1,0 +1,296 @@
+// Everything Windows can tell. A line opens more lines, until nothing is left behind it.
+import { ListView } from "std-widgets.slint";
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Rule, Press, Icon, Shape, Number, Card, Panel, Badge, Group } from "../components/basics.slint";
+import { Button, ButtonKind, SearchBox, Segmented, LinkCard, LinkSize } from "../components/controls.slint";
+import { Meter } from "../components/data.slint";
+import { ScrollBar } from "../components/scroll.slint";
+import { Board, Facts, FactRow } from "../components/live.slint";
+import { DaysRow, DayStrip } from "watchdog.slint";
+
+export struct TopicWay { id: string, title: string, detail: string, shape: Shape }
+export enum LookKind { way, line, fact, heading }
+export struct LookRow { kind: LookKind, name: string, value: string, detail: string, share: float, more: string, spark: string, shape: Shape }
+
+export global Deeper {
+    // Where the person is: every step from the start.
+    in property <[string]> steps;
+    in property <string> title;
+    in property <string> detail;
+    // What is happening, or why there is nothing.
+    in property <string> note;
+    // A long list has a scroll area of its own, and only then bars.
+    in property <bool> long;
+    in property <bool> ranked;
+    in property <bool> searchable;
+    in property <[LookRow]> rows;
+    in property <bool> has-place;
+    in property <string> command;
+    in-out property <string> search;
+    callback open(string);
+    callback step(int);
+    callback pick(int);
+    callback edited(string);
+    callback again();
+    // Says something for a moment.
+    callback copied(string);
+    callback show-place();
+    pure callback topics(string) -> [TopicWay];
+    // The short answer of a line. The number only says that there are new ones.
+    in-out property <int> answered;
+    pure callback answer(string, int) -> string;
+    pure callback as-text() -> string;
+
+    // The past of the battery.
+    in property <DaysRow> battery-months;
+    in property <[FactRow]> battery-facts;
+    in property <[LookRow]> battery-uses;
+
+    // Data used, on the Network page.
+    in property <[LookRow]> data-apps;
+    in property <DaysRow> data-days;
+    in property <string> data-note;
+    in-out property <int> data-span: 1;
+    callback choose-span(int);
+}
+
+component WayLine inherits Press {
+    in property <string> name;
+    in property <string> detail;
+    in property <string> value;
+    in property <Shape> shape;
+    label: root.name + (root.value == "" ? "" : ", " + root.value) + ". " + root.detail;
+    background: root.has-hover ? Tokens.hover : transparent;
+    border-radius: Tokens.r2;
+    HorizontalLayout {
+        padding: Tokens.s3;
+        spacing: Tokens.s3;
+        if root.shape != Shape.none: VerticalLayout { alignment: center; Badge { shape: root.shape; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Tokens.s1;
+            Text { text: root.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; overflow: elide; min-width: 0px; }
+            if root.detail != "": Caption { text: root.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+        }
+        if root.value != "": Text { max-width: root.width / 2; text: root.value; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+        VerticalLayout { alignment: center; Icon { shape: Shape.unfold; } }
+    }
+}
+
+// The way down, at the end of a page about one part of the laptop.
+export component GoDeeper inherits Group {
+    in property <string> about;
+    in property <string> name;
+    title: "Look closer";
+    detail: "Everything Windows knows about " + root.name + ". Press a card to see all of it.";
+    property <[TopicWay]> list: Deeper.topics(root.about);
+    // A wall of cards helps nobody, so the rest waits behind a button.
+    property <int> first: 6;
+    property <bool> whole;
+    property <int> shown: root.whole || root.list.length <= root.first + 2 ? root.list.length : root.first;
+    property <int> across: root.width > Tokens.sidebar * 2.6 ? 2 : 1;
+    property <length> step: (root.width + Tokens.s3) / root.across;
+    property <length> tall: LinkSize.tall;
+    Rectangle {
+        height: max(0px, ceil(root.shown / root.across) * (root.tall + Tokens.s3) - Tokens.s3);
+        for item[i] in root.list: Rectangle {
+            x: mod(i, root.across) * root.step;
+            y: floor(i / root.across) * (root.tall + Tokens.s3);
+            width: root.step - Tokens.s3;
+            height: root.tall;
+            visible: i < root.shown;
+            if i < root.shown: LinkCard { width: 100%; height: 100%; shape: item.shape; name: item.title; detail: item.detail; value: Deeper.answer(item.id, Deeper.answered); clicked => { Deeper.open(item.id); } }
+        }
+    }
+    if root.shown < root.list.length || root.whole: HorizontalLayout {
+        alignment: start;
+        Button { text: root.whole ? "Show fewer" : "Show all " + root.list.length; clicked => { root.whole = !root.whole; } }
+    }
+}
+
+export component RankLine inherits Press {
+    in property <LookRow> item;
+    in property <bool> ranked;
+    label: root.item.name + ", " + root.item.value;
+    height: Tokens.control;
+    background: root.has-hover ? Tokens.hover : transparent;
+    HorizontalLayout {
+        padding-left: Tokens.s2;
+        padding-right: Tokens.s2;
+        spacing: Tokens.s4;
+        Text { horizontal-stretch: 3; min-width: 0px; preferred-width: Tokens.sidebar; text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; overflow: elide; vertical-alignment: center; }
+        if root.ranked: VerticalLayout { horizontal-stretch: 2; preferred-width: Tokens.value-column; alignment: center; Meter { share: root.item.share; label: root.item.name + ", " + root.item.value; } }
+        if root.item.value != "": Number { width: root.ranked ? Tokens.label-column : Tokens.sidebar; text: root.item.value; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+    }
+}
+
+component FactLine inherits Press {
+    in property <LookRow> item;
+    label: root.item.name + ", " + root.item.value + ". " + root.item.detail + " " + root.item.more;
+    accessible-expandable: true;
+    accessible-action-expand => { if (self.live) { self.clicked(); } }
+    accessible-expanded: root.item.more != "";
+    background: root.has-hover ? Tokens.hover : transparent;
+    HorizontalLayout {
+        padding: Tokens.s2;
+        spacing: Tokens.s4;
+        Body { width: Tokens.sidebar; text: root.item.name; wrap: word-wrap; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.s1;
+            Text { text: root.item.value; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; wrap: word-wrap; }
+            if root.item.detail != "": Caption { text: root.item.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+            if root.item.spark != "": Path {
+                height: Tokens.spark;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                fill: transparent;
+                stroke: Tokens.c.accent;
+                stroke-width: Tokens.pen;
+                commands: root.item.spark;
+            }
+            if root.item.more != "": Caption { text: root.item.more; font-weight: Tokens.regular; color: Tokens.c.text-2; wrap: word-wrap; }
+        }
+    }
+}
+
+component Top inherits VerticalLayout {
+    vertical-stretch: 0;
+    alignment: start;
+    spacing: Tokens.s3;
+    // The text of the first step stands above the title, not its edge.
+    if Deeper.steps.length > 1: Rectangle { height: Tokens.control; HorizontalLayout {
+        x: -Tokens.s3;
+        width: parent.width + Tokens.s3;
+        alignment: start;
+        for name[i] in Deeper.steps: HorizontalLayout {
+            if i > 0: Caption { text: "/"; vertical-alignment: center; }
+            Button { text: name; kind: ButtonKind.quiet; enabled: i < Deeper.steps.length - 1; clicked => { Deeper.step(i); } }
+        }
+    } }
+    VerticalLayout {
+        spacing: Tokens.s1;
+        Title { text: Deeper.title; overflow: elide; min-width: 0px; }
+        if Deeper.detail != "": Body { text: Deeper.detail; wrap: word-wrap; }
+    }
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        if Deeper.searchable: SearchBox { horizontal-stretch: 1; min-width: 0px; placeholder: Deeper.steps.length > 1 ? "Search in this list" : "For example: temperature, driver, address"; text <=> Deeper.search; edited(text) => { Deeper.edited(text); } }
+        if Deeper.steps.length > 1: Button { text: "Read again"; clicked => { Deeper.again(); } }
+        if Deeper.has-place: Button { text: "Show in its folder"; clicked => { Deeper.show-place(); } }
+        if Deeper.steps.length > 1: Button { text: "Copy as text"; enabled: Deeper.rows.length > 0; clicked => { copier.text = Deeper.as-text(); copier.select-all(); copier.copy(); Deeper.copied("Copied. Read it before you send it to anyone: it can hold names and numbers of this laptop."); } }
+        if Deeper.command != "": Button { text: "Copy the command"; kind: ButtonKind.quiet; clicked => { copier.text = Deeper.command; copier.select-all(); copier.copy(); Deeper.copied("Copied. In PowerShell it shows the same."); } }
+        if !Deeper.searchable: Rectangle { horizontal-stretch: 1; }
+    }
+    if Deeper.note != "": Caption { text: Deeper.note; font-weight: Tokens.regular; wrap: word-wrap; accessible-live-region: polite; }
+    copier := TextInput { visible: false; height: 0px; read-only: true; }
+}
+
+export component DeeperScreen inherits VerticalLayout {
+    spacing: Tokens.s4;
+    Top { }
+    if Deeper.steps.length <= 1 && Deeper.search == "": Board { }
+    if Deeper.long: Rectangle {
+        vertical-stretch: 1;
+        view := ListView {
+            vertical-scrollbar-policy: always-off;
+            for item[i] in Deeper.rows: HorizontalLayout {
+                padding-right: Tokens.s4;
+                RankLine { item: item; ranked: Deeper.ranked; clicked => { Deeper.pick(i); } }
+            }
+        }
+        ScrollBar { x: parent.width - self.width; seen: view.visible-height; total: view.content-height; offset <=> view.content-y; }
+    }
+    if !Deeper.long && Deeper.rows.length > 0: Panel {
+        VerticalLayout {
+            padding: Tokens.s3;
+            for item[i] in Deeper.rows: VerticalLayout {
+                if item.kind == LookKind.heading: VerticalLayout { padding: Tokens.s2; padding-top: i == 0 ? Tokens.s2 : Tokens.s4; Strong { text: item.name; } }
+                if item.kind == LookKind.way: WayLine { name: item.name; detail: item.detail; value: item.value; shape: item.shape; clicked => { Deeper.pick(i); } }
+                if item.kind == LookKind.fact: VerticalLayout { if i > 0: Rule { } FactLine { item: item; clicked => { Deeper.pick(i); } } }
+            }
+        }
+    }
+}
+
+// On the Battery page.
+export component BatteryPast inherits VerticalLayout {
+    spacing: Tokens.s4;
+    VerticalLayout {
+        spacing: Tokens.s1;
+        Strong { text: "Over the months"; }
+        Caption { text: "Windows writes down what the battery holds. Headroom only reads it."; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+    DayStrip { item: Deeper.battery-months; }
+    if Deeper.battery-facts.length > 0: Facts { items: Deeper.battery-facts; }
+    if Deeper.battery-uses.length > 0: VerticalLayout {
+        spacing: Tokens.s2;
+        Strong { text: "The last times without the charger"; }
+        VerticalLayout { for item in Deeper.battery-uses: RankLine { item: item; ranked: true; clicked => { Deeper.copied(item.detail); } } }
+    }
+}
+
+// What saving power gives, and what wears the battery out. Measured on this laptop.
+export struct RaceRow { name: string, value: string, share: float, ours: bool }
+export global Wearing {
+    // How long a full battery lasts with the help and without it. Empty until both were measured.
+    in property <[RaceRow]> race;
+    in property <string> race-text;
+    in property <[DaysRow]> days;
+    in property <string> text;
+    // It would be worth letting it stop at 80%.
+    in property <bool> rests-full;
+}
+
+export component SavedPower inherits Card {
+    title: "What saving gives here";
+    Body { text: Wearing.race-text; wrap: word-wrap; }
+    for item in Wearing.race: HorizontalLayout {
+        spacing: Tokens.s4;
+        accessible-role: list-item;
+        accessible-label: item.name + ": " + item.value;
+        Body { width: Tokens.value-column; text: item.name; color: Tokens.c.text; vertical-alignment: center; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Rectangle {
+                height: Tokens.s3;
+                Rectangle {
+                    x: 0px;
+                    width: parent.width * item.share;
+                    height: 100%;
+                    border-radius: Tokens.pen;
+                    background: item.ours ? Tokens.battery : Tokens.c.control;
+                    animate width { duration: Tokens.slow; easing: ease-out; }
+                }
+            }
+        }
+        Strong { width: Tokens.label-column; text: item.value; horizontal-alignment: right; vertical-alignment: center; }
+    }
+}
+
+export component WearsOut inherits Card {
+    title: "What wears it out";
+    detail: Wearing.text;
+    for item in Wearing.days: DayStrip { item: item; }
+    if Wearing.rests-full: Caption { text: "Windows has no switch for this, so Headroom cannot do it. The app of the maker often has one: MyASUS, Lenovo Vantage, MyDell, AcerSense or Samsung Settings."; font-weight: Tokens.regular; wrap: word-wrap; }
+}
+
+// On the Network page.
+export component DataUsed inherits Card {
+    HorizontalLayout {
+        spacing: Tokens.s4;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.s1;
+            Strong { text: "Data used"; }
+            Caption { text: Deeper.data-note; font-weight: Tokens.regular; wrap: word-wrap; }
+        }
+        VerticalLayout { alignment: center; Segmented { label: "Days to show"; options: ["Today", "7 days", "30 days"]; chosen: Deeper.data-span; choose(index) => { Deeper.choose-span(index); } } }
+    }
+    if Deeper.data-days.bars.length > 1: DayStrip { item: Deeper.data-days; }
+    VerticalLayout {
+        for item in Deeper.data-apps: RankLine { item: item; ranked: true; clicked => { Deeper.copied(item.detail); } }
+    }
+}

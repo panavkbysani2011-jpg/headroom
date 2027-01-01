@@ -1,0 +1,796 @@
+// Automatic help: what Headroom sees, thinks, does and remembers. Every number here was measured on this laptop.
+import { LookBack } from "past.slint";
+import { Results } from "results.slint";
+import { Names } from "../components/data.slint";
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Number, Rule, Panel, Icon, Shape, Status, StatusMark, Hero, Card, PageTitle } from "../components/basics.slint";
+import { Button, ButtonKind, Segmented } from "../components/controls.slint";
+import { EmptyState } from "../components/messages.slint";
+import { Live, FactRow, ExpectLine, PausedLine } from "../components/live.slint";
+import { PointCard } from "../components/hover.slint";
+
+// One stop of the loop. `state`: 0 not yet, 1 now, 2 done.
+export struct StopRow { name: string, value: string, state: int }
+// `lane` of an app: 0 goes first, 1 waits, 2 can wait when it gets tight, 3 is left alone.
+// One column of the strip. Heights are shares of the tallest one.
+export struct SlotRow { stutters: float, helps: float, text: string }
+export struct WhatIfRow { name: string, uses: string, times: string, share: float, chance: string, note: string, worth: bool, lane: int, busy: float }
+export struct EventRow { when: string, title: string, text: string, shape: Shape, status: Status, before: float, after: float, before-text: string, after-text: string, expected: string, moment: int, open: bool }
+// Who used what when it happened.
+export struct WhoRow { name: string, processor: string, traffic: string, memory: string, share: float }
+export struct CauseRow { name: string, count: string, share: float }
+export struct UsualRow { name: string, usual: string, now: string, low: float, high: float, at: float, odd: bool }
+export struct FoundRow { title: string, text: string, advice: string }
+// One value over the last days. The name of the day and the value are in `text`.
+export struct DayBar { share: float, text: string }
+export struct DaysRow { name: string, value: string, meaning: string, bars: [DayBar], unit: string }
+// The last minute and the next seconds of one thing. Shares, 0 to 1. `outlook` says it in words.
+export struct AheadRow { name: string, value: string, outlook: string, coming: bool, past: [float], next: [float], limit: float }
+// One thing of the last half hour, and one app that is open for sound.
+export struct JustRow { when: string, area: string, text: string }
+export struct SoundRow { name: string, key: string, text: string, level: float, muted: bool }
+export struct KnownRow { name: string, detail: string }
+
+export global Watchdog {
+    // At which hours of the week it stutters, in one sentence.
+    in property <string> week-text;
+    in property <bool> on: true;
+    in property <string> headline: "Getting ready";
+    in property <string> detail;
+    in property <[StopRow]> stops;
+    in property <[FactRow]> week;
+    in property <[SlotRow]> slots;
+    in property <[string]> hours;
+    in property <int> span;
+    in property <string> strip-text;
+    in property <[WhatIfRow]> what-if;
+    in property <string> what-if-note: "Looking at your apps";
+    // The newest lines of the record, whatever the filter says.
+    in property <[EventRow]> recent;
+    // What it did today, in one sentence. Empty on a quiet day.
+    in property <string> today;
+    // Only what Headroom did itself, for Home.
+    in property <[EventRow]> did;
+    // Which part of the page is open: 0 now, 1 looking back, 2 what it learned, 3 what stopped answering, 4 the results.
+    in-out property <int> part;
+    in property <[CauseRow]> causes;
+    // Windows that stopped answering: how many, each day, why, what is done about it, and the last ones.
+    in property <string> frozen-title: "Nothing stopped answering in the last 14 days";
+    in property <[DaysRow]> frozen-days;
+    in property <[CauseRow]> frozen-causes;
+    in property <[KnownRow]> frozen-does;
+    in property <[EventRow]> frozen-last;
+    in property <[EventRow]> events;
+    in property <int> filter;
+    in property <string> events-note;
+    in property <[UsualRow]> usual;
+    in property <[UsualRow]> habits;
+    in property <[FoundRow]> found;
+    // An app that does nothing any more, or empty. Yes ends it by force, no goes on waiting.
+    in property <string> stuck;
+    callback decide-stuck(bool);
+    // The text of a found trouble that the person has read.
+    callback seen(string);
+    in property <[CauseRow]> openings;
+    in property <string> guesses;
+    in property <[DaysRow]> days;
+    in property <[KnownRow]> known;
+    in property <[AheadRow]> ahead;
+    in property <string> ahead-note;
+    // The minute before the stop that is open. The number of a stop starts at 1, 0 means nothing was kept.
+    in property <[AheadRow]> moment-lines;
+    in property <[WhoRow]> moment-apps;
+    callback open-moment(int);
+    in property <[JustRow]> just;
+    in property <bool> just-more;
+    in-out property <bool> just-all;
+    in property <string> pushy;
+    callback more-just(bool);
+    in property <[SoundRow]> sounds;
+    in property <string> sound-note;
+    callback listen();
+    callback mute(string, bool);
+    in property <[FactRow]> later;
+    in property <[KnownRow]> omens;
+    in property <string> known-note;
+    in property <string> cost;
+    in property <string> fit;
+    callback choose-span(int);
+    callback choose-filter(int);
+    callback save();
+    callback forget();
+    callback turn-on();
+}
+
+export component Section inherits Card { @children }
+
+// A round mark on the line. Its look tells the state without colour too: empty, ringed, filled.
+component Stop inherits Rectangle {
+    in property <StopRow> item;
+    in property <int> number;
+    property <length> size: Tokens.control;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ": " + root.item.value + (root.item.state == 1 ? ", now" : root.item.state == 2 ? ", done" : ", not yet");
+    if root.item.state == 1: Rectangle {
+        property <float> wide: 1;
+        x: (parent.size - self.width) / 2;
+        y: (parent.size - self.height) / 2;
+        width: parent.size * self.wide;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Tokens.c.accent.with-alpha(16%);
+        property <bool> beat: Live.beat;
+        changed beat => { self.wide = self.beat ? 1.6 : 1.25; }
+        init => { self.wide = 1.4; }
+        animate wide { duration: Tokens.slow; easing: ease-out; }
+    }
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.size;
+        height: root.size;
+        border-radius: self.width / 2;
+        background: root.item.state == 1 ? Tokens.c.accent : Tokens.c.surface;
+        border-width: root.item.state == 0 ? Tokens.line : Tokens.focus;
+        border-color: root.item.state == 0 ? Tokens.c.control : Tokens.c.accent;
+        animate background { duration: Tokens.slow; easing: ease-out; }
+        Number { text: root.number; color: root.item.state == 1 ? Tokens.c.on-accent : root.item.state == 2 ? Tokens.c.accent : Tokens.c.text-3; }
+    }
+    VerticalLayout {
+        x: 0px;
+        y: root.size + Tokens.s2;
+        width: root.width - Tokens.s2;
+        height: self.preferred-height;
+        spacing: Tokens.s1;
+        Strong { text: root.item.name; color: root.item.state == 0 ? Tokens.c.text-3 : Tokens.c.text; }
+        Caption { text: root.item.value; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+}
+
+component Loop inherits Rectangle {
+    property <length> step: root.width / max(1, Watchdog.stops.length);
+    height: Tokens.control + Tokens.s7 + Tokens.s4;
+    accessible-role: list;
+    accessible-label: "What automatic help is doing";
+    for item[i] in Watchdog.stops: Rectangle {
+        x: i * root.step;
+        width: root.step;
+        height: 100%;
+        // The way to the next stop. It fills when this one is done.
+        if i < Watchdog.stops.length - 1: Rectangle {
+            x: Tokens.control + Tokens.s1;
+            y: Tokens.control / 2 - self.height / 2;
+            width: parent.width - Tokens.control - 2 * Tokens.s1;
+            height: Tokens.focus;
+            background: Tokens.c.rule;
+            Rectangle {
+                x: 0px;
+                width: item.state == 2 ? parent.width : 0px;
+                background: Tokens.c.accent;
+                animate width { duration: Tokens.slow; easing: ease-in-out; }
+            }
+        }
+        Stop { width: 100%; height: 100%; item: item; number: i + 1; }
+    }
+}
+
+// Four numbers in a row.
+// Stutters go up, help goes down, so the two never cover each other.
+component Strip inherits VerticalLayout {
+    spacing: Tokens.s1;
+    property <int> pointed: -1;
+    area := Rectangle {
+        height: Tokens.core * 1.4;
+        accessible-role: image;
+        accessible-label: Watchdog.strip-text;
+        property <length> step: self.width / max(1, Watchdog.slots.length);
+        property <length> half: self.height / 2;
+        for slot[i] in Watchdog.slots: Rectangle {
+            x: i * area.step;
+            width: area.step;
+            height: 100%;
+            background: root.pointed == i ? Tokens.hover : transparent;
+            if slot.stutters > 0: Rectangle {
+                width: max(Tokens.pen, parent.width - Tokens.pen);
+                height: max(Tokens.s1, (area.half - Tokens.s1) * slot.stutters);
+                y: area.half - self.height - Tokens.line;
+                background: Tokens.c.warning;
+                border-top-left-radius: Tokens.pen;
+                border-top-right-radius: Tokens.pen;
+            }
+            if slot.helps > 0: Rectangle {
+                width: max(Tokens.pen, parent.width - Tokens.pen);
+                height: max(Tokens.s1, (area.half - Tokens.s1) * slot.helps);
+                y: area.half + Tokens.line;
+                background: Tokens.c.good;
+                border-bottom-left-radius: Tokens.pen;
+                border-bottom-right-radius: Tokens.pen;
+            }
+        }
+        Rectangle { y: area.half - self.height / 2; height: Tokens.line; background: Tokens.c.control; }
+        TouchArea {
+            moved => { root.pointed = clamp(floor(self.mouse-x / area.step), 0, Watchdog.slots.length - 1); }
+            changed has-hover => { if (!self.has-hover) { root.pointed = -1; } else { root.pointed = clamp(floor(self.mouse-x / area.step), 0, Watchdog.slots.length - 1); } }
+        }
+        if root.pointed >= 0 && root.pointed < Watchdog.slots.length: PointCard {
+            y: 0px;
+            room: area.width;
+            at: (root.pointed + 0.5) * area.step;
+            gap: area.step;
+            value: Watchdog.slots[root.pointed].text;
+        }
+    }
+    Rectangle {
+        height: Tokens.s4;
+        for hour[i] in Watchdog.hours: Caption {
+            x: i == Watchdog.hours.length - 1 ? parent.width - self.width : i * parent.width / max(1, Watchdog.hours.length - 1) - (i == 0 ? 0px : self.width / 2);
+            text: hour;
+            font-weight: Tokens.regular;
+        }
+    }
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        VerticalLayout { alignment: center; Rectangle { width: Tokens.s2; height: Tokens.s2; background: Tokens.c.warning; } }
+        Caption { text: "Stutters (up)"; }
+        VerticalLayout { alignment: center; Rectangle { width: Tokens.s2; height: Tokens.s2; background: Tokens.c.good; } }
+        Caption { text: "Help (down)"; }
+        Caption { horizontal-stretch: 1; min-width: 0px; overflow: elide; horizontal-alignment: right; font-weight: Tokens.regular; text: Watchdog.strip-text; }
+    }
+}
+
+component Bar inherits Rectangle {
+    in property <float> share;
+    in property <color> ink: Tokens.c.accent;
+    height: Tokens.meter;
+    border-radius: self.height / 2;
+    background: Tokens.c.rule;
+    Rectangle {
+        x: 0px;
+        width: parent.width * clamp(root.share, 0, 1);
+        border-radius: parent.border-radius;
+        background: root.ink;
+        animate width { duration: Tokens.slow; easing: ease-out; }
+    }
+}
+
+// One app and what happens to it. The sign and the word say it, the colour only helps.
+component LaneLine inherits HorizontalLayout {
+    in property <WhatIfRow> item;
+    in property <bool> narrow;
+    spacing: Tokens.s4;
+    padding-top: Tokens.s2;
+    padding-bottom: Tokens.s2;
+    padding-left: Tokens.s3;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ", " + root.item.uses + ". " + root.item.note;
+    VerticalLayout {
+        width: Tokens.value-column * 1.4;
+        alignment: center;
+        Strong { text: root.item.name; min-width: 0px; overflow: elide; }
+    }
+    if !root.narrow: VerticalLayout {
+        width: Tokens.value-column;
+        alignment: center;
+        Bar { share: root.item.busy; ink: root.item.lane == 0 ? Tokens.c.accent : Tokens.c.control; }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        Body { text: root.item.note; wrap: word-wrap; color: Tokens.c.text; }
+        Caption { text: root.item.uses; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+    }
+}
+
+// The head of one lane, with the way it takes drawn as a sign.
+component LaneHead inherits HorizontalLayout {
+    in property <int> lane;
+    spacing: Tokens.s2;
+    padding-top: Tokens.s3;
+    padding-bottom: Tokens.s1;
+    VerticalLayout { alignment: center; Icon {
+        shape: root.lane == 0 ? Shape.play : root.lane == 1 ? Shape.pause : root.lane == 2 ? Shape.down : Shape.shield;
+        ink: root.lane == 0 ? Tokens.c.accent : root.lane == 1 ? Tokens.c.warning : Tokens.c.text-3;
+    } }
+    Strong { text: root.lane == 0 ? "Full power" : root.lane == 1 ? "Slowed down now" : root.lane == 2 ? "Would be slowed down when it gets tight" : "Left alone"; }
+}
+
+export component EventLine inherits HorizontalLayout {
+    in property <EventRow> item;
+    in property <bool> narrow;
+    spacing: Tokens.s3;
+    padding-top: Tokens.s2;
+    padding-bottom: Tokens.s2;
+    accessible-role: list-item;
+    accessible-label: root.item.when + ". " + root.item.title + ". " + root.item.text;
+    VerticalLayout { alignment: start; padding-top: Tokens.line; Icon { shape: root.item.shape; ink: root.item.status == Status.good ? Tokens.c.good : root.item.status == Status.warning ? Tokens.c.warning : Tokens.c.text-2; } }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: Tokens.s1;
+        HorizontalLayout {
+            spacing: Tokens.s2;
+            Strong { text: root.item.title; horizontal-stretch: 1; min-width: 0px; overflow: elide; }
+            Caption { text: root.item.when; font-weight: Tokens.regular; }
+        }
+        Caption { text: root.item.text; font-weight: Tokens.regular; wrap: word-wrap; }
+        if root.item.expected != "": Caption { text: root.item.expected; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+    if !root.narrow: VerticalLayout {
+        width: Tokens.value-column * 1.4;
+        spacing: Tokens.s1;
+        alignment: start;
+        if root.item.before-text != "": HorizontalLayout {
+            spacing: Tokens.s2;
+            Caption { width: Tokens.s7; text: "Before"; }
+            VerticalLayout { alignment: center; horizontal-stretch: 1; Bar { share: root.item.before; ink: Tokens.c.control; } }
+            Number { width: Tokens.core; text: root.item.before-text; font-size: Tokens.caption; horizontal-alignment: right; }
+        }
+        if root.item.before-text != "": HorizontalLayout {
+            spacing: Tokens.s2;
+            Caption { width: Tokens.s7; text: "After"; }
+            VerticalLayout { alignment: center; horizontal-stretch: 1; Bar { share: root.item.after; ink: Tokens.c.good; } }
+            Number { width: Tokens.core; text: root.item.after-text; font-size: Tokens.caption; horizontal-alignment: right; }
+        }
+    }
+}
+
+// A band for what is usual here, and a mark for now.
+export component UsualLine inherits HorizontalLayout {
+    in property <UsualRow> item;
+    in property <bool> narrow;
+    spacing: Tokens.s4;
+    padding-top: Tokens.s1;
+    padding-bottom: Tokens.s1;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ". " + root.item.usual + ". " + root.item.now;
+    Strong { width: Tokens.value-column; text: root.item.name; vertical-alignment: center; wrap: word-wrap; }
+    if !root.narrow: VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        Rectangle {
+            height: Tokens.icon;
+            Rectangle { y: (parent.height - self.height) / 2; height: Tokens.line; background: Tokens.c.control; }
+            if root.item.high > 0: Rectangle {
+                x: parent.width * root.item.low;
+                width: max(Tokens.s1, parent.width * (root.item.high - root.item.low));
+                y: (parent.height - self.height) / 2;
+                height: Tokens.s2;
+                border-radius: Tokens.r1;
+                background: Tokens.c.accent.with-alpha(30%);
+            }
+            if root.item.at >= 0: Rectangle {
+                x: clamp(parent.width * root.item.at - self.width / 2, 0px, parent.width - self.width);
+                width: Tokens.s1;
+                border-radius: Tokens.pen;
+                background: root.item.odd ? Tokens.c.warning : Tokens.c.text;
+                animate x { duration: Tokens.slow; easing: ease-out; }
+            }
+        }
+    }
+    VerticalLayout {
+        width: Tokens.value-column * 1.4;
+        alignment: center;
+        Caption { text: root.item.usual; font-weight: Tokens.regular; wrap: word-wrap; }
+        Caption { text: root.item.now; wrap: word-wrap; }
+    }
+}
+
+// The name and the newest value at the left, one bar for each day at the right.
+export component DayStrip inherits HorizontalLayout {
+    in property <DaysRow> item;
+    property <int> pointed: -1;
+    spacing: Tokens.s4;
+    VerticalLayout {
+        width: Tokens.value-column * 1.4;
+        spacing: Tokens.s1;
+        Caption { text: root.item.name; }
+        Title { text: root.item.value; }
+        Caption { text: root.item.meaning; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+    area := Rectangle {
+        horizontal-stretch: 1;
+        height: Tokens.core;
+        accessible-role: image;
+        accessible-label: root.item.name + " over " + root.item.bars.length + " " + root.item.unit + ", now " + root.item.value;
+        // Few days stay narrow, so two of them do not look like two walls.
+        property <length> step: min(self.width / max(1, root.item.bars.length), Tokens.s4);
+        property <length> from: self.width - self.step * root.item.bars.length;
+        for bar[i] in root.item.bars: Rectangle {
+            x: area.from + i * area.step;
+            width: area.step - Tokens.pen;
+            height: bar.share > 0 ? max(Tokens.pen, area.height * bar.share) : Tokens.line;
+            y: area.height - self.height;
+            border-top-left-radius: Tokens.pen;
+            border-top-right-radius: Tokens.pen;
+            background: bar.share > 0 ? (root.pointed == i ? Tokens.c.text : Tokens.c.accent) : Tokens.c.control;
+        }
+        TouchArea {
+            property <int> at: floor((self.mouse-x - area.from) / area.step);
+            moved => { root.pointed = self.at; }
+            changed has-hover => { root.pointed = self.has-hover ? self.at : -1; }
+        }
+        if root.pointed >= 0 && root.pointed < root.item.bars.length: PointCard {
+            y: 0px;
+            room: area.width;
+            at: area.from + (root.pointed + 0.5) * area.step;
+            gap: area.step;
+            value: root.item.bars[root.pointed].text;
+        }
+    }
+}
+
+// Full bars are the last minute, pale bars are where it leads, the line is where people start to feel it.
+component AheadLine inherits HorizontalLayout {
+    in property <AheadRow> item;
+    in property <bool> narrow;
+    spacing: Tokens.s4;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ", " + root.item.value + ". " + root.item.outlook;
+    VerticalLayout {
+        width: Tokens.value-column * 1.4;
+        alignment: center;
+        spacing: Tokens.s1;
+        Strong { text: root.item.name; }
+        Number { text: root.item.value; }
+    }
+    if !root.narrow: area := Rectangle {
+        horizontal-stretch: 1;
+        height: Tokens.core;
+        property <int> count: root.item.past.length + root.item.next.length;
+        property <length> step: self.width / max(1, self.count);
+        for value[i] in root.item.past: Rectangle {
+            x: i * area.step;
+            width: max(Tokens.line, area.step - Tokens.pen);
+            height: max(Tokens.line, area.height * value);
+            y: area.height - self.height;
+            background: value >= root.item.limit ? Tokens.c.warning : Tokens.c.accent;
+        }
+        for value[i] in root.item.next: Rectangle {
+            x: (root.item.past.length + i) * area.step;
+            width: max(Tokens.line, area.step - Tokens.pen);
+            height: max(Tokens.line, area.height * value);
+            y: area.height - self.height;
+            background: (value >= root.item.limit ? Tokens.c.warning : Tokens.c.accent).with-alpha(35%);
+        }
+        Rectangle { y: area.height * (1 - root.item.limit); height: Tokens.line; background: Tokens.c.control; }
+        Rectangle { x: root.item.past.length * area.step - Tokens.line; width: Tokens.line; background: Tokens.c.text; }
+    }
+    VerticalLayout {
+        width: root.narrow ? self.preferred-width : Tokens.value-column * 1.6;
+        horizontal-stretch: root.narrow ? 1 : 0;
+        alignment: center;
+        if root.item.coming: HorizontalLayout {
+            spacing: Tokens.s2;
+            VerticalLayout { alignment: start; StatusMark { status: Status.warning; } }
+            Text { horizontal-stretch: 1; min-width: 0px; text: root.item.outlook; color: Tokens.c.warning; font-size: Tokens.caption; font-weight: Tokens.medium; wrap: word-wrap; }
+        }
+        if !root.item.coming: Caption { text: root.item.outlook; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+}
+
+component MomentPart inherits VerticalLayout {
+    in property <bool> narrow;
+    padding-left: Tokens.s5;
+    padding-bottom: Tokens.s4;
+    spacing: Tokens.s4;
+    Caption { text: "The minute before it happened. The thin line is where people start to feel it."; font-weight: Tokens.regular; wrap: word-wrap; }
+    for item in Watchdog.moment-lines: AheadLine { item: item; narrow: root.narrow; }
+    if Watchdog.moment-apps.length > 0: Caption { text: "Who did most at that moment"; }
+    VerticalLayout {
+        spacing: Tokens.s2;
+        for item in Watchdog.moment-apps: HorizontalLayout {
+            spacing: Tokens.s4;
+            accessible-role: list-item;
+            accessible-label: item.name + ". Processor " + item.processor + ", reads and writes " + item.traffic + ", memory " + item.memory;
+            Body { width: Tokens.value-column * 1.4; text: item.name; color: Tokens.c.text; overflow: elide; }
+            if !root.narrow: VerticalLayout { horizontal-stretch: 1; alignment: center; Bar { share: item.share; } }
+            Number { width: Tokens.core; text: item.processor; horizontal-alignment: right; }
+            Number { width: Tokens.label-column; text: item.traffic; horizontal-alignment: right; }
+            Number { width: Tokens.label-column; text: item.memory; horizontal-alignment: right; }
+        }
+    }
+}
+
+export component WatchdogScreen inherits VerticalLayout {
+    in property <bool> narrow;
+    in property <bool> advanced;
+    callback ask-forget();
+    callback open-history();
+    callback open-settings();
+    callback slow-now();
+    spacing: Tokens.s5;
+    VerticalLayout {
+        spacing: Tokens.s2;
+        HorizontalLayout {
+            PageTitle { shape: Shape.watchdog; text: "Automatic help"; horizontal-stretch: 1; }
+            Button { text: "It is slow right now"; enabled: Watchdog.on; clicked => { root.slow-now(); } }
+        }
+        Body { text: "Keeps the app you use fast. It learns how you use this laptop, sees lag coming, and acts by itself. You do not have to do anything. What does not help is taken back."; wrap: word-wrap; }
+    }
+    if Watchdog.stuck != "": Panel {
+        VerticalLayout {
+            padding: Tokens.pad;
+            spacing: Tokens.s3;
+            StatusMark { status: Status.danger; text: Names.plain(Watchdog.stuck) + " does not answer any more"; }
+            Body { text: "It has done almost nothing for a minute, so it will hardly come back. Ending it closes it at once. Anything in it that is not saved is lost."; wrap: word-wrap; color: Tokens.c.text; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Tokens.s2;
+                Button { text: "Keep waiting"; kind: ButtonKind.primary; clicked => { Watchdog.decide-stuck(false); } }
+                Button { text: "End it now"; clicked => { Watchdog.decide-stuck(true); } }
+            }
+        }
+    }
+    Panel {
+        VerticalLayout {
+            padding: Tokens.s5;
+            spacing: Tokens.s5;
+            VerticalLayout {
+                spacing: Tokens.s1;
+                Hero { text: Watchdog.headline; accessible-live-region: polite; }
+                if Watchdog.detail != "": Body { text: Watchdog.detail; wrap: word-wrap; }
+            }
+            if Watchdog.on: Loop { }
+            if !Watchdog.on: HorizontalLayout { alignment: start; Button { text: "Turn on automatic help"; kind: ButtonKind.primary; clicked => { Watchdog.turn-on(); } } }
+        }
+    }
+    for item in Watchdog.found: Panel {
+        VerticalLayout {
+            padding: Tokens.pad;
+            spacing: Tokens.s2;
+            StatusMark { status: Status.warning; text: item.title; }
+            Body { text: item.text; wrap: word-wrap; color: Tokens.c.text; }
+            Body { text: item.advice; wrap: word-wrap; }
+            HorizontalLayout {
+                alignment: start;
+                Button { text: "I have seen it"; accessible-label: "I have seen it: " + item.title; clicked => { Watchdog.seen(item.text); } }
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Segmented { label: "Part of the page"; options: ["Now", "Results", "Look back", "Learned", "Not responding"]; chosen: Watchdog.part == 0 ? 0 : Watchdog.part == 4 ? 1 : Watchdog.part + 1; choose(index) => { Watchdog.part = index == 0 ? 0 : index == 1 ? 4 : index - 1; } }
+    }
+    if Watchdog.part == 0: VerticalLayout {
+        spacing: Tokens.s5;
+        if Watchdog.on: Section {
+            title: "What you will open next";
+            detail: Live.expects-note;
+            for item in Live.expects: ExpectLine { item: item; }
+            for app in Live.paused: PausedLine { app: app; }
+        }
+        if !Watchdog.on && Live.paused.length > 0: Card { for app in Live.paused: PausedLine { app: app; } }
+        if Watchdog.on && root.advanced: Section {
+            title: "Who gets the power right now";
+            detail: "Every app that uses something worth sharing. The bar is its part of the processor.";
+            if Watchdog.what-if.length == 0: Body { text: Watchdog.what-if-note; }
+            VerticalLayout {
+                for item[i] in Watchdog.what-if: VerticalLayout {
+                    if i == 0 || Watchdog.what-if[i - 1].lane != item.lane: VerticalLayout {
+                        if i > 0: Rule { }
+                        LaneHead { lane: item.lane; }
+                    }
+                    LaneLine { item: item; narrow: root.narrow; }
+                }
+            }
+        }
+        if Watchdog.on && Watchdog.ahead.length > 0: Section {
+            title: "What comes next";
+            detail: "The first line is the trained model. Below it, the last minute and the next 30 seconds if it goes on like this. The thin line is where people start to feel it. " + Watchdog.ahead-note;
+            for item in Watchdog.ahead: AheadLine { item: item; narrow: root.narrow; }
+            for item in Watchdog.later: HorizontalLayout {
+                spacing: Tokens.s4;
+                accessible-role: list-item;
+                accessible-label: item.name + ", " + item.value + ". " + item.meaning;
+                VerticalLayout {
+                    width: Tokens.value-column * 1.4;
+                    alignment: start;
+                    spacing: Tokens.s1;
+                    Strong { text: item.name; }
+                    Number { text: item.value; }
+                }
+                VerticalLayout { horizontal-stretch: 1; alignment: center; Caption { text: item.meaning; font-weight: Tokens.regular; wrap: word-wrap; } }
+            }
+            for item in Watchdog.omens: VerticalLayout {
+                spacing: Tokens.s1;
+                accessible-role: list-item;
+                accessible-label: item.name + ". " + item.detail;
+                Strong { text: item.name; min-width: 0px; overflow: elide; }
+                Caption { text: item.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+        }
+        Section {
+            title: "Latest decisions";
+            detail: "Also when it decided to do nothing.";
+            if Watchdog.recent.length == 0: Body { text: "None yet. A line appears here when something gets slow, when Headroom steps in, and when it decides to leave things alone."; wrap: word-wrap; }
+            VerticalLayout {
+                for item[i] in Watchdog.recent: VerticalLayout {
+                    if i > 0: Rule { }
+                    EventLine { item: item; narrow: root.narrow; }
+                }
+            }
+            if Watchdog.recent.length > 0: HorizontalLayout {
+                alignment: start;
+                Button { text: "See all of them"; clicked => { Watchdog.part = 1; } }
+            }
+        }
+        Section {
+            title: "What just happened?";
+            detail: "The last half hour, newest first. Names of apps only. It is kept in memory and gone when Headroom ends.";
+            if Watchdog.just.length == 0: Body { text: "Nothing that you would notice. A window that jumps in front, a lost network, a charger that comes off or sound that moves shows up here."; wrap: word-wrap; }
+            VerticalLayout {
+                for item in Watchdog.just: HorizontalLayout {
+                    spacing: Tokens.s4;
+                    padding-top: Tokens.s1;
+                    padding-bottom: Tokens.s1;
+                    accessible-role: list-item;
+                    accessible-label: item.when + ", " + item.area + ". " + item.text;
+                    Caption { width: Tokens.label-column * 1.2; text: item.when; font-weight: Tokens.regular; }
+                    if !root.narrow: Caption { width: Tokens.label-column; text: item.area; }
+                    Body { horizontal-stretch: 1; text: item.text; color: Tokens.c.text; wrap: word-wrap; }
+                }
+            }
+            if Watchdog.pushy != "": Caption { text: Watchdog.pushy; font-weight: Tokens.regular; wrap: word-wrap; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Tokens.s2;
+                Button { text: "Who makes this noise?"; clicked => { Watchdog.listen(); } }
+                if Watchdog.just-more: Button { text: Watchdog.just-all ? "Show less" : "Show all"; kind: ButtonKind.quiet; clicked => { Watchdog.more-just(!Watchdog.just-all); } }
+            }
+            if Watchdog.sound-note != "": Caption { text: Watchdog.sound-note; font-weight: Tokens.regular; wrap: word-wrap; accessible-live-region: polite; }
+            for item in Watchdog.sounds: HorizontalLayout {
+                spacing: Tokens.s4;
+                accessible-role: list-item;
+                accessible-label: item.name + ". " + item.text;
+                VerticalLayout {
+                    width: Tokens.value-column * 1.4;
+                    alignment: center;
+                    spacing: Tokens.s1;
+                    Strong { text: item.name; min-width: 0px; overflow: elide; }
+                    Caption { text: item.text; font-weight: Tokens.regular; }
+                }
+                VerticalLayout { horizontal-stretch: 1; alignment: center; Bar { share: item.muted ? 0 : item.level; } }
+                VerticalLayout { alignment: center; Button { text: item.muted ? "Let it sound again" : "Mute"; accessible-label: self.text + ": " + item.name; clicked => { Watchdog.mute(item.key, !item.muted); } } }
+            }
+        }
+    }
+    if Watchdog.part == 1: VerticalLayout {
+        spacing: Tokens.s5;
+        LookBack { week-text: Watchdog.week-text; }
+        Section {
+            title: "When it happened";
+            HorizontalLayout {
+                alignment: start;
+                Segmented { label: "Time shown"; options: ["24 hours", "30 days"]; chosen: Watchdog.span; choose(index) => { Watchdog.choose-span(index); } }
+            }
+            Strip { }
+        }
+        if Watchdog.causes.length > 0: Section {
+            title: "What held it up in the last 30 days";
+            for item in Watchdog.causes: HorizontalLayout {
+                spacing: Tokens.s4;
+                accessible-role: list-item;
+                accessible-label: item.name + ", " + item.count;
+                Body { width: Tokens.value-column * 1.4; text: item.name; color: Tokens.c.text; }
+                VerticalLayout { horizontal-stretch: 1; alignment: center; Bar { share: item.share; } }
+                Number { width: Tokens.label-column; text: item.count; horizontal-alignment: right; }
+            }
+        }
+        if Watchdog.days.length > 0: Section {
+            title: "Day by day";
+            detail: "The last 30 days, today at the right. Point at a day to see its number.";
+            for item in Watchdog.days: DayStrip { item: item; }
+        }
+        Section {
+            title: "Everything it noticed and did";
+            detail: Watchdog.events-note;
+            HorizontalLayout {
+                alignment: start;
+                Segmented { label: "Show"; options: ["All", "Stutters", "Help", "Slow troubles"]; chosen: Watchdog.filter; choose(index) => { Watchdog.choose-filter(index); } }
+            }
+            if Watchdog.events.length == 0: EmptyState { shape: Shape.watchdog; title: "Nothing here yet"; detail: "Lines appear when something stutters or when help was tried. An empty list is good news."; }
+            VerticalLayout {
+                for item[i] in Watchdog.events: VerticalLayout {
+                    if i > 0: Rule { }
+                    EventLine { item: item; narrow: root.narrow; }
+                    if item.moment > 0: HorizontalLayout {
+                        alignment: start;
+                        padding-left: Tokens.s5;
+                        padding-bottom: Tokens.s2;
+                        Button { text: item.open ? "Close" : "What was going on?"; accessible-label: (item.open ? "Close: " : "What was going on? ") + item.title + ", " + item.when; kind: ButtonKind.quiet; clicked => { Watchdog.open-moment(item.moment); } }
+                    }
+                    if item.open: MomentPart { narrow: root.narrow; }
+                }
+            }
+        }
+    }
+    if Watchdog.part == 4: Results { narrow: root.narrow; }
+    if Watchdog.part == 3: VerticalLayout {
+        spacing: Tokens.s5;
+        Section {
+            title: Watchdog.frozen-title;
+            detail: "Counted when a window gives no answer for 5 seconds. Windows then writes “Not responding”. Parts of Windows count too.";
+            for item in Watchdog.frozen-days: DayStrip { item: item; }
+        }
+        if Watchdog.frozen-causes.length > 0: Section {
+            title: "What was overloaded";
+            detail: "Headroom looks at memory, drive, processor and heat in the 15 seconds before and until the window answers again.";
+            for item in Watchdog.frozen-causes: HorizontalLayout {
+                spacing: Tokens.s4;
+                accessible-role: list-item;
+                accessible-label: item.name + ", " + item.count;
+                Body { width: Tokens.value-column * 1.4; text: item.name; color: Tokens.c.text; wrap: word-wrap; }
+                VerticalLayout { horizontal-stretch: 1; alignment: center; Bar { share: item.share; } }
+                Number { width: Tokens.label-column; text: item.count; horizontal-alignment: right; }
+            }
+        }
+        Section {
+            title: "What Headroom does so it happens less";
+            detail: Watchdog.on ? "By itself. It follows from the freezes on this laptop and changes with them." : "Automatic help is off, so none of this happens now.";
+            for item in Watchdog.frozen-does: VerticalLayout {
+                spacing: Tokens.s1;
+                accessible-role: list-item;
+                accessible-label: item.name + ". " + item.detail;
+                Strong { text: item.name; wrap: word-wrap; }
+                Caption { text: item.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+        }
+        if Watchdog.frozen-last.length > 0: Section {
+            title: "The last ones";
+            VerticalLayout {
+                for item[i] in Watchdog.frozen-last: VerticalLayout {
+                    if i > 0: Rule { }
+                    EventLine { item: item; narrow: root.narrow; }
+                }
+            }
+        }
+    }
+    if Watchdog.part == 2: VerticalLayout {
+        spacing: Tokens.s5;
+        Section {
+            title: "What this laptop taught it";
+            detail: Watchdog.known-note;
+            if Watchdog.guesses != "": Body { text: Watchdog.guesses; wrap: word-wrap; }
+            for item in Watchdog.known: VerticalLayout {
+                spacing: Tokens.s1;
+                accessible-role: list-item;
+                accessible-label: item.name + ". " + item.detail;
+                Strong { text: item.name; min-width: 0px; overflow: elide; }
+                Caption { text: item.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+        }
+        if Watchdog.openings.length > 0: Section {
+            title: "Apps that take longest to open";
+            detail: "Usual time from the start of the app to its window. Newer times count more, so a change shows soon.";
+            for item in Watchdog.openings: HorizontalLayout {
+                spacing: Tokens.s4;
+                accessible-role: list-item;
+                accessible-label: item.name + ", " + item.count;
+                Body { width: Tokens.value-column * 1.4; text: item.name; color: Tokens.c.text; overflow: elide; }
+                VerticalLayout { horizontal-stretch: 1; alignment: center; Bar { share: item.share; } }
+                Number { width: Tokens.label-column; text: item.count; horizontal-alignment: right; }
+            }
+        }
+        Section {
+            title: "What is usual on this laptop";
+            detail: "The band holds the usual range, from the middle to what 95 of 100 readings stay under. The mark is now. Older readings slowly count less." + (Watchdog.fit == "" ? "" : " " + Watchdog.fit);
+            for item in Watchdog.usual: UsualLine { item: item; narrow: root.narrow; }
+        }
+        if Watchdog.habits.length > 0: Section {
+            title: "What your largest apps usually hold";
+            detail: "Each app is compared with itself. If one holds at least twice its usual for five minutes, and that is enough to slow this laptop down, it is written down.";
+            for item in Watchdog.habits: UsualLine { item: item; narrow: root.narrow; }
+        }
+        Section {
+            title: "Your data";
+            detail: "All of this is one file on this laptop. Nothing is sent anywhere. Lines are deleted after 90 days. With its window closed, Headroom may use half a percent of the processor. If it needs more, it looks less often and writes that down." + (Watchdog.cost == "" ? "" : " " + Watchdog.cost);
+            HorizontalLayout {
+                alignment: start;
+                spacing: Tokens.s2;
+                Button { text: "Save as a table"; clicked => { Watchdog.save(); } }
+                Button { text: "See what was changed"; clicked => { root.open-history(); } }
+                Button { text: "Settings"; clicked => { root.open-settings(); } }
+                Button { text: "Forget everything"; kind: ButtonKind.quiet; clicked => { root.ask-forget(); } }
+            }
+        }
+    }
+}

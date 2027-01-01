@@ -1,0 +1,429 @@
+import { Tokens, Modal } from "../tokens.slint";
+import { Caption, Heading, Body, Panel, Badge, Shape } from "basics.slint";
+import { Button, IconButton, Segmented } from "controls.slint";
+import { PointCard } from "hover.slint";
+
+export enum Series { memory, processor, disk, download, upload, graphics, battery, heat, speed, power }
+
+// The point of a line nearest to the pointer. `x` and `share` run from 0 to 1. `event` is what Headroom did just then.
+export struct Spot { x: float, share: float, known: bool, value: string, moment: string, event: string }
+// A moment with its words.
+export struct Tick { at: float, text: string }
+export struct Stats { low: string, average: string, high: string }
+// What was marked in a graph.
+export struct Marked { length: string, low: string, average: string, high: string }
+// The apps that used the most at one moment, one in each line.
+export struct Who { about: string, names: string, amounts: string }
+
+// Worked out in Rust. Every chart shares one stretch of time and one pointer,
+// so the same moment can be compared across charts.
+export global Charts {
+    // Goes up with every reading, so the lines are drawn again.
+    in property <int> tick;
+    // Seconds shown, and how long ago the right edge is.
+    in property <float> span: 120;
+    in property <float> ago;
+    in property <bool> live: true;
+    // 0 at the left edge, 1 at the right, below 0 when nothing is pointed at.
+    in-out property <float> pointer: -1;
+    // Path commands in pixels: width, height, and 0 for the line, 1 for the area below it, 2 up to the short peaks,
+    // 3 for dashes where readings are missing.
+    pure callback path(Series, Series, float, float, int, int, float, float) -> string;
+    // The middle of the short stretch of time at this place.
+    pure callback snap(float, int, float, float) -> float;
+    pure callback spot(Series, Series, float, int, float, float) -> Spot;
+    pure callback who(Series, float, int, float, float) -> Who;
+    // One core: on average and at most, over the last minutes.
+    pure callback core(int, int) -> string;
+    // The apps that use the most now, for a tile.
+    pure callback most(Series, int) -> Who;
+    // Counts up with the time on show, so what is drawn can glide to its new place and does not jump.
+    in property <float> clock;
+    // The moments that get a name below a graph.
+    pure callback ticks(float, float) -> [Tick];
+    // When Headroom made room, in the time shown.
+    pure callback events(int, float, float) -> [float];
+    pure callback stats(Series, int, float, float) -> Stats;
+    // Between two places of the graph.
+    pure callback measure(Series, int, float, float, float, float) -> Marked;
+    pure callback summary(Series, int, float, float) -> string;
+    // The number at this share of the height.
+    pure callback scale(Series, Series, float, int, float, float) -> string;
+    callback zoom(float, float);
+    callback pan(float);
+    callback show-span(float);
+    callback set-live(bool);
+    // Opens the last 30 days, of the memory or of the processor.
+    callback look-back(bool);
+    callback save-readings();
+}
+
+// The colour and the picture of each line, the same on every page.
+export global Lined {
+    pure public function ink(series: Series) -> color {
+        series == Series.memory ? Tokens.memory
+        : series == Series.disk ? Tokens.storage
+        : series == Series.battery ? Tokens.battery
+        : series == Series.download ? Tokens.network
+        : series == Series.upload ? Tokens.upload
+        : series == Series.graphics ? Tokens.graphics
+        : series == Series.heat ? Tokens.heat
+        : series == Series.speed ? Tokens.pace
+        : series == Series.power ? Tokens.power
+        : Tokens.processor
+    }
+    pure public function shape(series: Series) -> Shape {
+        series == Series.memory ? Shape.memory
+        : series == Series.disk ? Shape.storage
+        : series == Series.battery || series == Series.power ? Shape.battery
+        : series == Series.download || series == Series.upload ? Shape.network
+        : series == Series.graphics ? Shape.screen
+        : Shape.processor
+    }
+}
+
+component Line inherits Rectangle {
+    in property <Series> series;
+    // Sets the scale together with `series`.
+    in property <Series> beside: root.series;
+    in property <bool> filled;
+    in property <color> ink: Lined.ink(root.series);
+    clip: true;
+    // In pixels. A Path keeps its shape, so a line needs the space inside the pen.
+    property <float> across: max(1, root.width / Tokens.line);
+    property <float> tall: max(1, root.height / Tokens.line);
+    property <float> inside-across: max(1, (root.width - Tokens.pen) / Tokens.line);
+    property <float> inside-tall: max(1, (root.height - Tokens.pen) / Tokens.line);
+    // A new reading moves everything to the left. Only that small step glides, a change of zoom does not. It goes on in
+    // whole pixels, a few times a second: an animation paints 60 times a second for the same four pixels, and that took
+    // seven times as much of the processor.
+    property <float> clock: Charts.clock;
+    property <float> shown;
+    property <bool> near: Charts.live && Tokens.glide > 0ms && root.clock > root.shown && root.clock - root.shown < 6;
+    property <float> behind: root.near ? root.clock - root.shown : 0;
+    property <float> pixel: Charts.span / root.across;
+    init => { root.shown = Charts.clock; }
+    Timer {
+        interval: 100ms;
+        running: root.clock != root.shown;
+        triggered => { root.shown = root.near && root.behind > root.pixel ? root.shown + max(root.pixel, root.behind * 0.3) : root.clock; }
+    }
+    property <length> late: root.behind / Charts.span * root.width;
+    // Short peaks that the average hides, as a faint shadow behind.
+    if root.filled: Path {
+        x: root.late;
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.across;
+        viewbox-height: root.tall;
+        commands: Charts.path(root.series, root.beside, root.across, root.tall, 2, Charts.tick, Charts.span, Charts.ago);
+        fill: root.ink.with-alpha(16%);
+        stroke-width: 0px;
+    }
+    if root.filled: Path {
+        x: root.late;
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.across;
+        viewbox-height: root.tall;
+        commands: Charts.path(root.series, root.beside, root.across, root.tall, 1, Charts.tick, Charts.span, Charts.ago);
+        // Strongest just below the line.
+        fill: Tokens.plain ? root.ink.with-alpha(15%) : @linear-gradient(180deg, root.ink.with-alpha(46%) 0%, root.ink.with-alpha(5%) 100%);
+        stroke-width: 0px;
+    }
+    // Where readings are missing for a moment, dashes lead on to the next one. The line never just stops.
+    Path {
+        x: root.late;
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.inside-across;
+        viewbox-height: root.inside-tall;
+        commands: Charts.path(root.series, root.beside, root.inside-across, root.inside-tall, 3, Charts.tick, Charts.span, Charts.ago);
+        stroke: root.ink.with-alpha(60%);
+        stroke-width: Tokens.pen;
+        fill: transparent;
+    }
+    Path {
+        x: root.late;
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.inside-across;
+        viewbox-height: root.inside-tall;
+        commands: Charts.path(root.series, root.beside, root.inside-across, root.inside-tall, 0, Charts.tick, Charts.span, Charts.ago);
+        stroke: root.ink;
+        stroke-width: Tokens.pen;
+        fill: transparent;
+    }
+}
+
+// A small line without controls, for tiles.
+export component Spark inherits Line {
+    height: Tokens.spark;
+    filled: true;
+}
+
+// A ring of the page around a dot of the line, so the dot can be seen on top of the line.
+component Spotted inherits Rectangle {
+    in property <Spot> spot;
+    in property <color> ink;
+    in property <length> across;
+    in property <length> tall;
+    x: root.spot.x * root.across - self.width / 2;
+    y: (1 - root.spot.share) * root.tall - self.height / 2;
+    width: Tokens.dot + 2 * Tokens.pen;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: Tokens.c.surface;
+    Rectangle { width: Tokens.dot; height: self.width; border-radius: self.width / 2; background: root.ink; }
+}
+
+// One number with its name above it.
+component Stat inherits VerticalLayout {
+    in property <string> name;
+    in property <string> value;
+    alignment: center;
+    Caption { text: root.name; font-weight: Tokens.regular; }
+    Text { text: root.value == "" ? "–" : root.value; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; }
+}
+
+export component LiveChart inherits Panel {
+    in property <string> title;
+    in property <string> value;
+    in property <Series> series;
+    // A second line on the same scale. Same as `series` when there is none.
+    in property <Series> beside: root.series;
+    in property <string> hint;
+    property <bool> pair: root.beside != root.series;
+    property <bool> pointed: Charts.pointer >= 0;
+    property <Spot> spot: root.pointed ? Charts.spot(root.series, root.beside, Charts.pointer, Charts.tick, Charts.span, Charts.ago) : { x: 0, share: 0, known: false, value: "", moment: "", event: "" };
+    property <Spot> spot-beside: root.pointed && root.pair ? Charts.spot(root.beside, root.series, Charts.pointer, Charts.tick, Charts.span, Charts.ago) : { x: 0, share: 0, known: false, value: "", moment: "", event: "" };
+    // The chart under the pointer says it all. Others show the same moment with their dot only.
+    property <bool> here;
+    property <Who> who: root.pointed && root.here ? Charts.who(root.series, Charts.pointer, Charts.tick, Charts.span, Charts.ago) : { about: "", names: "", amounts: "" };
+    property <color> ink: Lined.ink(root.series);
+    // The page decides the width, never the words.
+    min-width: 0px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    property <bool> tight: root.width < Tokens.sidebar * 2.6;
+    // Shares are easier to read with a line at every quarter.
+    property <bool> shares: root.series == Series.memory || root.series == Series.processor || root.series == Series.disk || root.series == Series.graphics || root.series == Series.battery;
+    // Where it becomes a problem: near the top, and for a battery near the bottom.
+    property <float> limit: root.series == Series.battery ? 0.2 : root.shares ? 0.85 : 0;
+    property <Stats> stats: Charts.stats(root.series, Charts.tick, Charts.span, Charts.ago);
+    // A part that was marked with Shift and a drag, from 0 to 1. The graph holds still meanwhile, so it stays where it is.
+    property <float> mark-from: -1;
+    property <float> mark-to: -1;
+    property <bool> marked: root.mark-from >= 0 && abs(root.mark-to - root.mark-from) > 0.004;
+    property <Marked> part: root.marked ? Charts.measure(root.series, Charts.tick, root.mark-from, root.mark-to, Charts.span, Charts.ago) : { length: "", low: "", average: "", high: "" };
+    function unmark() { root.mark-from = -1; root.mark-to = -1; }
+    property <bool> live: Charts.live;
+    changed live => { if (root.live) { root.unmark(); } }
+    property <float> span: Charts.span;
+    changed span => { root.unmark(); }
+    accessible-role: image;
+    accessible-label: root.title + ", " + root.value + ". " + Charts.summary(root.series, Charts.tick, Charts.span, Charts.ago);
+    height: body.preferred-height;
+    body := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: self.preferred-height;
+        padding: Tokens.pad;
+        spacing: Tokens.s4;
+        HorizontalLayout {
+            spacing: Tokens.s3;
+            if !root.tight: VerticalLayout { alignment: center; Badge { shape: Lined.shape(root.series); ink: root.ink; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Caption { text: root.title; min-width: 0px; overflow: elide; }
+                Text { text: root.value; color: Tokens.c.text; font-size: root.pair ? Tokens.lead : Tokens.title; font-weight: Tokens.strong; min-width: 0px; preferred-width: 0px; overflow: elide; }
+            }
+            if !Charts.live: VerticalLayout { alignment: center; Button { text: "Back to live"; clicked => { Charts.set-live(true); } } }
+            VerticalLayout {
+                alignment: center;
+                Segmented {
+                    label: "Time shown";
+                    options: root.series == Series.memory || root.series == Series.processor ? ["2 min", "10 min", "1 hour", "30 days"] : ["2 min", "10 min", "1 hour"];
+                    chosen: Charts.span == 120 ? 0 : Charts.span == 600 ? 1 : Charts.span == 3600 ? 2 : -1;
+                    choose(index) => { if (index == 3) { Charts.look-back(root.series == Series.memory); return; } Charts.show-span(index == 0 ? 120 : index == 1 ? 600 : 3600); }
+                }
+            }
+        }
+        plot := Rectangle {
+            // The card may reach over what stands below.
+            z: 1;
+            property <length> words: Tokens.caption * 1.6;
+            height: Tokens.chart + self.words + Tokens.s3;
+            // The scale stands beside the graph, never on it.
+            for mark in root.shares ? [1, 0.75, 0.5, 0.25, 0] : [1, 0.5, 0]: Caption {
+                x: 0px;
+                width: area.x - Tokens.s2;
+                y: area.y + area.height * (1 - mark) - self.height / 2;
+                horizontal-alignment: right;
+                text: Charts.scale(root.series, root.beside, mark, Charts.tick, Charts.span, Charts.ago);
+                font-weight: Tokens.regular;
+            }
+            area := Rectangle {
+                x: root.shares ? Tokens.scale : Tokens.scale * 1.5;
+                y: Tokens.s2;
+                width: parent.width - self.x;
+                height: Tokens.chart;
+                // Where it gets tight.
+                if root.limit > 0 && !Tokens.plain: Rectangle {
+                    y: root.series == Series.battery ? parent.height * (1 - root.limit) : 0px;
+                    height: root.series == Series.battery ? parent.height * root.limit : parent.height * (1 - root.limit);
+                    background: Tokens.c.danger.with-alpha(8%);
+                }
+                for mark in root.shares ? [1, 0.75, 0.5, 0.25] : [1, 0.5]: Rectangle {
+                    y: parent.height * (1 - mark);
+                    height: Tokens.line;
+                    background: Tokens.c.rule.with-alpha(Tokens.plain ? 25% : 100%);
+                }
+                Line { width: 100%; height: 100%; series: root.series; beside: root.beside; filled: true; ink: root.ink; }
+                if root.pair: Line { width: 100%; height: 100%; series: root.beside; beside: root.series; ink: Lined.ink(root.beside); }
+                Rectangle { y: parent.height; height: Tokens.line; background: Tokens.c.control; }
+                if root.marked: Rectangle {
+                    x: min(root.mark-from, root.mark-to) * parent.width;
+                    width: abs(root.mark-to - root.mark-from) * parent.width;
+                    height: 100%;
+                    background: Tokens.c.accent.with-alpha(18%);
+                    Rectangle { x: 0px; width: Tokens.line; background: Tokens.c.accent; }
+                    Rectangle { x: parent.width - self.width; width: Tokens.line; background: Tokens.c.accent; }
+                }
+                // When Headroom made room.
+                for at in root.series == Series.memory ? Charts.events(Charts.tick, Charts.span, Charts.ago) : []: Rectangle {
+                    x: at * parent.width - self.width / 2;
+                    y: parent.height - self.height / 2;
+                    width: Tokens.dot;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: Tokens.on;
+                    border-width: Tokens.pen;
+                    border-color: Tokens.c.surface;
+                }
+                if root.pointed && root.spot.known: Rectangle { x: root.spot.x * parent.width; y: 0px; width: Tokens.line; height: 100%; background: Tokens.c.control; }
+                if root.pair && root.spot-beside.known: Spotted { spot: root.spot-beside; ink: Lined.ink(root.beside); across: parent.width; tall: parent.height; }
+                if root.pointed && root.spot.known: Spotted { spot: root.spot; ink: root.ink; across: parent.width; tall: parent.height; }
+            }
+            for tick[i] in Charts.ticks(Charts.span, Charts.ago): Caption {
+                // In a narrow window every second one.
+                visible: !root.tight || mod(i, 2) == 0;
+                x: clamp(area.x + tick.at * area.width - self.width / 2, area.x, parent.width - self.width);
+                y: parent.height - self.height;
+                text: tick.text;
+                font-weight: Tokens.regular;
+            }
+            scope := FocusScope {
+                enabled: !Modal.open;
+                x: area.x;
+                width: area.width;
+                key-pressed(event) => {
+                    if (event.text == "+" || event.text == "=") { Charts.zoom(0.5, 1); return accept; }
+                    if (event.text == "-") { Charts.zoom(2, 1); return accept; }
+                    if (event.text == Key.LeftArrow) { root.unmark(); Charts.pan(0.1); return accept; }
+                    if (event.text == Key.RightArrow) { root.unmark(); Charts.pan(-0.1); return accept; }
+                    if (event.text == Key.Escape && root.marked) { root.unmark(); return accept; }
+                    if (event.text == " ") { Charts.set-live(!Charts.live); return accept; }
+                    if (event.text == "0") { Charts.show-span(120); Charts.set-live(true); return accept; }
+                    return reject;
+                }
+                touch := TouchArea {
+                    property <length> held;
+                    // Shift was held at the press, so this drag marks and does not move.
+                    property <bool> marking;
+                    enabled: !Modal.open;
+                    mouse-cursor: self.pressed ? grabbing : crosshair;
+                    function point() { Charts.pointer = Charts.snap(self.mouse-x / area.width, Charts.tick, Charts.span, Charts.ago); }
+                    changed mouse-x => { if (self.has-hover) { self.point(); } }
+                    // Also when it comes back exactly where it left: `mouse-x` has not changed then.
+                    changed has-hover => { root.here = self.has-hover; if (self.has-hover) { self.point(); } else { Charts.pointer = -1; } }
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down) {
+                            self.held = self.mouse-x;
+                            self.marking = event.modifiers.shift;
+                            scope.focus();
+                            if (self.marking) {
+                                Charts.set-live(false);
+                                root.mark-from = clamp(self.mouse-x / area.width, 0, 1);
+                                root.mark-to = root.mark-from;
+                            }
+                        }
+                    }
+                    moved => {
+                        if (self.pressed && self.marking) {
+                            root.mark-to = clamp(self.mouse-x / area.width, 0, 1);
+                        } else if (self.pressed) {
+                            root.unmark();
+                            Charts.pan((self.mouse-x - self.held) / area.width);
+                            self.held = self.mouse-x;
+                        }
+                    }
+                    double-clicked => { Charts.show-span(120); Charts.set-live(true); }
+                    // Plain scrolling moves the page, as people expect. With Ctrl it zooms.
+                    scroll-event(event) => {
+                        if (event.modifiers.control) {
+                            Charts.zoom(event.delta-y > 0px ? 0.8 : 1.25, self.mouse-x / area.width);
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+            }
+            if scope.has-focus: Rectangle { border-width: Tokens.focus; border-color: Tokens.c.accent; border-radius: Tokens.r1; }
+            if root.pointed && root.here: PointCard {
+                // Below the line when the line is high and above it when it is low, so it never covers what it explains.
+                property <float> high: root.pair ? max(root.spot.share, root.spot-beside.share) : root.spot.share;
+                property <length> under: area.y + (1 - root.spot.share) * area.height + Tokens.s5;
+                y: !root.spot.known || self.high > 0.5 ? max(Tokens.s2, min(self.under, max(area.y + area.height - self.height, area.y + area.height * 0.4))) : Tokens.s2;
+                animate y { duration: Tokens.fast; easing: ease-out; }
+                left-edge: area.x;
+                room: area.width;
+                at: root.spot.x * area.width;
+                ink: root.spot.known ? root.ink : transparent;
+                value: root.pair && root.spot.known ? root.spot.value + " down" : root.spot.value;
+                ink-2: Lined.ink(root.beside);
+                value-2: root.pair && root.spot-beside.known ? root.spot-beside.value + " up" : "";
+                when: root.spot.moment;
+                about: root.who.about;
+                names: root.who.names;
+                amounts: root.who.amounts;
+                note: root.spot.event;
+            }
+        }
+        HorizontalLayout {
+            spacing: root.tight ? Tokens.s4 : Tokens.s5;
+            if !root.pair: Stat { name: "Lowest"; value: root.marked ? root.part.low : root.stats.low; }
+            if !root.pair: Stat { name: "Average"; value: root.marked ? root.part.average : root.stats.average; }
+            if !root.pair: Stat { name: "Highest"; value: root.marked ? root.part.high : root.stats.high; }
+            // Two lines need their names.
+            for one in root.pair ? [{ of: root.series, name: "Down" }, { of: root.beside, name: "Up" }] : []: HorizontalLayout {
+                horizontal-stretch: 0;
+                spacing: Tokens.s2;
+                VerticalLayout { alignment: center; Rectangle { width: Tokens.dot; height: self.width; border-radius: Tokens.pen; background: Lined.ink(one.of); } }
+                Stat { name: one.name + ", at most"; value: root.marked ? Charts.measure(one.of, Charts.tick, root.mark-from, root.mark-to, Charts.span, Charts.ago).high : Charts.stats(one.of, Charts.tick, Charts.span, Charts.ago).high; }
+            }
+            if root.series == Series.memory && Charts.events(Charts.tick, Charts.span, Charts.ago).length > 0 && !root.tight: HorizontalLayout {
+                spacing: Tokens.s2;
+                VerticalLayout { alignment: center; Rectangle { width: Tokens.dot; height: self.width; border-radius: self.width / 2; background: Tokens.on; } }
+                Caption { text: "Headroom made room"; vertical-alignment: center; }
+            }
+            Rectangle { horizontal-stretch: 1; min-width: 0px; }
+            VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    spacing: Tokens.s1;
+                    IconButton { shape: Shape.minus; label: "Show more time"; tip-on-left: true; enabled: Charts.span < 3600; clicked => { Charts.zoom(2, 1); } }
+                    IconButton { shape: Shape.plus; label: "Look closer"; tip-on-left: true; enabled: Charts.span > 20; clicked => { Charts.zoom(0.5, 1); } }
+                }
+            }
+        }
+        if root.marked: HorizontalLayout {
+            spacing: Tokens.s3;
+            Body { horizontal-stretch: 1; min-width: 0px; vertical-alignment: center; text: "These numbers are for the " + root.part.length + " you marked."; wrap: word-wrap; }
+            Button { text: "Show all"; accessible-label: "Forget what was marked"; clicked => { root.unmark(); Charts.set-live(true); } }
+        }
+        if root.hint != "": Body { text: root.hint; wrap: word-wrap; }
+    }
+}

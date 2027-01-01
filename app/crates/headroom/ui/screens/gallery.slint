@@ -1,0 +1,137 @@
+// Every component in every state, for checking the look. Open with: headroom --gallery. Texts are samples, not readings.
+import { ScrollView } from "std-widgets.slint";
+import { Tokens } from "../tokens.slint";
+import { Title, Hero, Body, Strong, Caption, Number, Rule, Status, StatusMark, Shape, Icon } from "../components/basics.slint";
+import { Button, ButtonKind, IconButton, Switch, Segmented, SearchBox, SidebarItem } from "../components/controls.slint";
+import { BarRow, Meter, DriveLine, ProgressSteps } from "../components/data.slint";
+import { LiveChart, Series } from "../components/charts.slint";
+import { Tile, CheckLine, Facts, Cores, Page } from "../components/live.slint";
+import { Pile, Blocks, Busy } from "../components/blocks.slint";
+import { EmptyState, ErrorPanel, FindingCard, CommandCard, Toast, Dialog } from "../components/messages.slint";
+
+component Group inherits VerticalLayout {
+    in property <string> name;
+    spacing: Tokens.s3;
+    Rule { }
+    Caption { text: root.name; }
+    @children
+}
+
+component Line inherits HorizontalLayout {
+    spacing: Tokens.s3;
+    alignment: start;
+    @children
+}
+
+export component GalleryScreen inherits VerticalLayout {
+    property <bool> on: true;
+    property <int> pick;
+    spacing: Tokens.s5;
+    Title { text: "Component gallery (samples, not readings)"; }
+    Group {
+        name: "Type";
+        Hero { text: "The one sentence on Home"; }
+        Title { text: "Page title"; }
+        Strong { text: "Row title"; }
+        Body { text: "Body text for most things."; }
+        Number { text: "0123456789  111.1 GB"; }
+    }
+    Group {
+        name: "Buttons: main, normal, quiet, danger, cannot be used, busy";
+        Line {
+            Button { text: "Pause it"; kind: ButtonKind.primary; }
+            Button { text: "See all apps"; }
+            Button { text: "Undo"; kind: ButtonKind.quiet; }
+            Button { text: "Delete"; kind: ButtonKind.danger; }
+            Button { text: "Restore"; enabled: false; }
+            Button { text: "Checking"; enabled: false; }
+        }
+        Caption { text: "Restore is off because there is nothing to restore. Checking is off until the check ends."; font-weight: Tokens.regular; }
+    }
+    Group {
+        name: "Icon button, switch, choice, search";
+        Line {
+            IconButton { shape: Shape.help; label: "Help"; }
+            Switch { label: "Sample switch"; on: root.on; clicked => { root.on = !root.on; } }
+            Switch { label: "Sample switch, off"; on: !root.on; clicked => { root.on = !root.on; } }
+            Segmented { label: "Sample choice"; options: ["One", "Two", "Three"]; chosen: root.pick; choose(index) => { root.pick = index; } }
+        }
+        SearchBox { placeholder: "Search"; }
+    }
+    Group {
+        name: "Sidebar items";
+        Line {
+            SidebarItem { width: Tokens.sidebar; label: "Home"; shape: Shape.home; current: true; }
+            SidebarItem { width: Tokens.sidebar; label: "Apps"; shape: Shape.apps; }
+            SidebarItem { width: Tokens.sidebar; label: "Memory"; shape: Shape.memory; value: "61%"; }
+        }
+    }
+    Group {
+        name: "Status: a shape and a word";
+        Line {
+            StatusMark { status: Status.good; text: "Healthy"; }
+            StatusMark { status: Status.warning; text: "Getting full"; }
+            StatusMark { status: Status.danger; text: "Failing"; }
+            StatusMark { status: Status.unknown; text: "Not sure"; }
+        }
+    }
+    Group {
+        name: "Chart, bars, drive";
+        LiveChart { title: "Processor"; value: "18%"; series: Series.processor; hint: "Sample line."; }
+        Tile { name: "Memory"; value: "62%"; note: "4.8 of 7.7 GB"; series: Series.memory; }
+        CheckLine { item: { name: "Memory", word: "Getting full", proof: "6.6 of 7.7 GB in use", advice: "Sample advice.", status: Status.warning, page: Page.memory }; }
+        Facts { items: [{ name: "Speed", value: "2.8 GHz", meaning: "Normal speed is 1.2 GHz." }]; }
+        Cores { shares: [0.1, 0.5, 0.95, 0]; }
+        BarRow { advanced: true; item: { name: "A sample app with a very long name that does not fit in the space it is given here", memory: "1.2 GB", processor: "12%", processes: "24", share: 1 }; }
+        BarRow { advanced: true; item: { name: "Small app", memory: "96 MB", processor: "0%", processes: "1", share: 0.08 }; }
+        DriveLine { item: { name: "Sample drive", detail: "SSD, 238 GB", word: "Healthy", status: Status.good }; }
+    }
+    Group {
+        name: "Progress";
+        ProgressSteps { steps: ["Save the old settings", "Slow down background apps", "Check that it helped"]; current: 1; }
+    }
+    Group {
+        name: "Finding";
+        FindingCard { title: "Sample: your browser is using most of the memory"; proof: "4.1 GB of 7.7 GB, for the last 5 minutes."; word: "Worth fixing"; status: Status.warning; action: "Pause it"; }
+    }
+    Group {
+        name: "Command";
+        CommandCard { title: "Clear saved website addresses"; does: "Makes Windows look up website addresses again. Files and passwords are not touched."; command: "ipconfig /flushdns"; word: "Safe"; status: Status.good; }
+    }
+    Group {
+        name: "Blocks";
+        Pile { put: 95; about: "Counted so far"; }
+        Blocks { share: 0.62; label: "How full"; }
+        Line { Busy { about: "At work"; } }
+    }
+    Group {
+        name: "Error, empty, toast, dialogs";
+        ErrorPanel { title: "Could not read the battery"; detail: "Windows did not answer. Nothing was changed. Try again in a minute."; technical: "sample details"; }
+        EmptyState { title: "Nothing here yet"; detail: "Changes that Headroom makes will be listed here."; action: "Go to Home"; }
+        Line { Toast { text: "Settings reset"; action: "Undo"; } }
+        Line { Dialog { title: "Reset all settings?"; detail: "Every setting goes back to how it started."; safe: "Cancel"; other: "Reset settings"; risky: true; } }
+        Line { Dialog { title: "Headroom keeps running"; detail: "Find it next to the clock."; safe: "Keep running"; other: "Quit instead"; } }
+    }
+}
+
+export component Gallery inherits Window {
+    title: "Headroom component gallery";
+    preferred-width: Tokens.start-width;
+    preferred-height: Tokens.start-height;
+    background: Tokens.c.canvas;
+    default-font-family: Tokens.words;
+    in property <bool> everything;
+    out property <length> full-height: page.preferred-height;
+    if !root.everything: ScrollView {
+        VerticalLayout {
+            padding: Tokens.s5;
+            GalleryScreen { }
+        }
+    }
+    page := VerticalLayout {
+        visible: root.everything;
+        padding: Tokens.s5;
+        alignment: start;
+        if root.everything: GalleryScreen { }
+    }
+}

@@ -1,0 +1,111 @@
+# Questions that Headroom answers by reading a list of Windows at that moment: id of the list in explore.txt | question
+processor|what processor do i have
+processor|which cpu is in this laptop
+processor|how many cores does my processor have
+modules|what kind of memory sticks do i have
+modules|how fast is my ram
+modules|how many memory sticks are inside
+board-memory|how much memory can i put in
+board-memory|is there a free slot for more memory
+cores|how busy is each core
+page-file|how big is my page file
+page-now|how full is the page file
+graphics|what graphics card do i have
+graphics|which gpu is in this laptop
+graphics|how old is my graphics driver
+graphics-memory|how much graphics memory is used
+drives|which drives are in this laptop
+drives|how big is my drive
+drive-health|do i have an ssd or a hard disk
+drive-health|is my drive healthy
+drive-health|is my ssd dying
+drive-now|how busy is my drive right now
+drive-apps|which app writes to the drive the most
+drive-apps|who is using the disk
+shares|which folders are shared
+shares|can others open my folders
+battery-cycles|how many cycles does my battery have
+battery-cycles|how often was my battery charged
+battery-full|how much does my battery hold
+wifi|how strong is my wifi
+wifi|what is my wifi signal
+wifi|which wifi channel am i on
+bluetooth|which bluetooth devices are paired
+bluetooth|list my bluetooth devices
+network-name|which network am i in
+network-name|is this network public or private
+setup|what is my ip address
+setup|which dns server do i use
+setup|what is the address of my router
+connections|which apps are connected to the internet
+connections|what is talking to the internet right now
+listening|which ports are open
+listening|which apps wait for connections
+neighbours|which devices are in my wifi
+neighbours|who else is on my network
+looked-up|which sites did my laptop look up
+traffic-now|how much is being downloaded right now
+walls|is the firewall on
+system|what model is my laptop
+system|who made this laptop
+windows|which version of windows do i have
+windows|when was windows installed
+bios|what bios version do i have
+mainboard|which mainboard do i have
+product|what is the serial number of this laptop
+camera|do i have a camera
+camera|which camera is built in
+finger|does this laptop have a fingerprint reader
+finger|can i sign in with my face
+drivers|which drivers are installed
+drivers|which driver versions do i have
+screen-id|which screen do i have
+screen-id|what monitor is connected
+screen|how big is my screen
+brightness|how bright is my screen
+sound|which sound card do i have
+sound|which speakers do i have
+usb|what is plugged into usb
+usb|which usb devices are connected
+printers|which printers are installed
+printers|is my printer online
+services|which services are running
+services|list all background services
+updates|which updates are installed
+updates|when was the last update installed
+people|which accounts are on this laptop
+people|who has an account here
+signed-in|who is signed in
+clock|which time zone is set
+clock|in which time zone is my laptop
+protection|is windows defender running
+protection|when was the virus protection updated
+guards|which antivirus do i have
+guards|what protects this laptop
+stability|how stable is windows
+stability|what is my reliability score
+history|what was installed lately
+history|which programs were installed recently
+all-processes|how many processes are running
+all-processes|list all running processes
+tasks|which tasks are planned
+tasks|what runs on a schedule
+starts|show everything that starts when i sign in
+programs|which programs are installed
+programs|how many apps do i have
+programs|what is the largest program
+heard|which app used my camera
+heard|who used my microphone
+heard|is an app listening to me
+heard|is somebody watching me through the camera
+store-apps|which store apps do i have
+features|which windows features are switched on
+heat|how hot is each sensor
+watts|how many watts does my laptop use
+power-settings|which power settings are there
+graphics-work|what does the graphics card work on
+graphics-apps|which app uses the most graphics memory
+profiles|which user folders are there
+objects|how many threads are running
+windows|do i have windows 10 or 11
+windows|is this windows 11

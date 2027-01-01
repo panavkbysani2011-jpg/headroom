@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-release="ready">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questions - Headroom</title>
+<meta name="description" content="Is it safe, does it help, what does it send, and what to do when something is wrong.">
+<meta property="og:title" content="Questions - Headroom"><meta property="og:description" content="Is it safe, does it help, what does it send, and what to do when something is wrong.">
+<meta property="og:image" content="https://headroom-windows.vercel.app/files/share.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1460d2">
+<link rel="preload" href="/files/geist-regular.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="/files/geist-semibold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/look.css">
+<style>
+.top{background:var(--blue);color:#fff;padding:clamp(40px,6vw,84px) var(--side) clamp(48px,7vw,84px)}
+.top{overflow:clip}.top .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:clamp(24px,5vw,72px);align-items:center}.top .figure{margin:-14% 0}@media(max-width:860px){.top .in{grid-template-columns:minmax(0,1fr)}.top .figure{display:none}}
+.top label{display:block;margin:28px 0 8px;color:var(--sky)}
+.top input{width:min(100%,620px);height:60px;border:0;border-radius:14px;padding:0 20px;font:400 19px Geist,"Segoe UI",sans-serif;background:#fff;color:#14151a}
+.top input:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.group{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px clamp(28px,5vw,72px);padding-bottom:clamp(56px,7vw,96px)}.group h2{font-size:clamp(28px,3vw,38px)}
+code{font:15px Consolas,monospace;background:light-dark(#eef1f7,#1a1d25);color:var(--ink);border-radius:8px;padding:10px 12px;display:block;overflow-wrap:anywhere}
+.group[hidden],details[hidden]{display:none}.none{font-size:20px}
+@media(max-width:860px){.group{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="bar"><nav aria-label="Pages">
+<a class="logo" href="/"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h26v4H3z" fill="#fff"/><rect x="3" y="15" width="26" height="14" rx="2" fill="#fff"/></svg>Headroom</a>
+<a class="text hide" href="/#can">What it can do</a><a class="text hide" href="/works">How it works</a><a class="text hide" href="/questions" aria-current="page">Questions</a><a class="text hide" href="/privacy">Privacy</a><a class="text hide" href="/about">About us</a>
+<details class="menu"><summary>Menu</summary><div><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/questions" aria-current="page">Questions</a><a href="/privacy">Privacy</a><a href="/about">About us</a></div></details>
+<a class="get" href="/download"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fall" d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 21h16"/></svg>Download</a>
+</nav></header>
+<section class="top"><div class="in"><div><h1>Questions</h1><label for="find">Type a word, for example "files" or "remove"</label><input id="find" type="search" autocomplete="off"></div><canvas class="figure" data-mood="search" data-ink="blue" aria-hidden="true"></canvas></div></section>
+<main class="band"><div class="in">
+<section class="group" id="before"><h2>Before you install</h2><div class="ask">
+<details name="all"><summary>Is it really free?<i aria-hidden="true"></i></summary><p>Yes. There is no paid version, no trial and no advert. It is free software: everybody may use, read, change and share it.</p></details>
+<details name="all"><summary>Which laptops does it work on?<i aria-hidden="true"></i></summary><p>Laptops and computers with Windows 11, or Windows 10 version 22H2. It was tested on Windows 11. On Windows 10 it should work, but nobody has tried it there yet. <a href="/download#fits">See the full list</a>.</p></details>
+<details name="all"><summary>Is there one for Mac, phones or Chromebooks?<i aria-hidden="true"></i></summary><p>No. It works closely with parts that only Windows has.</p></details>
+<details name="all"><summary>Will it make my laptop fast?<i aria-hidden="true"></i></summary><p>It helps when memory runs full, when apps in the background get in the way, or when apps open slowly. If your laptop has plenty of free memory, you will notice little. It cannot turn an old laptop into a new one, and it says so when the memory is simply too small.</p></details>
+<details name="all"><summary>Can I use it on a school or work laptop?<i aria-hidden="true"></i></summary><p>Ask the people it belongs to first. Some of them do not allow programs from outside.</p></details>
+<details name="all"><summary>Which language is it in?<i aria-hidden="true"></i></summary><p>English only, for now.</p></details>
+</div></section>
+<section class="group" id="safe"><h2>Is it safe?</h2><div class="ask">
+<details name="all"><summary>Can I lose my files?<i aria-hidden="true"></i></summary><p>It never opens, changes or deletes your documents, pictures or downloads. It only looks into a file that you choose yourself. If you let it clean up, it takes old temporary files, and keeps them for 7 days so you can bring them back.</p></details>
+<details name="all"><summary>Will it close my apps?<i aria-hidden="true"></i></summary><p>Free memory closes nothing. Apps in the background give back what they are not using, and stay open. Closing an app is always your own click, and the app can still ask you to save.</p></details>
+<details name="all"><summary>Can I undo what it did?<i aria-hidden="true"></i></summary><p>Yes. Under More, Changes made, everything is listed with an undo button. The icon next to the clock also has Undo everything. A few things cannot be undone, such as removing an app. They need a click of their own, and Headroom says so first.</p></details>
+<details name="all"><summary>Why does Windows warn me about it?<i aria-hidden="true"></i></summary><p>Showing a publisher name needs a paid certificate. This is a free project without one, so Windows says "unknown publisher". Download it only from this site. If you are not sure, do not install it.</p></details>
+<details name="all"><summary>Does it need an administrator?<i aria-hidden="true"></i></summary><p>No. Only if you want it to clear the memory of Windows as well, it asks once. That part can clear memory and nothing else, and you can take it away again.</p></details>
+<details name="all"><summary>Is it an antivirus?<i aria-hidden="true"></i></summary><p>No, and it does not replace one. Leave the protection of Windows switched on.</p></details>
+</div></section>
+<section class="group" id="works"><h2>How it works</h2><div class="ask">
+<details name="all"><summary>Can I free memory without opening the whole app?<i aria-hidden="true"></i></summary><p>Yes. Press Windows, Alt and C in any app, or click the icon next to the clock. A small window shows how much memory is free, with one button that frees it. You can choose another letter in Settings.</p></details>
+<details name="all"><summary>What does Free memory do?<i aria-hidden="true"></i></summary><p>Every app keeps things in memory that it may not need again. Headroom asks the apps in the background to give that back. If you go back to one of them, it fetches what it needs. The app you are using is left alone.</p></details>
+<details name="all"><summary>Can it remove Copilot or Microsoft Edge?<i aria-hidden="true"></i></summary><p>Copilot, yes, and 17 other apps that came with Windows. In Headroom open Fix a problem, then Windows settings, and press Show beside Apps that came with Windows. You are asked before anything is removed, and you can get each one back from the Microsoft Store. Edge can only be removed where Windows itself allows it. Headroom does not force it, because other apps use parts of it.</p></details>
+<details name="all"><summary>Does Headroom slow my laptop down itself?<i aria-hidden="true"></i></summary><p>We measured it: with its window closed it used about a quarter of a percent of one processor core. When you look at the graphs it uses more, because it has to draw them.</p></details>
+<details name="all"><summary>How does it know which app I will open?<i aria-hidden="true"></i></summary><p>Only if you allow it. It learns at which time and after which app you usually open something, and gets it ready early. This is learned on your laptop and stays there.</p></details>
+<details name="all"><summary>What if it guesses wrong?<i aria-hidden="true"></i></summary><p>Then it closes the app again. In our two long tests it opened apps early 514 times, and 35 of them were not used.</p></details>
+<details name="all"><summary>What if its help does not help?<i aria-hidden="true"></i></summary><p>It measures before and after. What made no difference is taken back, and it remembers that for the next time.</p></details>
+<details name="all"><summary>Does it work without internet?<i aria-hidden="true"></i></summary><p>Yes, all of it apart from the checks of your internet and signing in.</p></details>
+</div></section>
+<section class="group" id="data"><h2>Your data</h2><div class="ask">
+<details name="all"><summary>Do I need an account?<i aria-hidden="true"></i></summary><p>No. You can sign in with Google if you want to use the same settings on another laptop. Nothing else depends on it.</p></details>
+<details name="all"><summary>What does it send?<i aria-hidden="true"></i></summary><p>A few numbers once an hour, for example how full the memory was and whether the help worked. They make Headroom better for everybody. The first start shows them before anything is sent, and one click switches it off. Never your name, your files or what you type. When you check your internet, it asks a page of Microsoft whether the connection works, as Windows does too. <a href="/privacy">The privacy page</a> says exactly what is in the log.</p></details>
+<details name="all"><summary>Where are my readings?<i aria-hidden="true"></i></summary><p>On your own laptop, in a folder called Headroom. You can look at them, take them along, or delete them all under Settings, Account, data.</p></details>
+</div></section>
+<section class="group" id="trouble"><h2>Something is wrong</h2><div class="ask">
+<details name="all"><summary>Why does my browser block the download?<i aria-hidden="true"></i></summary><p>Because Headroom is new and has no paid certificate. Chrome calls programs that few people have downloaded suspicious. One virus scanner of 65, the one of Microsoft, also gave an alarm for version 0.4.0. We think that it is a false one and are asking Microsoft to check it. <a href="/download#warning">What we know, and what you can do</a></p></details>
+<details name="all"><summary>How do I report a bug?<i aria-hidden="true"></i></summary><p>In Headroom, press Report a bug at the bottom left. Write what you pressed and what happened, then press Send. It goes straight to the person who makes Headroom. Under a wrong answer of the ask box there is a button for it too. Please do not write names or passwords.</p></details>
+<details name="all"><summary>Windows does not let me install it<i aria-hidden="true"></i></summary><p>If Windows names a virus or a trojan, leave the file blocked. <a href="/download#warning">What we know about that</a>. If it only says "Windows protected your PC", the program is unknown to it, and you decide under More info. If there is no such choice, Smart App Control is on. Then Headroom cannot be used on this laptop for now. Please leave your protection on.</p></details>
+<details name="all"><summary>My laptop acts strangely since I use it<i aria-hidden="true"></i></summary><p>Right click the icon next to the clock and choose Undo everything. You can also hold Shift while you open Headroom. Then its automatic help rests for a day.</p></details>
+<details name="all"><summary>It does not open at all<i aria-hidden="true"></i></summary><p>Press the Windows key and R together, type the line below and press Enter. It undoes every change without opening the window.</p><p><code>%LOCALAPPDATA%\Programs\Headroom\headroom.exe --restore</code></p></details>
+<details name="all"><summary>How do I get a newer version?<i aria-hidden="true"></i></summary><p>If there is one, Windows shows a message, and a line on Home says so, with a button that brings you here. You get that message once for each new version. Versions before 0.6.0 only have the line on Home. You can also look under Settings, Account, data. Download it and install it over the old one. Your settings stay. Headroom does not update by itself.</p></details>
+<details name="all"><summary>How do I remove it?<i aria-hidden="true"></i></summary><p>Windows Settings, Apps, Installed apps, Headroom, Uninstall. Everything it changed is put back first. It asks whether your settings and readings should go too.</p></details>
+</div></section>
+<p class="none" id="none" role="status" hidden>No question has this word in it. Try a shorter one.</p>
+</div></main>
+<footer><div class="in"><div><b>Headroom</b><p>Free software under the GPL 3.0 licence, without a warranty. Not connected to Microsoft.</p></div>
+<div><b>The app</b><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/#proof">Does it help?</a><a href="/download">Download</a><a class="ready" href="/download#source">Source code</a></div>
+<div><b>Help</b><a href="/questions">All questions</a><a href="/questions#trouble">Something is wrong</a><a href="/download#fits">Does it fit my laptop?</a></div>
+<div><b>Small print</b><a href="/about">About us</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div></footer>
+<script src="/move.js"></script>
+<script type="module" src="/figure.js"></script>
+<script type="module" src="/dust.js"></script>
+<script>
+// Keeps the questions that have all the words. The others give way.
+const box=$('#find'),groups=all('.group');
+box.oninput=()=>{const words=box.value.toLowerCase().split(/\s+/).filter(Boolean);let any=false;
+for(const g of groups){let some=false;for(const d of all('details',g)){const t=d.textContent.toLowerCase(),on=words.every(w=>t.includes(w));d.hidden=!on;some||=on}g.hidden=!some;any||=some;if(some)$('h2',g).classList.add('seen')}
+$('#none').hidden=any};
+</script>
+</body>
+</html>

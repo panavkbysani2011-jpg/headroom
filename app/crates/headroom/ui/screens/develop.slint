@@ -1,0 +1,162 @@
+// For people who write code. Shown when "I write code" is chosen in Settings.
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Rule, Strong, Number, Status, StatusMark } from "../components/basics.slint";
+import { Button, ButtonKind, SearchBox, Segmented } from "../components/controls.slint";
+import { EmptyState } from "../components/messages.slint";
+
+export struct PortRow { number: string, name: string, place: string, detail: string, lost: bool, can: bool }
+export struct WorkRow { name: string, text: string, only-here: bool }
+export struct BuiltRow { name: string, detail: string, size: string }
+export struct CacheRow { name: string, detail: string, size: string, command: string }
+export struct ToolRow { name: string, wins: string, others: string }
+
+export global Develop {
+    // 0 ports, 1 projects, 2 command line
+    in-out property <int> tab;
+    in property <[PortRow]> ports;
+    in property <string> ports-note;
+    in-out property <string> search;
+    in property <[WorkRow]> work;
+    in property <string> work-note;
+    in property <[BuiltRow]> built;
+    in property <string> built-note;
+    // What tools keep for all projects together.
+    in property <[CacheRow]> caches;
+    in property <string> caches-note;
+    in property <bool> looking;
+    in property <string> looked;
+    in property <[ToolRow]> tools;
+    in property <[WorkRow]> path;
+    in property <string> path-note;
+    in property <string> tools-note;
+    // The question before something is ended or thrown away.
+    in property <string> question;
+    in property <string> warning;
+    in property <string> answer;
+    callback choose(int);
+    callback searched(string);
+    callback again();
+    callback ask-end(int);
+    callback ask-throw(int);
+    callback open-work(int);
+    callback open-built(int);
+    callback open-cache(int);
+    callback copy-cache(int);
+    callback look();
+    callback stop();
+    callback go();
+}
+
+component Line inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> text;
+    // A short warning above the text.
+    in property <string> warn;
+    spacing: Tokens.s4;
+    padding-top: Tokens.s2;
+    padding-bottom: Tokens.s2;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: Tokens.s1;
+        Strong { text: root.name; min-width: 0px; overflow: elide; }
+        if root.warn != "": StatusMark { status: Status.warning; text: root.warn; }
+        if root.text != "": Caption { text: root.text; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+    @children
+}
+
+component End inherits VerticalLayout { alignment: center; }
+
+export component DevelopScreen inherits VerticalLayout {
+    in property <bool> narrow;
+    callback ask();
+    spacing: Tokens.s4;
+    VerticalLayout {
+        spacing: Tokens.s2;
+        Title { text: "For coding"; }
+        Body { text: "Who holds a port, work that is only on this laptop, and folders that can be built again. Headroom only looks. Each button says what it does before it does it."; wrap: word-wrap; }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Segmented { label: "Part"; options: ["Ports", "Projects", "Command line"]; chosen: Develop.tab; choose(index) => { Develop.choose(index); } }
+    }
+    if Develop.tab == 0: VerticalLayout {
+        spacing: Tokens.s3;
+        HorizontalLayout {
+            spacing: Tokens.s2;
+            SearchBox { horizontal-stretch: 1; min-width: 0px; placeholder: "Port or app, for example 3000"; text <=> Develop.search; edited(text) => { Develop.searched(text); } }
+            Button { text: "Look again"; clicked => { Develop.again(); } }
+        }
+        Strong { text: Develop.ports-note; wrap: word-wrap; }
+        Rule { }
+        for item[i] in Develop.ports: HorizontalLayout {
+            spacing: Tokens.s4;
+            Number { width: Tokens.label-column * 0.8; text: item.number; vertical-alignment: center; }
+            Line {
+                horizontal-stretch: 1;
+                name: item.place == "" || root.narrow ? item.name : item.name + "  " + item.place;
+                text: item.detail;
+                warn: item.lost ? "Maybe forgotten" : "";
+                if item.can: End { Button { text: "End"; accessible-label: "End " + item.name + " at port " + item.number; clicked => { Develop.ask-end(i); root.ask(); } } }
+            }
+        }
+    }
+    if Develop.tab == 1: VerticalLayout {
+        spacing: Tokens.s3;
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            VerticalLayout { horizontal-stretch: 1; alignment: center; Body { text: Develop.looked; wrap: word-wrap; } }
+            End { Button { text: Develop.looking ? "Stop" : "Look for projects"; kind: Develop.looking || Develop.work.length + Develop.built.length > 0 ? ButtonKind.secondary : ButtonKind.primary; clicked => { if (Develop.looking) { Develop.stop(); } else { Develop.look(); } } } }
+        }
+        if Develop.work-note != "": VerticalLayout {
+            spacing: Tokens.s1;
+            Rule { }
+            Strong { text: Develop.work-note; wrap: word-wrap; }
+            for item[i] in Develop.work: Line { name: item.name; text: item.only-here ? "" : item.text; warn: item.only-here ? item.text : ""; End { Button { text: "Show"; accessible-label: "Show " + item.name + " in its folder"; clicked => { Develop.open-work(i); } } } }
+        }
+        if Develop.built-note != "": VerticalLayout {
+            spacing: Tokens.s1;
+            Rule { }
+            Strong { text: Develop.built-note; wrap: word-wrap; }
+            for item[i] in Develop.built: Line {
+                name: item.name;
+                text: item.detail;
+                Number { width: Tokens.label-column; text: item.size; horizontal-alignment: right; vertical-alignment: center; }
+                End { Button { text: "Show"; accessible-label: "Show " + item.name + " in its folder"; clicked => { Develop.open-built(i); } } }
+                End { Button { text: "To the bin"; accessible-label: "Move " + item.name + " to the Recycle Bin"; clicked => { Develop.ask-throw(i); root.ask(); } } }
+            }
+        }
+        if Develop.caches-note != "": VerticalLayout {
+            spacing: Tokens.s1;
+            copier := TextInput { visible: false; height: 0px; read-only: true; }
+            Rule { }
+            Strong { text: Develop.caches-note; wrap: word-wrap; }
+            Caption { text: "Emptying one is safe while no tool is at work. The next install then downloads again what it needs. Headroom does not empty them itself, the tool does that better."; font-weight: Tokens.regular; wrap: word-wrap; }
+            for item[i] in Develop.caches: Line {
+                name: item.name;
+                text: item.detail;
+                Number { width: Tokens.label-column; text: item.size; horizontal-alignment: right; vertical-alignment: center; }
+                End { Button { text: "Show"; accessible-label: "Show what " + item.name + " keeps in its folder"; clicked => { Develop.open-cache(i); } } }
+                if item.command != "": End { Button { text: "Copy command"; accessible-label: "Copy the command that empties it for " + item.name; clicked => { copier.text = item.command; copier.select-all(); copier.copy(); Develop.copy-cache(i); } } }
+            }
+        }
+    }
+    if Develop.tab == 2: VerticalLayout {
+        spacing: Tokens.s3;
+        Strong { text: Develop.tools-note; wrap: word-wrap; }
+        for item in Develop.tools: HorizontalLayout {
+            spacing: Tokens.s4;
+            Strong { width: Tokens.label-column; text: item.name; vertical-alignment: center; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Tokens.s1;
+                Body { text: item.wins; min-width: 0px; overflow: elide; }
+                if item.others != "": Caption { text: item.others; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+        }
+        Rule { }
+        Strong { text: Develop.path-note; wrap: word-wrap; }
+        for item in Develop.path: Line { name: item.name; text: item.only-here ? "" : item.text; warn: item.only-here ? item.text : ""; }
+    }
+}

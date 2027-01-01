@@ -1,0 +1,96 @@
+// Small blocks, as in the logo and on the website: something is counted, piles up, and shows how much room is left.
+import { Tokens } from "../tokens.slint";
+
+// The blocks fall in from above and pile up, one for each piece that was really counted.
+export component Pile inherits Rectangle {
+    in property <int> put;
+    in property <color> ink: Tokens.storage;
+    in property <string> about;
+    property <int> across: 20;
+    property <int> rows: 8;
+    property <length> gap: Tokens.s1;
+    property <length> wide: (root.width - (root.across - 1) * root.gap) / root.across;
+    property <length> tall: (root.height - (root.rows - 1) * root.gap) / root.rows;
+    height: Tokens.chart;
+    clip: true;
+    // The place where they will lie, so it does not look empty before the first one falls.
+    border-radius: Tokens.r1;
+    background: Tokens.plain ? transparent : Tokens.c.text.with-alpha(4%);
+    accessible-role: image;
+    accessible-label: root.about;
+    for i in root.across * root.rows: Rectangle {
+        // Not one beside the other, but here and there, and always from the bottom up.
+        property <int> pillar: mod(i * 7, root.across);
+        property <int> layer: root.rows - 1 - floor(i / root.across);
+        property <bool> here: i < root.put;
+        x: self.pillar * (root.wide + root.gap);
+        width: root.wide;
+        height: root.tall;
+        y: self.here ? self.layer * (root.tall + root.gap) : -root.tall - Tokens.s1;
+        border-radius: Tokens.r1 / 2;
+        border-width: Tokens.plain ? Tokens.line : 0px;
+        border-color: Tokens.c.control;
+        background: mod(i * 37, 11) < 4 ? root.ink.with-alpha(45%) : root.ink;
+        animate y { duration: Tokens.still ? 0ms : 380ms; easing: cubic-bezier(0.5, 0, 0.8, 0.5); }
+    }
+}
+
+// How full something is, in small blocks. They fill up when the page opens.
+export component Blocks inherits Rectangle {
+    in property <float> share;
+    in property <color> ink: Tokens.storage;
+    in property <string> label;
+    property <float> shown;
+    // In one row. There are two rows.
+    in property <int> across: 50;
+    in property <length> tall: Tokens.s3;
+    property <length> gap: root.width > Tokens.sidebar * 2 ? Tokens.pen + Tokens.line : Tokens.pen;
+    property <length> wide: (root.width - (root.across - 1) * root.gap) / root.across;
+    height: 2 * root.tall + root.gap;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-value: round(root.share * 100);
+    init => { self.shown = self.share; }
+    changed share => { self.shown = self.share; }
+    animate shown { duration: Tokens.still ? 0ms : 700ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    for i in 2 * root.across: Rectangle {
+        // Both rows grow together, from the left.
+        x: floor(i / 2) * (root.wide + root.gap);
+        y: mod(i, 2) == 0 ? root.tall + root.gap : 0px;
+        width: root.wide;
+        height: root.tall;
+        border-radius: Tokens.r1 / 3;
+        border-width: Tokens.plain ? Tokens.line : 0px;
+        border-color: Tokens.c.control;
+        background: i < round(root.shown * 2 * root.across) ? root.ink : Tokens.plain ? transparent : Tokens.soft;
+    }
+}
+
+// Something is at work and nobody knows how long it takes. Blocks fall into a small pile, and it starts again.
+export component Busy inherits Rectangle {
+    in property <color> ink: Tokens.c.accent;
+    in property <string> about;
+    property <int> put;
+    property <length> gap: Tokens.pen;
+    property <length> side: (self.height - 3 * root.gap) / 4;
+    width: 4 * root.side + 3 * root.gap;
+    height: Tokens.picture-large;
+    clip: true;
+    accessible-role: image;
+    accessible-label: root.about;
+    // Whoever wants less movement sees the whole pile.
+    Timer { interval: 130ms; running: !Tokens.still; triggered => { root.put = root.put >= 22 ? 0 : root.put + 1; } }
+    for i in 16: Rectangle {
+        property <bool> here: Tokens.still || i < root.put;
+        x: mod(i * 3, 4) * (root.side + root.gap);
+        y: self.here ? (3 - floor(i / 4)) * (root.side + root.gap) : -root.side - root.gap;
+        width: root.side;
+        height: root.side;
+        border-radius: Tokens.r1 / 3;
+        background: mod(i * 37, 11) < 4 ? root.ink.with-alpha(45%) : root.ink;
+        // Up again at once, down in a moment.
+        animate y { duration: self.here && !Tokens.still ? 260ms : 0ms; easing: cubic-bezier(0.5, 0, 0.8, 0.5); }
+    }
+}

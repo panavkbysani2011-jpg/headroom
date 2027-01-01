@@ -1,0 +1,3 @@
+# More than two at once can run an 8 GB laptop out of memory in release builds.
+[build]
+jobs = 2

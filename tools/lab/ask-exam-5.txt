@@ -1,0 +1,50 @@
+# Written before any of the word models was tried. Never taught, only used to compare models.
+slow: everything takes ages to react | why does clicking anything feel delayed | this thing used to be quick and now its painful | typing shows up a second later | my machine is dragging itself along
+memory: what is sitting in my ram right now | 7 of 8 gigs gone, on what | who is hogging memory | is 90 percent ram normal | show me where my gigabytes of memory went
+free: give me some ram back | make some room in memory | empty the memory pls | can you flush the ram like the other cleaner does | get me more free memory quickly
+processor: why is my processor at 100 | which program is working my cpu so hard | cpu usage spikes like crazy | what keeps the chip so busy | task manager says cpu 98 percent
+heat: the fan sounds like a jet engine | why does the bottom get so hot | temperature is way too high | it gets warm even when i do nothing | my keyboard is hot to touch
+battery: barely two hours without the charger | what drains my charge | how do i make it last through the school day | the percentage drops so fast | which app uses the most power
+wear: is my battery worn out | how much capacity has the battery lost | battery health please | does the battery still hold what it did when new | how many cycles are on this battery
+space: c drive is red | no room left on the disk | windows says low storage | i need more gigabytes on my drive | cleanup junk files
+big: which folders are the largest | find huge files for me | where did 200 gb go | show me what fills my drive | biggest stuff on my disk
+internet: pages load forever | no connection at all | is it my router or my laptop | youtube keeps buffering | wlan drops every few minutes
+startup: which programs open by themselves when i log in | turning it on takes forever | too much launches at boot | stop apps from starting automatically | why is logging in so slow
+crash: excel vanished while i was typing | the game keeps quitting to desktop | why did that program die | apps shut down out of nowhere | got a blue screen yesterday
+safe: is my antivirus running | am i secure | is the firewall on | check my protection | could someone hack me easily
+update: any updates waiting | is windows up to date | when did windows last update | should i install the pending update | update all my apps
+restart: do i need to reboot | how long has it been on | would turning it off and on help | it has been running for days right | last time i shut it down
+check: look over the entire machine | run every test you have | is my computer healthy | full scan of everything that could be wrong | do a health check
+specs: how much ram is installed | what model is this laptop | tell me about my hardware | which graphics chip is inside | is my laptop any good on paper
+did: show me your history | what did you do while i was gone | list everything you touched | have you slowed anything down | undo what you changed
+lag: is it about to freeze | will it get worse in the next minutes | warn me before it lags | when is my laptop usually slowest | chance of a stutter
+app: tell me about chrome | what does spotify do to my laptop | is teams heavy | what is runtimebroker | do i need onedrive
+close: shut spotify down | end zoom for me | quit discord | kill the notepad window | get teams out of my way
+calm: tell chrome to chill | keep discord from slowing me down | put teams in the background and slow it | limit onedrive | let spotify use less cpu
+class: i have a presentation in five minutes | is my laptop ready for the exam call | zoom meeting now make sure it works | prepare for my video lesson | will teams work fine for the lecture
+leave: can i close the lid while it downloads | is it ok to turn off now | is anything still running before i go | going to bed can i switch it off | is the copy finished
+sound: speakers are dead | no audio in youtube | its muted and i dont know why | volume is up but nothing comes out | headset makes no noise
+microphone: nobody hears me on the call | is my mic working | my voice does not get through | discord does not pick up my voice | test the microphone
+camera: the camera picture is black | zoom cant find my camera | test my webcam | my video does not work in meetings | the little camera light is off
+bluetooth: cant connect my mouse wirelessly | my airpods do not show up | bluetooth disappeared | the wireless speaker wont connect | pairing fails every time
+usb: my external drive is not recognised | nothing happens when i plug in a stick | the usb port is dead | phone does not show when connected by cable | usb mouse stopped
+display: second screen is not detected | the projector shows nothing | everything on the screen is tiny | wrong resolution on my external screen | hdmi does nothing
+printer: the document is stuck in the queue | printer says offline | how do i print again | it prints blank pages | cant find my printer
+black: the screen is dark but the laptop is on | nothing on the display after waking it | it turned on without a picture | my screen stays black | black screen after login
+open: word will not launch | i double click and nothing happens | valorant does not start anymore | the app opens and disappears at once | cant get outlook to open
+popups: ads keep jumping up in the corner | a window keeps coming back | make the notifications stop | my browser is full of spam alerts | annoying messages from windows
+virus: i think i got malware | clicked on something bad | is this file dangerous | my browser goes to weird sites on its own | scan for viruses
+scam: microsoft called me about my computer | someone wants me to install anydesk | a site says my pc is infected call now | they asked for gift cards | is this support person real
+danger: water got into the keyboard | it smells burnt | the battery looks swollen | there was smoke | i dropped it and it sparks
+failing: my documents disappeared | is my hard drive dying | the disk makes clicking noises | files are corrupted all of a sudden | i deleted my essay by accident
+backup: are my files saved anywhere else | what if this laptop breaks do i lose everything | how do i back up | is onedrive keeping copies | save my school work somewhere safe
+learned: how smart are you | what do you know about how i use this | are you chatgpt | how do you decide things | did you get better over time
+privacy: do you spy on me | where does my data go | who can see what you record | are you sending anything online | delete what you know about me
+option: make the letters bigger | change the colours | turn off animations | where are the settings | i want it to start with windows
+remove: get rid of a program | delete valorant completely | which apps can i uninstall | remove bloatware | uninstall onedrive
+hands: my touchpad jumps around | the letter e does not work | keys type twice | the cursor moves on its own | scrolling with two fingers stopped
+auto: do it all yourself from now on | dont ask me just fix things | handle everything in the background | can you take care of it without me | switch on automatic help
+today: how long was i on youtube today | what did i use most this week | my screen time | which apps did i open yesterday | how long have i been working
+hello: hey there | good morning | whats up | thanks a lot | hello headroom
+none: write me a poem | who won the match yesterday | what is 12 times 9 | translate this into french | whats the weather tomorrow
+upgrade: would 16 gb make a difference for me | is it worth putting in a faster drive | should i buy a new laptop instead | can i add more memory to this one | what part should i replace first

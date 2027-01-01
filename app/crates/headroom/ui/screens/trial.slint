@@ -1,0 +1,114 @@
+// The blind test. The screen never says which run had Calm until every round is answered.
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Rule, Strong, Panel, Status, StatusMark } from "../components/basics.slint";
+import { Button, ButtonKind } from "../components/controls.slint";
+import { Meter } from "../components/data.slint";
+
+export enum TrialPhase { start, running, ask, result }
+export struct TrialRow { name: string, answer: string, truth: string, status: Status }
+
+export global Trial {
+    in property <TrialPhase> phase;
+    in property <int> round;
+    in property <int> rounds;
+    // 0 or 1
+    in property <int> run;
+    in property <float> share;
+    in property <string> title;
+    in property <string> meaning;
+    in property <[TrialRow]> rows;
+    in property <string> report;
+    callback begin();
+    callback stop();
+    callback answer(int);
+    callback copy-report();
+}
+
+component RunLine inherits Panel {
+    in property <string> name;
+    in property <float> share;
+    in property <string> word;
+    VerticalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s3;
+        HorizontalLayout {
+            Strong { text: root.name; horizontal-stretch: 1; }
+            Caption { text: root.word; font-weight: Tokens.regular; }
+        }
+        Meter { share: root.share; label: root.name; }
+    }
+}
+
+export component TrialScreen inherits VerticalLayout {
+    callback leave();
+    spacing: Tokens.s5;
+
+    if Trial.phase == TrialPhase.start: VerticalLayout {
+        spacing: Tokens.s4;
+        Title { text: "Blind test"; }
+        Body { text: "Can you feel what Headroom does, when nobody tells you if it is on? Headroom keeps your laptop very busy and lets a second program finish some work in the background. You see that work twice and say which time was faster."; wrap: word-wrap; }
+        Body { text: "There are six rounds, about two minutes in all. In some rounds Headroom helps once. In others both times are secretly the same, so \"No difference\" can be the right answer."; wrap: word-wrap; }
+        Body { text: "The busy program is Headroom's own, and none of your apps are changed. The fan may get loud. Save your work and close games or calls first."; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            padding-top: Tokens.s2;
+            Button { text: "Start the test"; kind: ButtonKind.primary; clicked => { Trial.begin(); } }
+            Button { text: "Back"; kind: ButtonKind.quiet; clicked => { root.leave(); } }
+        }
+        Caption { text: "Your answers are saved on this laptop only, without your name."; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+
+    if Trial.phase == TrialPhase.running || Trial.phase == TrialPhase.ask: VerticalLayout {
+        spacing: Tokens.s4;
+        VerticalLayout {
+            spacing: Tokens.s2;
+            Caption { text: "Round " + Trial.round + " of " + Trial.rounds; }
+            Title { text: Trial.phase == TrialPhase.ask ? "Which one was faster?" : "Watch both runs"; }
+        }
+        RunLine { name: "First"; share: Trial.run > 0 || Trial.phase == TrialPhase.ask ? 1 : Trial.share; word: Trial.run > 0 || Trial.phase == TrialPhase.ask ? "Finished" : Trial.share > 0 ? "Working" : "Getting ready"; }
+        RunLine { name: "Second"; share: Trial.phase == TrialPhase.ask ? 1 : Trial.run == 0 ? 0 : Trial.share; word: Trial.phase == TrialPhase.ask ? "Finished" : Trial.run == 0 ? "Waiting" : Trial.share > 0 ? "Working" : "Getting ready"; }
+        if Trial.phase == TrialPhase.ask: HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            Button { text: "First"; clicked => { Trial.answer(0); } }
+            Button { text: "Second"; clicked => { Trial.answer(1); } }
+            Button { text: "No difference"; clicked => { Trial.answer(2); } }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button { text: "Stop the test"; kind: ButtonKind.quiet; clicked => { Trial.stop(); } }
+        }
+    }
+
+    if Trial.phase == TrialPhase.result: VerticalLayout {
+        spacing: Tokens.s4;
+        VerticalLayout {
+            spacing: Tokens.s2;
+            Caption { text: "Blind test"; }
+            Title { text: Trial.title; }
+            Body { text: Trial.meaning; wrap: word-wrap; }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            Button { text: "Copy as text"; clicked => { copier.select-all(); copier.copy(); Trial.copy-report(); } }
+            Button { text: "Test again"; clicked => { Trial.begin(); } }
+            Button { text: "Back"; kind: ButtonKind.quiet; clicked => { root.leave(); } }
+        }
+        Rule { }
+        for row in Trial.rows: HorizontalLayout {
+            spacing: Tokens.s4;
+            Strong { width: Tokens.label-column; text: row.name; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Tokens.s1;
+                StatusMark { status: row.status; text: row.answer; }
+                Body { text: row.truth; wrap: word-wrap; }
+            }
+        }
+        Caption { text: "One person and six rounds prove little. The test uses a very busy laptop and work in the background, where the help shows most. For the window in front, no gain was measured."; font-weight: Tokens.regular; wrap: word-wrap; }
+        // Only here to reach the clipboard.
+        copier := TextInput { visible: false; height: 0px; text: Trial.report; read-only: true; }
+    }
+}

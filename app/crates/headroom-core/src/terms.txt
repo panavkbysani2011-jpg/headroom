@@ -1,0 +1,86 @@
+# Words people ask about: names it goes by | title | explanation | where it leads (a page) or nothing
+ram,memory,working memory|Memory (RAM)|The desk of the laptop: everything that is open lies on it. When the desk is full, Windows has to carry things to the drive and back, and that is what feels slow.|memory
+cpu,processor|Processor (CPU)|The part that does the work. If one app keeps it busy, the others have to wait for their turn.|processor
+gpu,graphics card,graphics,video card|Graphics part (GPU)|It draws everything on the screen, above all games and videos. In many laptops it borrows its memory from the normal memory.|processor
+ssd|SSD|A drive without moving parts. It finds things about a hundred times sooner than a hard disk, so it is the part that makes an old laptop feel new.|storage
+hdd,hard disk,hard drive,hard disc|Hard disk (HDD)|A drive with turning plates. It holds a lot but is slow when many small things are read, and it does not like to be dropped.|storage
+page file,pagefile,swap,swap file,virtual memory|Page file|A place on the drive where Windows puts memory when there is not enough. It keeps apps alive, but the drive is much slower than real memory. It should stay switched on.|memory
+cache|Cache|Things kept close by because they will probably be needed again. A cache makes apps faster, so clearing it only helps if space is short.|storage
+standby,standby memory,cached memory|Memory kept ready|Things that were used before and still lie in memory, in case they are needed again. Windows gives it away at once when an app needs room, so it counts as free.|memory
+memory compression,compressed memory|Compressed memory|Windows folds things small that were not used for a while, so more fits into memory. It costs a little work of the processor and is much faster than the drive.|memory
+committed memory,commit,commit charge|Promised memory|What Windows has promised to all apps together. If it reaches the limit, apps begin to close or to show errors, even if some memory is still free.|memory
+driver,drivers|Driver|A small program that lets Windows talk to one part of the laptop, such as the sound or the Wi-Fi. A broken driver can make everything unstable. Windows Update brings most of them.|laptop
+bios,uefi,firmware|Firmware (BIOS or UEFI)|The program inside the laptop that starts before Windows. Only the maker of the laptop has updates for it, and the charger must stay in while it is updated.|laptop
+background app,background apps,background process,background processes,process,processes|Process|One running part of an app. A browser has a dozen of them, one for each group of tabs. Many run without any window, in the background.|apps
+service,services|Service|A program without a window that Windows or another app keeps running, for example for printing or updates. Most cost almost nothing.|apps
+svchost|svchost.exe|It belongs to Windows: a box in which services of Windows run. It is normal to see many of them.|apps
+task manager|Task Manager|The tool of Windows that shows what is running. Headroom shows the same numbers, says what they mean and can undo what it changes.|apps
+registry|Registry|The book in which Windows and apps write their settings. Programs that promise to clean it change nothing you can feel, and can break things.|
+bloatware|Bloatware|Apps that came with the laptop and that nobody asked for. Removing the ones you never open gives back space, and sometimes memory.|programs
+malware,virus,trojan,spyware|Malware|Programs that do harm: they steal passwords, lock files or show advertising. Windows has a guard against them. Most come from cracked games, fake updates and attachments.|safe
+ransomware|Ransomware|A harmful program that locks your files and asks for money. A second copy of your files that is not always connected is the best protection.|safe
+phishing|Phishing|A message or page that pretends to be your bank, school or a shop to get your password. Look at the address, and never sign in through a link in a message.|safe
+firewall|Firewall|It decides which programs can be reached from the network. The one in Windows is good enough and should stay on.|safe
+vpn|VPN|It sends all your internet traffic through another computer first. It hides what you do from the Wi-Fi you are in, but it makes the connection slower.|network
+dns,name server|DNS|The phone book of the internet: it turns a name such as example.com into a number. If it is slow or wrong, pages take long to begin or do not open.|network
+ping,latency|Ping|How long a small message needs to a computer in the internet and back. Under 50 ms is good for games and calls.|network
+router|Router|The box that joins your home to the internet. Switching it off for ten seconds solves many problems with the internet.|network
+bandwidth,mbps,megabit|Bandwidth|How much can come through your connection in a second. 25 Mbps is enough for a film in 4K. Eight megabits make one megabyte.|network
+ip address,ip|IP address|The number under which a device is found in a network, like the number of a house.|network
+throttling,thermal throttling|Throttling|A laptop that gets too hot makes itself slower to stay safe. Free vents and a hard surface help the most.|cooling
+fps,frames per second,frame rate|Frames in a second (FPS)|How many pictures a game shows in one second. From 60 on it looks smooth, and under 30 it does not.|processor
+refresh rate,hertz,hz|Refresh rate|How often the screen shows a new picture in a second. More looks smoother and costs some battery.|
+resolution|Resolution|How many dots a picture has. A lower one makes games faster and pictures less sharp.|
+temporary files,temp files,temp|Temporary files|What apps put aside for a moment and often forget. Old ones can go without harm.|clean
+recycle bin,trash|Recycle Bin|Deleted files wait there and still take their space. When you empty it, they are gone.|clean
+cookies,cookie|Cookies|Small notes that a web page keeps in your browser, for example that you are signed in. Deleting them signs you out everywhere.|
+backup|Backup|A second copy of your files in another place. A copy on the same drive is none, because the drive can break.|
+cloud,onedrive|Cloud|Your files on computers of a company, reached through the internet. OneDrive is the one of Microsoft. A file with a cloud beside it takes no space here.|storage
+bitlocker,encryption|Drive encryption|Without your password nobody can read the drive, even if the laptop is stolen. Keep the recovery key somewhere else, or you may lock yourself out.|safe
+administrator,admin,admin rights,administrator rights|Administrator|Someone who may change everything on this laptop. For every day a normal account is safer, because a harmful program can then do less.|safe
+safe mode|Safe mode|Windows with only the things it cannot do without. If the problem is gone there, an app or a driver is the cause.|
+blue screen,bsod|Blue screen|Windows stopped itself because something went badly wrong, most often with a driver. Now and then it is nothing to worry about, but every week is too often.|crashes
+sleep,sleep mode|Sleep|The laptop stops but keeps memory alive, so it is back in seconds. It uses a little battery all the time.|battery
+hibernate,hibernation|Hibernate|Memory is written to the drive and the laptop switches off completely. It takes no battery, and starting takes a little longer.|battery
+fast startup|Fast startup|Shut down keeps a part of Windows for the next start. That is why a real Restart helps when something is strange, and Shut down does not.|
+battery wear,battery health,battery cycle,battery cycles,cycle|Battery wear|Every battery holds a little less with each time it is used up. After some hundred times about four fifths are left. Heat and always being full make it faster.|battery
+bandwidth throttling|Slower internet on purpose|A provider or a router can slow some traffic down, often after a limit is used up.|network
+updates,windows update,update|Updates|Repairs for Windows. Most close holes that attackers know, so it is worth installing them soon.|
+usb c,usb-c,usbc,type c|USB-C|A small plug that fits both ways round. Not every one can do everything: some only charge, others carry pictures and data too.|
+browser extension,extension,extensions,add on,addon|Browser extension|A small program inside your browser. Each takes memory and can read the pages you open, so keep only those you know.|
+startup app,startup apps,autostart|Startup apps|Apps that begin together with Windows. Each makes the start longer and takes memory all day. Switching one off does not remove it.|startup
+stutter,lag,micro stutter|Stutter|Everything stands still for a moment, because something was used up: memory, processor or drive. Headroom measures it and looks for the cause.|autopilot
+uptime|Time since the restart|How long Windows has been running. Shut down often does not count. Only Restart begins anew.|
+trim|TRIM|A message to an SSD about which places are free. It keeps writing fast. Windows does it by itself every week.|storage
+defragmentation,defrag,defragment|Defragmenting|Putting the pieces of files together on a hard disk. An SSD does not need it, and Windows knows which one you have.|storage
+headroom|Headroom|A free program that finds out why this laptop is slow, says it in plain words, and helps. Every change is written down, and Undo puts it back.|
+ai,artificial intelligence,machine learning,neural network|How Headroom learns|A small network that was taught from examples. It runs on this laptop without the internet, and it only decides what you mean and what will probably help. The numbers you see are always measured.|autopilot
+url,web address,link|Web address|The line at the top of the browser that says which page you are on. Look at it before you type a password.|
+wifi router,modem|Router and modem|The modem speaks with your provider, and the router spreads the connection in your home. Often both are in one box.|network
+ethernet,lan,lan cable|Ethernet|A cable to the router instead of Wi-Fi. It is steadier and often faster.|network
+hotspot,mobile hotspot|Hotspot|A phone or laptop that shares its internet, so others can join it like a Wi-Fi.|network
+bluetooth|Bluetooth|Radio for short distances, for headphones, mice and keyboards.|
+hdmi|HDMI|A plug for picture and sound, for example to a TV or a second screen.|
+usb|USB|The plug for almost everything: sticks, mice, printers, phones. Newer ones are faster and can charge too.|
+motherboard,mainboard|Mainboard|The large board inside that connects all parts with each other.|laptop
+core,cores,processor core,cpu core,cpu cores|Processor core|One worker inside the processor. With more cores, more things can be done at the same time.|processor
+thread,threads|Thread|One line of work of a program. A processor with 8 threads can follow 8 at the same moment.|processor
+overclocking,overclock|Overclocking|Letting a part run faster than its maker planned. It gets hotter and can become unstable, so it is not for most laptops.|processor
+vram,video memory,graphics memory|Graphics memory|Memory for pictures, mostly for games. Many laptops take it from the normal memory.|processor
+screenshot|Screenshot|A picture of what is on the screen. Windows + Shift + S makes one.|
+clipboard|Clipboard|The place where something you copied waits until you paste it.|
+desktop|Desktop|The first screen with the background and the symbols. Windows + D brings you there.|
+taskbar|Taskbar|The bar at the bottom with Start, your open apps and the clock.|
+file explorer,explorer|File Explorer|The app of Windows for your files and folders. Windows + E opens it.|
+zip,zip file|ZIP file|Several files packed into one smaller file. Click it with the right mouse button to unpack it.|
+pdf|PDF|A document that looks the same on every device and is hard to change by mistake.|
+exe,exe file|EXE file|A program for Windows. Only open one if you know where it comes from.|
+incognito,private window,incognito mode|Private window|The browser forgets what you did there when you close it. Your provider and the pages can still see it.|
+spam|Spam|Messages nobody asked for. Do not click links in them.|
+password manager|Password manager|An app that remembers a different strong password for each account. Your browser has a simple one built in.|safe
+two factor authentication,2fa,two factor,two step verification|Second step when signing in|A code on your phone besides the password. Even somebody who knows the password cannot get in.|safe
+algorithm|Algorithm|A list of steps that solves a problem, like a recipe.|
+open source,open source software|Open source|Software whose code everybody can read. Headroom is one of them.|
+linux|Linux|A free system that some people use instead of Windows. Headroom does not run on it.|
+kernel|Kernel|The heart of the system. It gives every app its share of memory and processor.|processor
+idle,system idle process|Idle|Doing nothing. If Task Manager shows a high number there, that is good, because the processor has time to spare.|processor

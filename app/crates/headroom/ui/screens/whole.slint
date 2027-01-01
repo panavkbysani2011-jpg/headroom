@@ -1,0 +1,229 @@
+// The check of the whole laptop. The picture is the laptop itself: each key of its keyboard is one check.
+import { Tokens, Modal } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Panel, Press, Icon, Shape, Status, StatusMark, Card } from "../components/basics.slint";
+import { Button, ButtonKind } from "../components/controls.slint";
+import { Meter } from "../components/data.slint";
+import { PointCard } from "../components/hover.slint";
+
+export struct KeyRow { name: string, part: string, value: string, status: Status, looked: bool }
+export struct FindRow { name: string, value: string, text: string, status: Status, button: string }
+export struct PartRow { name: string, note: string, status: Status, items: [FindRow] }
+
+export global Whole {
+    in property <bool> running;
+    in property <bool> ready;
+    in property <string> title: "Check the whole laptop";
+    in property <string> text: "Every key is one check. Press start and watch them fill in.";
+    in property <string> doing;
+    in property <[KeyRow]> keys;
+    in property <int> columns: 14;
+    in property <[FindRow]> first;
+    in property <[PartRow]> parts;
+    in property <string> compared;
+    in property <string> report;
+    in-out property <int> open: -1;
+    callback start();
+    callback stop();
+    // A thing worth doing.
+    callback act(int);
+    // Part, and line in it.
+    callback go(int, int);
+    // The part this key belongs to is opened.
+    callback key(int);
+    callback copied();
+}
+
+component Key inherits Rectangle {
+    in property <KeyRow> item;
+    in property <bool> pointed;
+    property <color> ink: root.item.status == Status.good ? Tokens.c.good : root.item.status == Status.warning ? Tokens.c.warning : root.item.status == Status.danger ? Tokens.c.danger : Tokens.c.control;
+    property <bool> loud: root.item.looked && (root.item.status == Status.warning || root.item.status == Status.danger);
+    border-radius: Tokens.r1;
+    background: !root.item.looked ? Tokens.soft : root.loud ? root.ink : root.ink.with-alpha(root.item.status == Status.good ? 30% : 22%);
+    animate background { duration: Tokens.slow; easing: ease-out; }
+    border-width: root.pointed ? Tokens.focus : Tokens.plain ? Tokens.line : 0px;
+    border-color: Tokens.c.text;
+    // Never by colour alone: what needs a look carries a sign.
+    if root.loud: Text { text: "!"; color: Tokens.c.surface; font-size: min(root.height * 0.6, Tokens.lead); font-weight: Tokens.strong; }
+    if root.item.looked && root.item.status == Status.unknown: Text { text: "?"; color: Tokens.c.text-2; font-size: min(root.height * 0.5, Tokens.body); }
+}
+
+component Drawing inherits VerticalLayout {
+    in property <bool> tight;
+    property <int> pointed: -1;
+    property <bool> on-key: root.pointed >= 0 && root.pointed < Whole.keys.length;
+    property <KeyRow> at: Whole.keys[max(0, root.pointed)];
+    alignment: start;
+    HorizontalLayout {
+        alignment: center;
+        lid := Rectangle {
+            width: min(root.width * 0.8, Tokens.column * 0.72);
+            height: self.width * (root.tight ? 0.5 : 0.36);
+            border-radius: Tokens.r3;
+            background: Tokens.c.text;
+            Rectangle {
+                x: Tokens.s2;
+                y: Tokens.s2;
+                width: parent.width - 2 * Tokens.s2;
+                height: parent.height - 2 * Tokens.s2;
+                border-radius: Tokens.r2;
+                background: Tokens.c.surface;
+                VerticalLayout {
+                    padding: Tokens.pad;
+                    spacing: Tokens.s2;
+                    alignment: center;
+                    if root.on-key: Caption { text: root.at.part; horizontal-alignment: center; }
+                    Text {
+                        text: root.on-key ? root.at.name : Whole.title;
+                        color: Tokens.c.text;
+                        font-size: root.tight ? Tokens.lead : Tokens.title;
+                        font-weight: Tokens.strong;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    Body { text: root.on-key ? (root.at.looked ? root.at.value : "Not looked at yet") : Whole.running ? Whole.doing : Whole.text; horizontal-alignment: center; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+    deck := Rectangle {
+        property <length> gap: Tokens.s1;
+        property <int> rows: max(1, ceil(Whole.keys.length / Whole.columns));
+        property <length> side: (self.width - 2 * Tokens.s3 - (Whole.columns - 1) * self.gap) / Whole.columns;
+        property <length> tall: min(self.side * 0.8, Tokens.control);
+        height: 2 * Tokens.s3 + self.rows * self.tall + (self.rows - 1) * self.gap;
+        border-radius: Tokens.r3;
+        background: Tokens.c.surface;
+        border-width: Tokens.line;
+        border-color: Tokens.c.control;
+        accessible-role: groupbox;
+        accessible-label: "Each key is one check. The list below says the same in words.";
+        for item[i] in Whole.keys: Key {
+            item: item;
+            pointed: root.pointed == i;
+            x: Tokens.s3 + mod(i, Whole.columns) * (deck.side + deck.gap);
+            y: Tokens.s3 + floor(i / Whole.columns) * (deck.tall + deck.gap);
+            width: deck.side;
+            height: deck.tall;
+        }
+        touch := TouchArea {
+            x: Tokens.s3;
+            y: Tokens.s3;
+            width: parent.width - 2 * Tokens.s3;
+            height: parent.height - 2 * Tokens.s3;
+            enabled: !Modal.open;
+            mouse-cursor: root.on-key && Whole.ready ? pointer : default;
+            property <int> over: clamp(floor(self.mouse-y / (deck.tall + deck.gap)), 0, deck.rows - 1) * Whole.columns + clamp(floor(self.mouse-x / (deck.side + deck.gap)), 0, Whole.columns - 1);
+            changed mouse-x => { if (self.has-hover) { root.pointed = self.over; } }
+            changed mouse-y => { if (self.has-hover) { root.pointed = self.over; } }
+            changed has-hover => { root.pointed = self.has-hover ? self.over : -1; }
+            clicked => { if (root.on-key && Whole.ready) { Whole.key(root.pointed); } }
+        }
+    }
+}
+
+component FindLine inherits VerticalLayout {
+    in property <FindRow> item;
+    in property <bool> tight;
+    // 1, 2, 3 in front of what is worth doing.
+    in property <int> number;
+    callback act();
+    padding-top: Tokens.s3;
+    padding-bottom: Tokens.s3;
+    HorizontalLayout {
+        spacing: Tokens.s4;
+        if root.number > 0: Text { width: Tokens.lead; text: root.number; color: Tokens.c.text-3; font-size: Tokens.title; font-weight: Tokens.strong; vertical-alignment: top; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.s1;
+            HorizontalLayout {
+                spacing: Tokens.s3;
+                alignment: start;
+                Strong { text: root.item.name; max-width: root.width * 0.55; wrap: word-wrap; vertical-alignment: center; }
+                StatusMark { status: root.item.status; text: root.tight ? "" : root.item.status == Status.danger ? "Do this now" : root.item.status == Status.warning ? "Worth doing" : root.item.status == Status.good ? "Fine" : "You decide"; }
+            }
+            Text { text: root.item.value; color: Tokens.c.text; font-size: Tokens.body; wrap: word-wrap; }
+            Body { text: root.item.text; wrap: word-wrap; }
+        }
+        if root.item.button != "": VerticalLayout { alignment: center; Button { text: root.item.button; accessible-label: root.item.button + ". " + root.item.name; clicked => { root.act(); } } }
+    }
+}
+
+component PartPart inherits VerticalLayout {
+    in property <PartRow> item;
+    in property <bool> open;
+    in property <bool> tight;
+    callback press();
+    callback go(int);
+    head := Press {
+        height: Tokens.control + Tokens.s3;
+        label: root.item.name + ". " + root.item.note;
+        accessible-expandable: true;
+        accessible-expanded: root.open;
+        accessible-action-expand => { if (self.live) { self.clicked(); } }
+        background: self.pressed ? Tokens.press : self.has-hover ? Tokens.hover : transparent;
+        border-radius: Tokens.r2;
+        clicked => { root.press(); }
+        HorizontalLayout {
+            x: 0px;
+            width: 100%;
+            height: 100%;
+            padding-left: Tokens.s4;
+            padding-right: Tokens.s4;
+            spacing: Tokens.s4;
+            Strong { width: Tokens.value-column; text: root.item.name; vertical-alignment: center; }
+            StatusMark { horizontal-stretch: 1; status: root.item.status; text: root.item.note; }
+            VerticalLayout { alignment: center; Icon { shape: root.open ? Shape.minus : Shape.plus; ink: Tokens.c.text-3; } }
+        }
+    }
+    if root.open: VerticalLayout {
+        padding-left: Tokens.s4;
+        padding-right: Tokens.s4;
+        padding-bottom: Tokens.s3;
+        for item[i] in root.item.items: FindLine { item: item; tight: root.tight; act => { root.go(i); } }
+    }
+}
+
+export component WholeScreen inherits VerticalLayout {
+    in property <bool> narrow;
+    property <bool> tight: root.width < Tokens.sidebar * 3;
+    spacing: Tokens.s5;
+    Title { text: "Check the whole laptop"; }
+    Drawing { tight: root.tight; }
+    HorizontalLayout {
+        alignment: center;
+        spacing: Tokens.s3;
+        if Whole.running: Button { text: "Stop"; clicked => { Whole.stop(); } }
+        if !Whole.running: Button { text: Whole.ready ? "Check again" : "Start the check"; large: true; kind: Whole.ready ? ButtonKind.secondary : ButtonKind.primary; clicked => { Whole.start(); } }
+        if Whole.ready && !Whole.running: Button { text: "Copy as text"; large: true; clicked => { copier.select-all(); copier.copy(); Whole.copied(); } }
+    }
+    if !Whole.ready && !Whole.running: Body { text: "It looks at speed, parts, battery, space, internet, apps, Windows and safety. It usually takes less than ten seconds, changes nothing, and asks the internet only whether it is there."; wrap: word-wrap; horizontal-alignment: center; }
+    if Whole.compared != "" && Whole.ready: Body { text: Whole.compared; wrap: word-wrap; horizontal-alignment: center; }
+    if Whole.ready && Whole.first.length > 0: VerticalLayout {
+        spacing: Tokens.s2;
+        Strong { text: "Do this first"; }
+        Panel { VerticalLayout {
+            padding-left: Tokens.s4;
+            padding-right: Tokens.s4;
+            for item[i] in Whole.first: VerticalLayout {
+                if i > 0: Rectangle { height: Tokens.line; background: Tokens.c.rule; }
+                FindLine { item: item; tight: root.tight; number: i + 1; act => { Whole.act(i); } }
+            }
+        } }
+    }
+    if Whole.ready: VerticalLayout {
+        spacing: Tokens.s2;
+        Strong { text: "Everything that was looked at"; }
+        Panel { VerticalLayout {
+            for part[p] in Whole.parts: PartPart {
+                item: part;
+                tight: root.tight;
+                open: Whole.open == p;
+                press => { Whole.open = Whole.open == p ? -1 : p; }
+                go(i) => { Whole.go(p, i); }
+            }
+        } }
+    }
+    // Only here to reach the clipboard.
+    copier := TextInput { visible: false; height: 0px; text: Whole.report; read-only: true; }
+}

@@ -1,0 +1,68 @@
+import { Tokens } from "../tokens.slint";
+import { Caption, Strong, Number } from "basics.slint";
+
+component Dotted inherits HorizontalLayout {
+    in property <color> ink;
+    in property <string> text;
+    spacing: Tokens.s2;
+    if root.ink.alpha > 0: VerticalLayout { alignment: center; Rectangle { width: Tokens.dot; height: self.width; border-radius: Tokens.pen; background: root.ink; } }
+    Strong { text: root.text; horizontal-stretch: 1; }
+}
+
+// What is under the pointer, said beside the pointer. One look for the whole app: the number, when, and who.
+// It stands on the side with more room and glides, so it never covers what it talks about.
+export component PointCard inherits Rectangle {
+    in property <string> value;
+    // The colour of the line it talks about, and a second line if there are two.
+    in property <color> ink: transparent;
+    in property <string> value-2;
+    in property <color> ink-2: transparent;
+    in property <string> when;
+    in property <string> about;
+    // One name in each line, and one amount in each line.
+    in property <string> names;
+    in property <string> amounts;
+    in property <string> note;
+    // Where the pointer is, and how wide the thing it talks about is.
+    in property <length> at;
+    in property <length> gap: Tokens.s3;
+    in property <length> room;
+    // Where that room begins.
+    in property <length> left-edge;
+    property <bool> left: root.at > root.room / 2;
+    x: root.left-edge + clamp(root.left ? root.at - root.gap - self.width : root.at + root.gap, 0px, max(0px, root.room - self.width));
+    animate x { duration: Tokens.fast; easing: ease-out; }
+    width: max(body.preferred-width, Tokens.value-column);
+    height: body.preferred-height;
+    background: Tokens.c.surface;
+    border-width: Tokens.line;
+    border-color: Tokens.c.control;
+    border-radius: Tokens.r2;
+    drop-shadow-blur: Tokens.s3;
+    drop-shadow-offset-y: Tokens.s1;
+    drop-shadow-color: Tokens.plain ? transparent : Colors.black.with-alpha(28%);
+    accessible-role: none;
+    body := VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: Tokens.s3;
+        spacing: Tokens.s2;
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Dotted { ink: root.ink; text: root.value; }
+                if root.value-2 != "": Dotted { ink: root.ink-2; text: root.value-2; }
+            }
+            Caption { text: root.when; font-weight: Tokens.regular; vertical-alignment: center; }
+        }
+        if root.names != "": Rectangle { height: Tokens.line; background: Tokens.c.rule; }
+        if root.names != "": Caption { text: root.about; }
+        if root.names != "": HorizontalLayout {
+            spacing: Tokens.s4;
+            Text { horizontal-stretch: 1; text: root.names; color: Tokens.c.text; font-size: Tokens.caption; }
+            Text { text: root.amounts; color: Tokens.c.text-2; font-family: Tokens.numbers; font-size: Tokens.caption; horizontal-alignment: right; }
+        }
+        if root.note != "": Caption { text: root.note; font-weight: Tokens.regular; }
+    }
+}

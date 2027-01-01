@@ -1,0 +1,111 @@
+# Questions about this very laptop that stand close to a general answer: meaning | question. The readings answer them.
+memory|how much ram do i have
+memory|how much memory is free
+memory|how much ram is left
+memory|how full is my memory
+memory|how much ram am i using
+memory|what is using my ram
+memory|which app uses the most memory
+memory|why is my ram so full
+specs|how much memory does this laptop have
+specs|what are the specs of my laptop
+specs|what is inside my laptop
+specs|how good is my laptop
+slow|my laptop is so slow
+slow|why is my laptop slow
+slow|why is my laptop slow today
+slow|why is this so slow right now
+slow|my computer is slow
+slow|everything is slow
+slow|my laptop got slow
+slow|my laptop freezes
+slow|my laptop is lagging
+free|make my laptop faster
+free|speed up my laptop
+free|free some memory
+space|how much storage do i have
+space|how much storage is left
+space|how much space is free
+space|is my drive full
+space|my storage is full
+big|what takes up my storage
+big|what fills my drive
+battery|how much battery do i have
+battery|how long will my battery last
+battery|why does my battery drain so fast
+battery|my battery dies fast
+wear|is my battery still good
+wear|how old is my battery
+heat|why is my laptop hot
+heat|how hot is my laptop
+heat|why is the fan so loud
+internet|why is my internet slow
+internet|my wifi does not work
+internet|why is my wifi not working
+internet|i have no internet
+internet|is my internet working
+safe|is my laptop safe
+safe|am i protected
+virus|do i have a virus
+virus|i think i have a virus
+crash|why did my laptop crash
+crash|why did my app close by itself
+crash|my browser keeps crashing
+update|is my windows up to date
+restart|when did i last restart
+restart|how long has my laptop been on
+upgrade|should i get more ram for this laptop
+upgrade|should i buy a new laptop
+startup|which apps start with windows
+startup|why does my laptop take long to start
+check|is my laptop okay
+check|how is my laptop doing
+check|check my laptop
+did|what did you change
+did|what have you done
+sound|there is no sound
+sound|why can i not hear anything
+bluetooth|bluetooth does not connect
+none|what is the capital of france
+none|write me an essay
+none|write a poem
+none|tell me a joke
+none|who is the president
+none|who won the game
+none|do my homework
+none|help me with my homework
+none|what is the weather today
+none|what should i eat
+none|translate this into hindi
+none|tell me about history
+none|what is love
+none|how do i cook rice
+none|play a song by my favourite singer
+none|what is the meaning of life
+memory|how many gigabytes of ram are in my laptop
+memory|how many gb of ram do i have
+memory|what eats my memory
+slow|why does it lag so much
+slow|my laptop hangs all the time
+slow|why does my game stutter
+internet|why do videos keep loading
+internet|videos stop and load again
+internet|web pages do not open
+battery|how many percent battery is left
+space|do i have enough space left
+specs|tell me about my laptop
+none|who is the best cricketer
+none|write a short story
+none|explain photosynthesis
+none|give me a recipe
+none|solve this equation
+none|will it rain tomorrow
+none|what is the highest mountain in the world
+none|who invented the telephone
+none|say something in french
+none|which film should i watch
+none|what is the news today
+slow|why does it take ages to do anything
+slow|every click takes forever
+none|do my school project for me
+none|help me with my science project

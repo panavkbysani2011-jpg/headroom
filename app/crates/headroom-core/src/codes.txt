@@ -1,0 +1,62 @@
+# What a crash code of an app means. Code, then what it speaks for with a weight, then plain words.
+# The names of the codes are Windows' own. The weights are a first guess: repetition and other records change them.
+c0000005|app 50 addon 30 memory 10|It used a piece of memory that was not its own.
+c0000006|drive 60 app 5|A piece of the app could not be read from the drive.
+c0000374|app 50 addon 30 memory 10|Its own memory was damaged earlier, by itself or by an add-on.
+c0000409|app 60 addon 20|It stopped itself for safety.
+c0000602|app 60 addon 15|It stopped itself on purpose, because something was wrong inside.
+c0000420|app 60 addon 10|It found something that should be impossible.
+c0000417|app 60 addon 10|One of its parts was given a wrong value.
+40000015|app 60 addon 10|It gave up by itself.
+c000041d|app 40 graphics 25 addon 15|It made a mistake while drawing or answering.
+c00000fd|app 60 addon 10|It went round in circles until its room was full. Often one certain file causes this.
+c000001d|app 30 damaged 30 memory 10|It used something this processor does not have, or its file is damaged.
+c0000096|damaged 30 addon 30 app 20|It tried to run damaged code.
+c0000094|app 60|It made a mistake in a calculation.
+c0000095|app 60|It made a mistake in a calculation.
+c000008c|app 60|It made a mistake with a list.
+c000008e|app 40 graphics 20 addon 10|A calculation went wrong.
+c0000090|app 40 graphics 20 addon 10|A calculation went wrong.
+c0000091|app 40 graphics 20 addon 10|A calculation went wrong.
+c0000025|app 40 addon 30|It failed while it dealt with another failure.
+c0000026|app 40 addon 30|It failed while it dealt with another failure.
+c00001a5|app 40 addon 30|It failed while it dealt with another failure.
+c0000008|app 40 addon 30|It used something that was already closed.
+c0000235|app 40 addon 30|It tried to close something that belongs to another part.
+c000027b|app 50 damaged 20|Something it had started earlier failed.
+e0434352|app 60 damaged 15|It met a mistake that it could not deal with.
+e06d7363|app 60 addon 10|It met a mistake that nobody inside caught.
+80000003|app 40 full 20|It stopped itself.
+c0000017|full 80|There was no memory left for it.
+c000012d|full 80|There was no memory left for it.
+c000009a|full 40 windows 20|Windows itself ran out of something it needs.
+c000007b|damaged 70|One of its files is damaged or of the wrong kind.
+c000012f|damaged 70 drive 10|One of its files is damaged.
+c000035a|damaged 70 drive 10|One of its files is damaged.
+c0000221|damaged 70 drive 15|One of its files is damaged.
+c0000135|damaged 80|A part that it needs is missing.
+c0000138|damaged 70|Its parts are from different versions.
+c0000139|damaged 70|Its parts are from different versions.
+c0000142|security 25 addon 25 damaged 25|One of its parts could not start.
+c0000269|security 30 damaged 30|Something moved a part of Windows.
+c0000022|security 60 app 10|It was not allowed to do something.
+c0000034|damaged 60|It misses a file or a setting.
+c0000225|damaged 60|It misses a file or a setting.
+c0000428|security 60 damaged 20|Windows did not trust one of its files.
+c0000603|security 60 damaged 20|Windows no longer trusts one of its files.
+c0000364|security 80|A rule on this laptop stopped it.
+c000036b|security 80|A rule on this laptop stopped its driver.
+c0000604|security 50 addon 20|A protection rule and the app do not fit together.
+c0000906|security 90|The virus protection stopped it.
+c000009c|drive 80|The drive gave back wrong data.
+c0000185|drive 80|The drive did not answer properly.
+c000003f|drive 80|The drive gave back wrong data.
+c0000032|drive 70|The list of files on a drive is damaged.
+c0000102|drive 60 damaged 20|One of its files is damaged.
+c000000e|drive 60|A drive or a stick that it used was gone.
+c000009d|drive 60|A drive or a stick that it used was gone.
+c000007f|space 90|There was no space left on the drive.
+c000014c|windows 50 drive 20|A file with settings is damaged.
+c0000218|windows 50 drive 20|A file with settings is damaged.
+c0000415|graphics 80|The graphics driver stopped.
+00000003|app 60|It gave up by itself.

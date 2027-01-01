@@ -1,0 +1,157 @@
+// Apps that start together with Windows.
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Strong, Number, Card, PageTitle, Shape, Rule, Status, StatusMark } from "../components/basics.slint";
+import { Button, ButtonKind, Switch, AppTabs } from "../components/controls.slint";
+import { AppPicture } from "../components/data.slint";
+import { EmptyState } from "../components/messages.slint";
+import { DaysRow, DayStrip } from "watchdog.slint";
+
+export struct StartRow { name: string, detail: string, on: bool, can: bool, can-wait: bool, later: bool, use: string }
+
+export struct ServiceRow { name: string, detail: string, size: string }
+
+// Something that starts in a place Task Manager does not show.
+export struct HiddenRow { name: string, place: string, detail: string, line: string, status: Status, word: string, can-show: bool, can-turn: bool, on: bool }
+
+// All that is as it should be in one such place.
+export struct HeapRow { name: string, meaning: string, names: string, count: string }
+
+export global Startup {
+    in property <[HiddenRow]> hidden;
+    in property <[HeapRow]> heaps;
+    // Empty until the first look.
+    in property <string> hidden-note;
+    in-out property <bool> looking;
+    callback look-deeper();
+    callback show-file(int);
+    callback turn-hidden(int);
+    callback open-security();
+    // What runs all the time without a window, by maker.
+    in property <[ServiceRow]> services;
+    in property <string> services-note;
+    // How long the laptop was busy after each sign-in.
+    in property <DaysRow> signin;
+    in property <string> signin-note;
+    in property <[StartRow]> rows;
+    in property <string> note;
+    callback turn(int);
+    callback later(int);
+    callback open-windows();
+}
+
+export component StartupScreen inherits VerticalLayout {
+    callback tab(int);
+    spacing: Tokens.s4;
+    VerticalLayout {
+        spacing: Tokens.s3;
+        PageTitle { shape: Shape.apps; text: "Apps"; }
+        AppTabs { chosen: 2; go(index) => { root.tab(index); } }
+        Body { text: "These apps open by themselves when you sign in. Switch off what you do not need at once. That removes nothing: the app still works when you open it."; wrap: word-wrap; }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        Button { text: "Open in Windows Settings"; clicked => { Startup.open-windows(); } }
+    }
+    if Startup.signin.bars.length > 0: DayStrip { item: Startup.signin; }
+    if Startup.signin-note != "": Body { text: Startup.signin-note; wrap: word-wrap; }
+    Card {
+    title: Startup.note == "" ? "Reading the list" : Startup.note;
+    for item[index] in Startup.rows: HorizontalLayout {
+        spacing: Tokens.s4;
+        VerticalLayout { alignment: center; AppPicture { key: item.name; side: Tokens.badge - Tokens.s1; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Tokens.s1;
+            Text { text: item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; min-width: 0px; overflow: elide; }
+            Caption { text: item.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+            if item.use != "": Caption { text: item.use; wrap: word-wrap; }
+        }
+        if item.can-wait && (item.on || item.later): VerticalLayout {
+            alignment: center;
+            Button { text: item.later ? "Start at once" : "Start later"; accessible-label: (item.later ? "Start at once: " : "Start later: ") + item.name; clicked => { Startup.later(index); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            if item.can: Switch { label: item.name + " starts with Windows"; on: item.on; clicked => { Startup.turn(index); } }
+            if !item.can: Caption { text: item.on ? "On" : "Off"; }
+        }
+    }
+    }
+    Caption { text: "Planned tasks of other makers are listed too, because many apps hide there. Those of Windows itself are left out: switching them off breaks things."; font-weight: Tokens.regular; wrap: word-wrap; }
+    if Startup.services-note != "": Card {
+        VerticalLayout {
+            spacing: Tokens.s1;
+            Strong { text: "Always running, without a window"; }
+            Body { text: "Services of other makers. " + Startup.services-note + " Headroom does not switch them off, because some belong to the touchpad, the sound or the screen. If you do not know a name or no longer need it, uninstall the app it came with."; wrap: word-wrap; }
+        }
+        for item in Startup.services: HorizontalLayout {
+            spacing: Tokens.s4;
+            accessible-role: list-item;
+            accessible-label: item.name + ", " + item.size + ". " + item.detail;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Tokens.s1;
+                Text { text: item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; min-width: 0px; overflow: elide; }
+                Caption { text: item.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+            Number { text: item.size; vertical-alignment: center; }
+        }
+    }
+    Card {
+        title: "Hidden places";
+        detail: "Windows has many more places where something can start by itself, and Task Manager does not show them. Headroom looks at them, says what each one is and marks what is unusual. Looking changes nothing.";
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            Button {
+                text: Startup.looking ? "Looking" : Startup.hidden-note == "" ? "Look in hidden places" : "Look again";
+                enabled: !Startup.looking;
+                clicked => { Startup.look-deeper(); }
+            }
+            if Startup.hidden.length > 0: Button { text: "Open Windows Security"; clicked => { Startup.open-security(); } }
+        }
+        if Startup.looking: Caption { text: "This takes a few seconds."; }
+        if Startup.hidden-note != "": Strong { text: Startup.hidden-note; wrap: word-wrap; }
+        for item[index] in Startup.hidden: VerticalLayout {
+            spacing: Tokens.s3;
+            Rule { }
+            HorizontalLayout {
+                spacing: Tokens.s4;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Tokens.s1;
+                    accessible-role: list-item;
+                    accessible-label: item.name + ", " + item.word + ". " + item.place + ". " + item.detail;
+                    Text { text: item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; min-width: 0px; overflow: elide; }
+                    Caption { text: item.place; font-weight: Tokens.regular; wrap: word-wrap; }
+                    if item.detail != "": Body { text: item.detail; wrap: word-wrap; }
+                    if item.line != "": Caption { text: item.line; font-weight: Tokens.regular; wrap: char-wrap; }
+                    StatusMark { status: item.status; text: item.word; }
+                }
+                if item.can-show: VerticalLayout {
+                    alignment: center;
+                    Button { text: "Show the file"; accessible-label: "Show the file: " + item.name; clicked => { Startup.show-file(index); } }
+                }
+                if item.can-turn: VerticalLayout {
+                    alignment: center;
+                    Switch { label: item.name + " starts by itself"; on: item.on; clicked => { Startup.turn-hidden(index); } }
+                }
+            }
+        }
+        if Startup.hidden.length > 0: Caption { text: "Unusual does not mean dangerous. If you do not know a name, let Windows Security check the file, or uninstall the app it came with. Only entries that are yours alone have a switch here, because switching off the others can stop Windows from starting."; font-weight: Tokens.regular; wrap: word-wrap; }
+        for item in Startup.heaps: HorizontalLayout {
+            spacing: Tokens.s4;
+            accessible-role: list-item;
+            accessible-label: item.name + ", " + item.count + ". " + item.names;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Tokens.s1;
+                Text { text: item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.strong; min-width: 0px; overflow: elide; }
+                Caption { text: item.meaning + ". " + item.names + "."; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+            Number { text: item.count; vertical-alignment: center; }
+        }
+    }
+}

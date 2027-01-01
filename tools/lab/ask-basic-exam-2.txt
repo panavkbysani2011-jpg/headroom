@@ -1,0 +1,89 @@
+# The second exam: written after the answers, and never copied into them. What should answer | question.
+Hello|heyy
+Hello|good evening headroom
+How are you|how r u
+You are welcome|thx
+You are welcome|okay thanks for the help
+Goodbye|ok bye bye
+I am Headroom|so what are you exactly
+I am Headroom|am i talking to a human
+I am Headroom|are you like siri
+What I can do|what are you able to do
+What I can do|what kind of questions can i ask
+What I can do|idk what to type
+Who made|who is behind this app
+Is it free|will i be charged
+Is it free|does it cost money
+Do I need|does it work offline
+Is Headroom safe|is it dangerous to use you
+What Headroom sends|are you sending my stuff to someone
+memory,specs|how many gb of ram has my laptop
+memory|how much ram is being used right now
+memory|what is eating all my memory
+space|do i have enough storage
+space|how many gb are free on my drive
+battery|what is my battery percentage
+battery|will my battery survive 2 hours
+windows|am i on windows 11
+processor,specs|tell me my processor
+It is|tell me the time
+Today is|whats todays date
+Laptop or desktop|are laptops worse than desktops
+Memory or storage|is ram different from storage
+Memory or storage|will deleting photos give me more ram
+SSD or hard|should i pick an ssd or an hdd
+How much memory|is 16 gb of ram good
+How much memory|can i live with 4 gb ram
+Internet|how do websites get to my laptop
+Browser|what does a browser do
+Which browser|chrome or firefox which one is better
+Gigabyte|how big is one gb
+Operating system|is windows an operating system
+Copy and paste|how to copy something and put it somewhere else
+Undo|i deleted text by mistake how do i get it back
+Shut down|how can i switch my laptop off
+Restart|how to restart
+Volume|how do i make the sound louder
+Brightness|the screen is too dark how do i change it
+Download an app|where can i get new programs
+Remove an app|i want to delete a program
+Update Windows|how to get the latest windows update
+Shortcuts|tell me some shortcuts
+Update or shut down|should i turn my laptop off at night
+Charging,Care for the battery|can i keep it plugged in all the time
+Tabs|is it bad to have 50 tabs open
+Keep it fast|what can i do so my laptop stays fast
+Why laptops|why does a laptop get slower with age
+Signs of a virus,virus|how can i tell if my laptop has a virus
+Strong password|what makes a password strong
+Free antivirus|do i have to buy antivirus software
+Bigger memory,upgrade|can i put more ram in my laptop
+Free memory or close|does free memory close my programs
+Take a screenshot|how to take a screenshot on this
+Connect a Bluetooth,bluetooth|connect my airpods
+See the Wi-Fi password|i forgot my wifi password
+Find a file|i cant find a file i downloaded
+slow|pc is super slow today
+slow|why does everything lag
+slow|laptop hanging again and again
+heat|laptop is burning hot
+internet|internet is not working
+internet|why does youtube keep buffering
+sound|i cant hear anything
+crash|chrome crashed again
+startup|my laptop takes ages to boot
+safe|is my laptop protected
+none|who is virat kohli
+none|write a story about a dog
+none|what is photosynthesis
+none|give me a recipe for pasta
+none|solve my maths homework
+none|is it going to rain tomorrow
+none|what is the tallest mountain
+Processor|what does the processor do
+SSD|what is an ssd
+Firewall|what is a firewall
+Cookies|what are cookies
+Phishing|what does phishing mean
+VPN|whats a vpn
+144|what is 144 / 12

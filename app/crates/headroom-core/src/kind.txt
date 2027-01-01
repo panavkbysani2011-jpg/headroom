@@ -1,0 +1,52 @@
+# ending(s)|what it is in plain words|group
+# Groups: program script picture sound film document archive code data windows
+exe,com,scr|A program. Opening it runs it|program
+msi,msix,msixbundle,appx,appxbundle|An installer for an app|program
+bat,cmd,ps1,vbs,vbe,js,jse,wsf,hta|A list of orders for Windows. Opening it carries them out|script
+reg|Changes to the settings of Windows. Opening it writes them in|script
+dll,ocx,sys,drv|A part of a program or a driver. It cannot be opened by itself|windows
+lnk,url|A shortcut to something else|windows
+jpg,jpeg,png,gif,bmp,webp,heic,heif,avif,tif,tiff,ico|A picture|picture
+svg,ai,eps|A drawing made of lines, which stays sharp at any size|picture
+psd,xcf,kra,afphoto|A picture with layers, for a picture editor|picture
+raw,cr2,cr3,nef,arw,dng,orf,rw2|A raw photo from a camera|picture
+mp3,m4a,aac,ogg,opus,wma|Sound or music|sound
+wav,flac,aif,aiff|Sound without loss. Large, but nothing is missing|sound
+mid,midi|Notes for an instrument, not a recording|sound
+mp4,mkv,mov,avi,webm,wmv,m4v,flv,mpg,mpeg|A film|film
+srt,vtt|The subtitles of a film|film
+pdf|A document that looks the same everywhere|document
+doc,docx,odt,rtf,pages|A text document|document
+docm,xlsm,pptm,dotm|A document that can carry small programs, called macros|document
+xls,xlsx,ods,numbers|A spreadsheet|document
+ppt,pptx,odp,key|A presentation|document
+epub,mobi,azw3|A book for a reader|document
+txt,md,log|Plain text|document
+csv,tsv|A table as plain text. A spreadsheet can open it|document
+eml,msg|A saved mail|document
+ics|A date for a calendar|document
+vcf|A contact|document
+one|A part of a OneNote notebook|document
+zip,rar,7z,tar,gz,bz2,xz,zst|Files packed into one|archive
+iso,img|A whole disc as one file|archive
+vhd,vhdx|A whole drive as one file, for a computer inside the computer|archive
+jar|A program or a part of one, written in Java|program
+apk|An app for Android phones|program
+dmg,pkg|An app or a disc for a Mac|program
+html,htm,css|A web page or a part of one|code
+json,xml,yaml,yml,toml,ini,cfg|Settings or data as text, written for programs|code
+py,rs,c,cpp,h,hpp,java,cs,go,ts,tsx,jsx,rb,php,swift,kt,lua,sql,sh|Written program text, called source code|code
+ipynb|A notebook with Python and results|code
+ttf,otf,woff,woff2|A font|data
+db,sqlite,sqlite3|A database of a program|data
+bak,old|An older copy that a program kept|data
+tmp,temp|Something a program needed for a while|data
+crdownload,part,partial|A download that is not complete|data
+dmp,mdmp|What was in memory when a program crashed. Only useful for its makers|data
+etl,evtx|Notes of Windows about itself|windows
+torrent|A list that tells a download program what to fetch|data
+stl,obj,3mf,step,stp|A solid for a 3D printer or a drawing program|data
+dwg,dxf|A technical drawing|data
+blend,fbx,glb,gltf|A 3D scene|data
+gguf,safetensors,onnx|A trained model for artificial intelligence|data
+ds_store|Left behind by a Mac. It can go|data

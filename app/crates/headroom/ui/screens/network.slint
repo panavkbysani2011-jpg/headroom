@@ -1,0 +1,238 @@
+// The Network page: the way to the internet, the Wi-Fi, and which app is connected to what.
+import { Tokens, Modal } from "../tokens.slint";
+import { Body, Caption, Strong, Number, Rule, Panel, Press, Icon, Shape, Status, StatusMark, Card, Group } from "../components/basics.slint";
+import { Button, ButtonKind, SettingRow } from "../components/controls.slint";
+import { LiveChart, Series } from "../components/charts.slint";
+import { PointCard } from "../components/hover.slint";
+import { Meter, AppPicture } from "../components/data.slint";
+import { Live, Facts, FactRow, Answer, Exact } from "../components/live.slint";
+import { GoDeeper, DataUsed } from "deeper.slint";
+
+// One call to the router: `share` of the slowest, `text` is what it took. Lost ones got no answer.
+export struct CallBar { share: float, lost: bool, text: string, when: string }
+export struct OnlineRow { name: string, links: string, detail: string, share: float, open: bool }
+export struct PlaceRow { name: string, address: string }
+// A place where the person measured the Wi-Fi.
+export struct SpotRow { name: string, value: string, detail: string, share: float, best: bool }
+
+export global Net {
+    in property <string> value: "Looking at your connection";
+    in property <string> word: "Waiting";
+    in property <Status> status: Status.unknown;
+    in property <string> detail;
+    // What stands on the two parts of the way.
+    in property <string> to-router: "Calling";
+    in property <Status> router-status: Status.unknown;
+    in property <string> to-internet: "Not known";
+    in property <Status> internet-status: Status.unknown;
+    in property <[CallBar]> calls;
+    in property <string> calls-text;
+    in property <string> signal;
+    in property <string> signal-text;
+    in property <float> signal-share;
+    in property <[FactRow]> wifi;
+    in property <string> apps-text: "Looking for connections";
+    in property <[OnlineRow]> apps;
+    // Those of the app that is open.
+    in property <[PlaceRow]> places;
+    in property <string> places-text;
+    in property <bool> asking;
+    in property <bool> named;
+    in property <[SpotRow]> spots;
+    in property <string> spots-text;
+    in property <bool> can-measure;
+    callback measure();
+    callback forget-spots();
+    callback pick(int);
+    callback ask-names();
+}
+
+component Stop inherits VerticalLayout {
+    in property <Shape> shape;
+    in property <string> name;
+    spacing: Tokens.s1;
+    width: Tokens.label-column;
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: Tokens.control + Tokens.s3;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: Tokens.line;
+            border-color: Tokens.c.control;
+            background: Tokens.c.surface;
+            Icon { shape: root.shape; ink: Tokens.c.text; }
+        }
+    }
+    Caption { text: root.name; color: Tokens.c.text; horizontal-alignment: center; }
+}
+
+// The line between two stops. Whole when the way is good, with a gap when it is not.
+component Between inherits VerticalLayout {
+    in property <Status> status;
+    in property <string> text;
+    in property <string> note;
+    property <color> ink: root.status == Status.good ? Tokens.c.good : root.status == Status.warning ? Tokens.c.warning : root.status == Status.danger ? Tokens.c.danger : Tokens.c.control;
+    horizontal-stretch: 1;
+    spacing: Tokens.s1;
+    Rectangle {
+        height: Tokens.control + Tokens.s3;
+        Rectangle { x: 0px; y: (parent.height - self.height) / 2; width: root.status == Status.danger ? parent.width * 0.42 : parent.width; height: Tokens.pen; background: root.ink; }
+        if root.status == Status.danger: Rectangle { x: parent.width * 0.58; y: (parent.height - self.height) / 2; width: parent.width * 0.42; height: Tokens.pen; background: root.ink; }
+        Number { y: 0px; width: 100%; text: root.text; horizontal-alignment: center; overflow: elide; }
+    }
+    Caption { text: root.note; font-weight: Tokens.regular; horizontal-alignment: center; overflow: elide; min-width: 0px; }
+}
+
+component Way inherits HorizontalLayout {
+    callback check();
+    spacing: Tokens.s2;
+    Stop { shape: Shape.laptop; name: "This laptop"; }
+    Between { status: Net.router-status; text: Net.to-router; note: Live.traffic; }
+    Stop { shape: Shape.network; name: "Your router"; }
+    Between { status: Net.internet-status; text: Net.to-internet; note: "Checked by Windows"; }
+    Stop { shape: Shape.home; name: "The internet"; }
+}
+
+// One bar for each call, the newest at the right.
+component Calls inherits Rectangle {
+    property <int> lit: -1;
+    property <length> step: root.width / max(1, Net.calls.length);
+    height: Tokens.core;
+    z: 1;
+    accessible-role: image;
+    accessible-label: "Calls to your router. " + Net.calls-text;
+    Rectangle { y: parent.height - self.height; height: Tokens.line; background: Tokens.c.control; }
+    for call[i] in Net.calls: Rectangle {
+        x: i * root.step;
+        y: parent.height - self.height;
+        width: max(Tokens.line, root.step - Tokens.focus);
+        height: call.text == "" ? 0px : max(Tokens.focus, (parent.height - Tokens.s1) * (call.lost ? 1 : call.share));
+        background: root.lit == i ? Tokens.c.text : call.lost ? Tokens.c.danger.with-alpha(35%) : Tokens.network;
+        animate height { duration: Tokens.fast; easing: ease-out; }
+    }
+    TouchArea {
+        enabled: !Modal.open;
+        changed mouse-x => { if (self.has-hover) { root.lit = clamp(floor(self.mouse-x / root.step), 0, Net.calls.length - 1); } }
+        changed has-hover => { root.lit = self.has-hover ? clamp(floor(self.mouse-x / root.step), 0, Net.calls.length - 1) : -1; }
+    }
+    if root.lit >= 0 && root.lit < Net.calls.length && Net.calls[root.lit].text != "": PointCard {
+        y: 0px;
+        room: root.width;
+        at: (root.lit + 0.5) * root.step;
+        value: Net.calls[root.lit].text;
+        when: Net.calls[root.lit].when;
+        note: Net.calls-text;
+    }
+}
+
+component OnlineLine inherits Press {
+    in property <OnlineRow> item;
+    label: root.item.name + ", " + root.item.links + ". " + root.item.detail;
+    accessible-expandable: true;
+    accessible-action-expand => { if (self.live) { self.clicked(); } }
+    accessible-expanded: root.item.open;
+    height: Tokens.control + Tokens.s2;
+    background: root.pressed ? Tokens.press : root.has-hover ? Tokens.hover : transparent;
+    animate background { duration: Tokens.fast; }
+    HorizontalLayout {
+        padding-left: Tokens.s2;
+        padding-right: Tokens.s2;
+        spacing: Tokens.s4;
+        VerticalLayout { alignment: center; AppPicture { key: root.item.name; } }
+        Text { width: Tokens.value-column; text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; overflow: elide; vertical-alignment: center; }
+        VerticalLayout { width: Tokens.label-column; alignment: center; Meter { share: root.item.share; label: root.item.links; } }
+        Body { horizontal-stretch: 1; min-width: 0px; text: root.item.detail; overflow: elide; vertical-alignment: center; }
+        Number { width: Tokens.value-column; text: root.item.links; horizontal-alignment: right; vertical-alignment: center; }
+        VerticalLayout { alignment: center; Icon { shape: root.item.open ? Shape.minus : Shape.plus; ink: Tokens.c.text-3; } }
+    }
+}
+
+component Apps inherits Card {
+    title: "Which apps are connected";
+    detail: Net.apps-text;
+    VerticalLayout {
+        for app[i] in Net.apps: VerticalLayout {
+            Rule { }
+            OnlineLine { item: app; clicked => { Net.pick(i); } }
+            if app.open: VerticalLayout {
+                padding-left: Tokens.s4;
+                padding-right: Tokens.s2;
+                padding-top: Tokens.s1;
+                padding-bottom: Tokens.s3;
+                spacing: Tokens.s2;
+                for place in Net.places: HorizontalLayout {
+                    spacing: Tokens.s4;
+                    Body { horizontal-stretch: 1; min-width: 0px; text: place.name; overflow: elide; }
+                    Number { text: place.address; color: Tokens.c.text-2; }
+                }
+                Caption { text: Net.places-text; font-weight: Tokens.regular; wrap: word-wrap; }
+                if !Net.named && Net.places.length > 0: HorizontalLayout {
+                    alignment: start;
+                    Button { text: Net.asking ? "Asking" : "Ask who they are"; enabled: !Net.asking; clicked => { Net.ask-names(); } }
+                }
+            }
+        }
+    }
+}
+
+export component NetworkScreen inherits VerticalLayout {
+    in property <bool> advanced;
+    callback check();
+    spacing: Tokens.s6;
+    Answer {
+        shape: Shape.network;
+        title: "Network";
+        value: Net.value;
+        status: Net.status;
+        word: Net.word;
+        detail: Net.detail;
+        Button { text: "Test the internet"; kind: Net.status == Status.good || Net.status == Status.unknown ? ButtonKind.secondary : ButtonKind.primary; clicked => { root.check(); } }
+    }
+    Panel { VerticalLayout { padding: Tokens.pad; Way { } } }
+    Group { title: "Your connection";
+    Card {
+        title: "How fast your router answers";
+        Calls { }
+        Caption { text: Net.calls-text; font-weight: Tokens.regular; }
+    }
+    if Net.signal != "": Card {
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            Strong { text: "Wi-Fi signal"; vertical-alignment: center; }
+            VerticalLayout { horizontal-stretch: 1; alignment: center; Meter { share: Net.signal-share; label: "Wi-Fi signal, " + Net.signal; } }
+            Number { text: Net.signal; vertical-alignment: center; }
+        }
+        Body { text: Net.signal-text; wrap: word-wrap; }
+        Facts { items: Net.wifi; }
+        SettingRow {
+            name: "Which place is best?";
+            detail: Net.spots-text;
+            Button { text: "Measure here"; enabled: Net.can-measure; clicked => { Net.measure(); } }
+            if Net.spots.length > 0: Button { text: "Clear"; accessible-label: "Clear the measured places"; kind: ButtonKind.quiet; clicked => { Net.forget-spots(); } }
+        }
+        for spot in Net.spots: HorizontalLayout {
+            spacing: Tokens.s4;
+            accessible-role: list-item;
+            accessible-label: spot.name + ", " + spot.value + ", " + spot.detail + (spot.best ? ", the best" : "");
+            Body { width: Tokens.label-column; text: spot.name; color: Tokens.c.text; vertical-alignment: center; }
+            VerticalLayout { horizontal-stretch: 1; alignment: center; Meter { share: spot.share; label: spot.name; } }
+            Number { width: Tokens.label-column; text: spot.value; horizontal-alignment: right; vertical-alignment: center; }
+            Body { width: Tokens.value-column; text: spot.detail; vertical-alignment: center; overflow: elide; }
+            VerticalLayout { width: Tokens.label-column; alignment: center; StatusMark { visible: spot.best; status: Status.good; text: "Best"; } }
+        }
+    }
+    }
+    Group {
+        title: "Who uses the internet";
+        LiveChart { title: "Traffic"; value: Live.traffic; series: Series.download; beside: Series.upload; }
+        Apps { }
+        DataUsed { }
+        Facts { items: Live.network-facts; }
+    }
+    if root.advanced: Group {
+        title: "For experts";
+        Exact { advanced: true; }
+        GoDeeper { about: "network"; name: "the network"; }
+    }
+}

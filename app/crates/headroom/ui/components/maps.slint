@@ -1,0 +1,57 @@
+// Pictures that show parts of a whole at once: a map of boxes, and the hours of a week.
+import { Tokens, Modal } from "../tokens.slint";
+import { Caption, Press } from "basics.slint";
+import { AppPicture } from "data.slint";
+import { PointCard } from "hover.slint";
+
+// Places and sizes are shares of the whole map. `tone`: 0 an app, 1 Windows, 2 free.
+export struct MapRow { name: string, key: string, size: string, note: string, x: float, y: float, width: float, height: float, tone: int, open: int }
+
+// One hour of the week. `share` 1 is the hour with the most.
+
+component MapTile inherits Press {
+    in property <MapRow> item;
+    property <bool> roomy: root.width > Tokens.core * 1.1 && root.height > Tokens.core * 0.8;
+    property <bool> some: root.width > Tokens.core * 0.6 && root.height > Tokens.body * 1.9;
+    property <color> ink: root.item.tone == 0 ? Tokens.memory : root.item.tone == 1 ? Tokens.c.text : Tokens.c.good;
+    label: root.item.name + ", " + root.item.size + (root.item.note == "" ? "" : ". " + root.item.note) + (root.item.open == 1 ? ". Opens" : "");
+    enabled: root.item.open > 0;
+    border-radius: Tokens.r2;
+    background: Tokens.plain ? Tokens.c.surface : root.ink.with-alpha((root.item.tone == 0 ? 20% : root.item.tone == 1 ? 9% : 12%) + (root.has-hover ? 10% : 0%));
+    border-width: Tokens.plain ? Tokens.line : 0px;
+    border-color: Tokens.c.control;
+    clip: true;
+    animate background { duration: Tokens.fast; }
+    if root.roomy: VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        padding: Tokens.s3;
+        spacing: Tokens.s1;
+        if root.item.open == 1 && root.height > Tokens.core * 1.25: HorizontalLayout { alignment: start; AppPicture { key: root.item.key; side: Tokens.badge - Tokens.s1; } }
+        Rectangle { vertical-stretch: 1; }
+        Text { text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+        Text { text: root.item.size; color: Tokens.c.text-2; font-size: Tokens.caption; min-width: 0px; overflow: elide; }
+    }
+    if !root.roomy && root.some: Text { x: Tokens.s2; width: parent.width - 2 * Tokens.s2; text: root.item.name; color: Tokens.c.text; font-size: Tokens.caption; overflow: elide; }
+}
+
+// All of something, cut into boxes. The larger the box, the more it takes.
+export component PartsMap inherits Rectangle {
+    in property <[MapRow]> items;
+    in property <string> about;
+    callback open(MapRow);
+    // Less wide means taller, so that boxes stay close to squares.
+    height: clamp(root.width * 0.3, Tokens.core * 2.4, Tokens.core * 3.6);
+    accessible-role: groupbox;
+    accessible-label: root.about;
+    for item[i] in root.items: MapTile {
+        item: item;
+        x: item.x * root.width;
+        y: item.y * root.height;
+        width: max(0px, item.width * root.width - Tokens.pen);
+        height: max(0px, item.height * root.height - Tokens.pen);
+        clicked => { root.open(item); }
+    }
+}

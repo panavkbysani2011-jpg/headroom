@@ -1,0 +1,85 @@
+# The fourth exam: written after the answers were finished. Its first result is the fair one. What should answer | question.
+Hello,How are you|hey whats up
+Hello,How are you,hello|sup
+How are you,hello|you good?
+You are welcome|awesome thank you so much
+Goodbye|see ya
+I am Headroom,Headroom|what is headroom
+I am Headroom|are you chatgpt
+I am Headroom|do you use ai
+What I can do|help
+What I can do|what am i supposed to ask you
+Who made|who created you
+Is it free|is headroom free forever
+Do I need|do you need internet to work
+Is Headroom safe|is this app a virus
+What Headroom sends|do you collect my data
+What Headroom sends|can you see my photos
+memory|how full is my ram right now
+memory|why is my memory at 90 percent
+memory|which program takes the most ram
+memory,specs|how much ram have i got
+processor,specs|what cpu do i have
+processor|why is my cpu at 100
+space|how much space do i have left
+space,big|why is my c drive full
+big|which files are the biggest
+battery|how long until my battery is empty
+battery|why does my battery go down so quickly
+battery,wear|is my battery dying
+heat|my laptop is overheating
+heat|why is my fan so noisy
+slow|laptop is slow what do i do
+slow|why does my laptop take so long to do anything
+slow|my pc is lagging so bad
+internet|my wifi is slow
+internet|why does the internet keep cutting out
+sound|my speakers are not working
+bluetooth,Connect a Bluetooth|my headphones wont connect
+crash|word crashed and i lost my work
+crash|why did my laptop restart by itself
+startup|too many apps open when i turn it on
+safe|can someone hack my laptop
+virus,Signs of a virus|did i get a virus
+update,windows|which version of windows do i have
+Update Windows,update|how do i update my laptop
+How much memory,upgrade|is 8 gb ram enough
+Memory (RAM)|ram meaning
+Memory or storage|difference between ram and storage
+SSD or hard|ssd or hdd
+SSD|whats an ssd
+Processor|what is a cpu
+Browser|what is a browser
+Operating system|what is an operating system
+Which browser|best browser for my laptop
+Take a screenshot|how do i screenshot
+Copy and paste|how do i copy and paste
+Undo|how do i undo
+Shortcuts|useful keyboard shortcuts
+Restart|how do i restart my laptop
+Volume,order|turn the volume up
+Brightness,order|make the screen brighter
+Find a file|where did my download go
+Remove an app|how do i uninstall a game
+Download an app|how do i install an app
+Update or shut down|should i shut down my laptop every day
+Charging,Care for the battery|is it bad to charge my laptop overnight
+Tabs|do too many tabs slow down my laptop
+Keep it fast|how do i keep my laptop fast
+Strong password|how do i make a good password
+Free antivirus|which antivirus should i get
+Phishing|what is phishing
+VPN|do i need a vpn
+Free memory or close|what does free memory do
+order,free|free up some ram
+order,close|close all the apps i dont use
+It is|what time is it
+Today is|what is the date today
+9 × 5 = 45|what is 9 times 5
+none|who won the world cup
+none|write me a poem about the sea
+none|how do i get a girlfriend
+none|what is the square root of love
+none|how far is the moon
+none|can you do my science project
+none|tell me a story

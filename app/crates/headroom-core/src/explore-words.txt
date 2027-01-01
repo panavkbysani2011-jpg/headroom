@@ -1,0 +1,379 @@
+# value of Windows|kind|name to show|meaning
+# Kinds: bytes, kb, mb, mhz, mv, mwh, mw, ms, s, pct, bits (a second), day, kelvin, pid, state, hide, codes with their words, or nothing.
+# A name with a class in front is only for that class.
+Capacity|bytes|Size|
+Size|bytes|Size|
+FreeSpace|bytes|Free|
+SizeRemaining|bytes|Free|
+AllocatedSize|bytes|Used on the drive|
+BlockSize|bytes|Smallest piece|
+ClusterSize|bytes|Smallest piece|
+WorkingSetSize|bytes|Memory in use|Including parts that other processes share.
+WorkingSet|bytes|Memory in use|Including parts that other processes share.
+WorkingSetPrivate|bytes|Memory of its own|Shared with nobody. This is what Task Manager shows.
+WorkingSetPeak|bytes|Most memory so far|
+PeakWorkingSetSize|kb|Most memory so far|
+PrivateBytes|bytes|Memory promised to it|
+PrivatePageCount|bytes|Memory promised to it|
+PageFileUsage|kb|Memory promised to it|
+PageFileBytes|bytes|Memory promised to it|
+PageFileBytesPeak|bytes|Most that was promised|
+PeakPageFileUsage|kb|Most that was promised|
+VirtualBytes|bytes|Addresses taken|Only numbers in a list, not real memory.
+VirtualBytesPeak|bytes|Most addresses taken|
+VirtualSize|bytes|Addresses taken|Only numbers in a list, not real memory.
+PeakVirtualSize|bytes|Most addresses taken|
+PoolPagedBytes|bytes|Kept by Windows for it|
+PoolNonpagedBytes|bytes|Kept by Windows for it, always in memory|If this only grows, a driver may lose memory.
+QuotaPagedPoolUsage|hide||
+QuotaNonPagedPoolUsage|hide||
+QuotaPeakPagedPoolUsage|hide||
+QuotaPeakNonPagedPoolUsage|hide||
+AvailableBytes|bytes|Free or free at once|
+AvailableKBytes|hide||
+AvailableMBytes|hide||
+CommittedBytes|bytes|Promised to apps|
+CommitLimit|bytes|Most that can be promised|Memory and page file together.
+PercentCommittedBytesInUse|pct|Promised, of what can be|
+CacheBytes|bytes|Files kept ready by Windows|
+CacheBytesPeak|bytes|Most files kept ready|
+ModifiedPageListBytes|bytes|Waits to be written|
+StandbyCacheNormalPriorityBytes|bytes|Kept ready, normal|Files and apps you may want again. It is given away at once when needed.
+StandbyCacheReserveBytes|bytes|Kept ready, reserve|
+StandbyCacheCoreBytes|bytes|Kept ready, core|
+FreeAndZeroPageListBytes|bytes|Truly empty|
+FreeSystemPageTableEntries|num|Free entries for drivers|
+PagesPersec|num|Moved in and out, a second|Many at a time for long means too little memory.
+PagesInputPersec|num|Fetched from the drive, a second|
+PagesOutputPersec|num|Written to the drive, a second|
+PageFaultsPersec|num|Looked for, a second|Most of them are found at once and cost nothing.
+PageReadsPersec|num|Times the drive was asked, a second|
+SystemDriverResidentBytes|bytes|Drivers in memory|
+SystemCodeResidentBytes|bytes|Windows itself in memory|
+SystemCacheResidentBytes|bytes|Files of Windows in memory|
+MaxCapacity|hide||
+MaxCapacityEx|kb|Most it can take|What the firmware says. Makers sometimes say another number.
+MemoryDevices|num|Places for memory|
+CurrentUsage|mb|In use now|
+AllocatedBaseSize|mb|Size of the file|
+PeakUsage|mb|Most in use so far|
+PercentUsage|pct|In use now|
+PercentUsagePeak|pct|Most in use so far|
+InstalledSize|kb|Size|
+MaxCacheSize|kb|Largest possible|
+Speed||Speed|
+ConfiguredClockSpeed|mhz|Speed it runs at|
+ConfiguredVoltage|mv|Voltage|
+MaxVoltage|mv|Highest voltage|
+MinVoltage|mv|Lowest voltage|
+DataWidth|num|Bits at a time|
+PartNumber||Part number|Search for this when you want the same one again.
+SerialNumber||Serial number|
+DeviceLocator||Place|
+BankLabel||Bank|
+SMBIOSMemoryType|state|Kind|
+MemoryType|state|Kind|
+FormFactor|state|Shape|
+MaxClockSpeed|mhz|Basic speed|It can go higher for a while.
+CurrentClockSpeed|mhz|Speed when Windows asked|
+NumberOfCores|num|Cores|
+NumberOfLogicalProcessors|num|Threads at a time|
+NumberOfEnabledCore|num|Cores switched on|
+ThreadCount|num|Threads|
+HandleCount|num|Things it has open|
+Threads|num|Threads|
+Processes|num|Processes|
+LoadPercentage|pct|Busy|
+L2CacheSize|kb|Second fast memory|
+L3CacheSize|kb|Third fast memory|
+VirtualizationFirmwareEnabled||Virtual machines allowed in the firmware|
+PercentProcessorTime|pct|Processor|For a process, 100% is one whole core.
+PercentUserTime|pct|Of that for the app itself|
+PercentPrivilegedTime|pct|Of that for Windows|
+PercentIdleTime|pct|Idle|
+PercentProcessorPerformance|pct|Speed, of the basic speed|Over 100% means turbo.
+PercentofMaximumFrequency|pct|Of its highest basic speed|
+PercentPerformanceLimit|pct|Allowed speed|Below 100% something holds it back: heat, power or a setting.
+PerformanceLimitFlags|num|What holds it back, as a number|0 means nothing.
+ProcessorFrequency|mhz|Basic speed|
+PercentInterruptTime|pct|For devices that knock|A lot for long can mean a bad driver.
+PercentDPCTime|pct|For drivers that finish their work|A lot for long can mean a bad driver.
+ContextSwitchesPersec|num|Changes between tasks, a second|
+SystemCallsPersec|num|Calls to Windows, a second|
+ProcessorQueueLength|num|Threads that wait for a core|
+SystemUpTime|s|Runs for|
+ElapsedTime|s|Runs for|
+IDProcess|pid|Process number|
+ProcessId|pid|Process number|
+OwningProcess|pid|App|
+CreatingProcessID|pid|Started by|
+ParentProcessId|pid|Started by|If that one has ended, the number can belong to another now.
+PriorityBase|num|Priority|8 is normal. Headroom sets 4 for an app that it slowed down.
+Priority|num|Priority|8 is normal.
+KernelModeTime|ticks|Processor time for Windows|
+UserModeTime|ticks|Processor time for itself|
+ReadTransferCount|bytes|Read so far|
+WriteTransferCount|bytes|Written so far|
+OtherTransferCount|bytes|Other traffic so far|
+ReadOperationCount|num|Reads so far|
+WriteOperationCount|num|Writes so far|
+OtherOperationCount|num|Other calls so far|
+PageFaults|num|Times it looked for memory|
+CommandLine||Command it was started with|
+ExecutablePath||File|
+PathName||File|
+IODataBytesPersec|persec|Reads and writes, a second|
+IOReadBytesPersec|persec|Reads, a second|
+IOWriteBytesPersec|persec|Writes, a second|
+IOOtherBytesPersec|persec|Other traffic, a second|
+DedicatedUsage|bytes|In its own graphics memory|
+SharedUsage|bytes|In normal memory|
+LocalUsage|bytes|In memory it reaches fast|
+NonLocalUsage|bytes|In memory it reaches slowly|
+TotalCommitted|bytes|Together|
+UtilizationPercentage|pct|Busy|
+AdapterRAM|bytes|Graphics memory|Windows cannot show more than 4 GB here.
+DriverVersion||Driver version|
+DriverDate|day|Driver from|
+CurrentHorizontalResolution|num|Points across|
+CurrentVerticalResolution|num|Points down|
+CurrentRefreshRate|num|Pictures a second|
+MaxRefreshRate|num|Most pictures a second|
+MinRefreshRate|num|Fewest pictures a second|
+CurrentBitsPerPixel|num|Bits for each point|
+Temperature|kelvin|Temperature|
+HighPrecisionTemperature|hide||
+PercentPassiveLimit|pct|Allowed speed|Below 100% it is held back because of heat.
+ThrottleReasons|num|Held back because of heat|0 means no.
+Power|mw|Power|
+Energy|hide||
+WinSPRLevel||Lowest mark|
+CPUScore||Processor|
+D3DScore||Games|
+DiskScore||Drive|
+GraphicsScore||Desktop|
+MemoryScore||Memory|
+PercentDiskTime|pct|Busy|
+PercentDiskReadTime|pct|Busy with reading|
+PercentDiskWriteTime|pct|Busy with writing|
+CurrentDiskQueueLength|num|Jobs that wait|
+AvgDiskQueueLength|num|Jobs that wait, on average|
+DiskReadBytesPersec|persec|Reads, a second|
+DiskWriteBytesPersec|persec|Writes, a second|
+DiskBytesPersec|persec|Both, a second|
+DiskReadsPersec|num|Times it reads, a second|
+DiskWritesPersec|num|Times it writes, a second|
+DiskTransfersPersec|num|Both, a second|
+SplitIOPerSec|num|Jobs cut in two, a second|
+InterfaceType||Connected by|
+BytesPerSector|bytes|Smallest piece|
+TotalSectors|num|Pieces|
+FirmwareRevision||Firmware|
+FirmwareVersion||Firmware|
+MediaType|state|Kind|
+BusType|state|Connected by|
+SpindleSpeed|num|Turns a minute|0 means that nothing turns.
+HealthStatus|state|Health|
+OperationalStatus|state|State|
+PhysicalSectorSize|bytes|Real smallest piece|
+LogicalSectorSize|bytes|Smallest piece for Windows|
+FileSystem||File system|
+VolumeSerialNumber||Number of the volume|
+EstimatedChargeRemaining|pct|Charge|
+EstimatedRunTime|minutes|Time left|
+DesignVoltage|mv|Voltage it was made for|
+BatteryStatus|state|State|
+Chemistry|state|Kind|
+RemainingCapacity|mwh|Charge now|
+FullChargedCapacity|mwh|Charge when full|
+ChargeRate|mw|Charging with|
+DischargeRate|mw|Draining with|
+Voltage|mv|Voltage|
+CycleCount|num|Times used up|0 means that the battery does not say.
+EstimatedRuntime|s|Time left|A very large number means that it is plugged in.
+ReceiveLinkSpeed|bits|Speed in|
+TransmitLinkSpeed|bits|Speed out|
+CurrentBandwidth|bits|Speed|
+LinkLayerAddress||Hardware address|
+PermanentAddress||Hardware address of the maker|
+MACAddress||Hardware address|
+NetworkAddresses||Hardware address in use|
+MtuSize|bytes|Largest packet|
+NlMtu|bytes|Largest packet|
+ReceivedBytes|bytes|Received|
+SentBytes|bytes|Sent|
+ReceivedUnicastBytes|bytes|Received for this laptop only|
+SentUnicastBytes|bytes|Sent to one device|
+ReceivedDiscardedPackets|num|Thrown away on the way in|Many mean a weak signal or a busy laptop.
+ReceivedPacketErrors|num|Broken on the way in|
+OutboundDiscardedPackets|num|Thrown away on the way out|
+OutboundPacketErrors|num|Broken on the way out|
+BytesTotalPersec|persec|Both, a second|
+BytesReceivedPersec|persec|In, a second|
+BytesSentPersec|persec|Out, a second|
+OutputQueueLength|num|Packets that wait|
+ConnectionsEstablished|num|Open now|
+ConnectionFailures|num|Failed|
+ConnectionsReset|num|Broken off|
+ConnectionsActive|num|Opened by this laptop|
+ConnectionsPassive|num|Opened by others|
+SegmentsRetransmittedPersec|num|Sent again, a second|Many mean a bad line.
+LocalAddress||Address here|
+LocalPort||Door here|A number that belongs to one app.
+RemoteAddress||Address there|
+RemotePort||Door there|443 is a protected web page, 80 an open one, 53 a question for a name.
+State|state|State|
+CreationTime|day|Since|
+IPAddress||Address|
+IPSubnet||Size of the network|
+DefaultIPGateway||Router|
+DNSServerSearchOrder||Name servers|
+ServerAddresses||Name servers|
+DHCPEnabled||Gets its address by itself|
+DHCPServer||Address comes from|
+DHCPLeaseObtained|day|Address since|
+DHCPLeaseExpires|day|Address until|
+NetworkCategory|state|Kind of network|
+IPv4Connectivity|state|Internet, usual way|
+IPv6Connectivity|state|Internet, newer way|
+DestinationPrefix||For|
+NextHop||Through|0.0.0.0 means straight there.
+RouteMetric|num|Cost of this way|The lowest wins.
+InterfaceMetric|num|Cost of this part|The lowest wins.
+TotalPhysicalMemory|bytes|Memory|
+TotalVisibleMemorySize|kb|Memory|
+FreePhysicalMemory|kb|Free memory|
+FreeVirtualMemory|kb|Can still be promised|
+TotalVirtualMemorySize|kb|Most that can be promised|
+SizeStoredInPagingFiles|kb|Size of the page file|
+FreeSpaceInPagingFiles|kb|Free in the page file|
+MaxProcessMemorySize|hide||
+InstallDate|day|Installed|
+LastBootUpTime|day|Started|
+LocalDateTime|day|Now|
+ReleaseDate|day|From|
+InstalledOn|month first|Installed|
+HotFixID||Number|
+SMBIOSBIOSVersion||Version|
+NumberOfProcesses|num|Processes|
+NumberOfUsers|num|People signed in|
+BuildNumber||Build|
+Manufacturer||Maker|
+Vendor||Maker|
+CompanyName||Maker|
+DriverProviderName||Driver by|
+DriverName||Driver|
+Service||Driver|
+IsSigned||Signed|A signature says who made it and that nobody changed it.
+Signer||Signed by|
+InfName||Set-up file|
+ConfigManagerErrorCode|state|Trouble|
+MaxHorizontalImageSize|cm|Wide|
+MaxVerticalImageSize|cm|High|
+CurrentBrightness|pct|Brightness|
+StartMode|state|Starts|
+Started||Runs|
+StartName||Runs as|
+StabilityIndex||Stability|
+SystemStabilityIndex||Stability|10 is best.
+TimeGenerated|day|When|
+VariableValue||Value|
+SystemVariable||For everyone|
+UserName||For|
+AntivirusSignatureAge|num|Days since the last list|
+AntivirusSignatureLastUpdated|day|List from|
+QuickScanAge|num|Days since the quick scan|A very large number means never.
+FullScanAge|num|Days since the full scan|A very large number means never.
+RealTimeProtectionEnabled||Watches all the time|
+IsTamperProtected||Safe against being switched off|
+DisplayName||Name|
+FriendlyName||Name|
+Model||Model|
+Name||Name|
+Caption||Title|
+Description||What it is|
+CreationClassName|hide||
+SystemCreationClassName|hide||
+CSCreationClassName|hide||
+OSCreationClassName|hide||
+CSName|hide||
+OSName|hide||
+SystemName|hide||
+ComputerName|hide||
+PSComputerName|hide||
+ClassGuid|hide||
+InstanceID|plan|For|
+UniqueId|hide||
+ObjectId|hide||
+PassThroughIds|hide||
+PassThroughServer|hide||
+PassThroughNamespace|hide||
+PassThroughClass|hide||
+ProcessHandle|hide||
+Handle|hide||
+Timestamp_Object|hide||
+Timestamp_PerfTime|hide||
+Timestamp_Sys100NS|hide||
+Frequency_Object|hide||
+Frequency_PerfTime|hide||
+Frequency_Sys100NS|hide||
+AvailableBytesPeak|hide||
+UserFriendlyName|letters|Model|
+ManufacturerName|letters|Maker|
+ProductCodeID|letters|Product code|
+SerialNumberID|letters|Serial number|
+FileName||Name|
+FileSize|bytes|Size|For a folder: everything in it together.
+Files|num|Files in it|
+Whose||Whose it is|
+Product||Part of|
+ModuleSize|bytes|Size in memory|
+Path||Place|
+Folder|hide||
+Changed||Last changed|
+Created||Made|
+Opened||Last opened|Windows does not always write this down at once.
+Marks||Marks|
+Elsewhere||Note|
+Message||What it says|
+Level||How serious|
+When|day|When|
+Source||Written by|
+EventNumber||Number|With this number you can look it up.
+MSFT_ScheduledTask.State|codes 0=Not known;1=Switched off;2=Waits in line;3=Ready;4=Runs now|State|
+MSFT_NetAdapter.InterfaceType|codes 6=Cable;71=Wi-Fi;53=Virtual;131=Tunnel;24=Only this laptop|Kind|
+Win32_PhysicalMemory.Speed||Fastest speed|In millions of transfers a second.
+MSFT_NetFirewallProfile.Enabled|codes 0=Off;1=On;2=Not set|Firewall|
+Win32_Thread.ThreadState|codes 0=Just made;1=Ready to work;2=Works now;3=Next in line;4=Ended;5=Waits;6=Between two;7=Not known|State|
+Win32_Thread.Priority|num|Priority|8 is normal.
+SettingIndexValue|num|Chosen|A number of this setting. What it means is up to the setting.
+WellKnown|hide||
+TransitionPagesRePurposedPersec|num|Kept ready, then given away, a second|
+ActualFrequency|mhz|Speed now|
+ParkingStatus|codes 0=Awake;1=Parked|Resting|Windows parks cores that are not needed.
+LineName|hide||
+ListName|hide||
+Area|hide||
+WifiQuality|pct|Signal|Worked out from the strength, the way Windows does it.
+WifiStrength||Strength|Closer to zero is better. -50 dBm is very good, -67 is fine for video calls, -80 is weak.
+WifiChannel||Channel|Neighbours on the same channel share the time in the air.
+WifiBand||Band|2.4 GHz reaches further, 5 and 6 GHz are faster.
+WifiSent|num|Packets sent|
+WifiReceived|num|Packets received|
+WifiRetried|num|Sent again|A lot of them mean a weak or crowded link.
+WifiFailed|num|Given up|
+WifiBroken|num|Arrived broken|
+WifiHandshake|num|Sign-ins that failed|
+FileSystemBytesRead|persec|Read|
+FileSystemBytesWritten|persec|Written|
+ClassicACLConnections|num|Devices connected|
+LEACLConnections|num|Small devices connected|Such as mice, watches and trackers.
+NumberOfRecords|num|Lines|
+LogfileName||Log|
+LocalPath||Folder|
+LastUseTime||Used last|
+IdentifyingNumber||Number of this laptop|Only give it to the maker. It is on the sticker below too.
+PackageName||Its full name|
+Architecture||Made for|
+UninstallString||How it is removed|Headroom starts it from Installed programs, under Tools.
+productState|guard|State|

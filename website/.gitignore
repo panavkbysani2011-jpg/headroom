@@ -1,0 +1,6 @@
+.vercel
+.env*
+# Made by tools/open-download.py. They go online, but not into git.
+files/Headroom-Setup.exe
+files/headroom-source.zip
+files/*.part

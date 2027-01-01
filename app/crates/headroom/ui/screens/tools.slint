@@ -1,0 +1,626 @@
+// The pages where a person does something: commands, space, installed apps, and what is inside this laptop.
+import { Tokens } from "../tokens.slint";
+import { Title, Body, Caption, Rule, Strong, Panel, Number, Status, StatusMark, Press, Card, PageTitle, Group, Shape, Hero } from "../components/basics.slint";
+import { Button, ButtonKind, SearchBox, Segmented, SettingRow, AppTabs } from "../components/controls.slint";
+import { EmptyState } from "../components/messages.slint";
+import { Meter, AppPicture } from "../components/data.slint";
+import { Pile } from "../components/blocks.slint";
+import { GoDeeper } from "deeper.slint";
+
+export struct CommandRow {
+    index: int,
+    // Only the first of a group has one.
+    heading: string,
+    name: string,
+    when: string,
+    what: string,
+    undo: string,
+    time: string,
+    line: string,
+    label: string,
+    status: Status,
+    admin: bool,
+    // Changes something, so the explanation is read first.
+    read-first: bool,
+    needed: bool,
+    fit: string,
+}
+export struct SizeRow { name: string, detail: string, size: string, share: float }
+// One folder or file: a line in the list, and a box in the map if it is large enough. Index -1 is everything else.
+export struct BoxRow {
+    index: int, name: string, detail: string, size: string,
+    folder: bool, opens: bool,
+    // Shares of the map and of the folder, 0 to 1.
+    share: float, x: float, y: float, width: float, height: float,
+}
+export struct ProgramRow { name: string, detail: string, size: string }
+export struct UpdateRow { name: string, detail: string, busy: bool }
+export struct DeepRow { name: string, value: string, text: string, trouble: bool, button: string }
+export struct PartFact { name: string, value: string, meaning: string }
+
+export global Tools {
+    // True if the person allowed memory to be cleared with administrator rights. See purge.rs.
+    in property <bool> deeper;
+    in property <bool> deeper-asking;
+    callback allow-deeper(bool);
+    // "Does it feel faster now?" under the answer of Free memory. 0 is not asked, 1 asked, 2 answered.
+    in property <int> felt;
+    callback feels-faster(bool);
+    in-out property <string> search;
+    in property <[CommandRow]> commands;
+    // Every tool at its own number, so a problem can point at it.
+    in property <[CommandRow]> all;
+    in property <string> checked;
+    // The card that is running and the card that has an answer, by index. -1 for none.
+    in property <int> running: -1;
+    in property <int> answered: -1;
+    in property <string> said;
+    in property <string> output;
+    in property <bool> worked;
+    callback searched(string);
+    callback check();
+    callback run(int);
+    callback stop();
+    callback copied();
+
+    in-out property <bool> looking;
+    // The search as a pile: blocks that lie there, what one stands for, and all together.
+    in property <int> pile;
+    in property <string> pile-note;
+    in property <string> counted;
+    in property <string> space-note;
+    // 0 is the person's own folder, the others are drives.
+    in property <[string]> roots;
+    in-out property <int> root;
+    // Names of the folders from the root to the one that is open.
+    in property <[string]> way;
+    in property <[BoxRow]> boxes;
+    in property <string> place-note;
+    callback choose-root(int);
+    callback open-box(int);
+    callback up-to(int);
+    callback show-here();
+    in property <[SizeRow]> large;
+    in property <[SizeRow]> caches;
+    callback look();
+    callback stop-look();
+    // 1 large files, 2 caches; and which one.
+    callback show(int, int);
+
+    in property <[ProgramRow]> programs;
+    in property <string> programs-note;
+    // 0 all, 1 not opened in the last 90 days
+    in property <int> programs-only;
+    callback choose-programs(int);
+    in property <string> asked-name;
+    callback uninstall(int);
+    in property <[UpdateRow]> updates;
+    in property <string> updates-note;
+    in property <bool> updates-busy;
+    callback find-updates();
+    callback update(int);
+
+    in property <[PartFact]> laptop;
+    in property <[DeepRow]> deep;
+    in property <string> deep-title: "Looking inside";
+    in property <string> upgrade-title;
+    in property <string> upgrade-text;
+    callback open-deep(int);
+    in property <string> laptop-text;
+    in property <bool> cooling;
+    in property <float> cooling-share;
+    in property <string> cooling-title;
+    in property <string> cooling-text;
+    callback cool();
+    callback stop-cool();
+
+    in property <bool> freeing;
+    in property <string> freed;
+    // Browsers in the background that take their memory back first, by name. Empty if there is nothing to offer.
+    in property <string> sleepy;
+    callback let-sleep();
+    // Which app gave back how much after "Free memory".
+    in property <[SizeRow]> gave;
+    // What became larger or smaller since an earlier look at this place.
+    in property <[SizeRow]> grown;
+    in property <string> grown-note;
+    callback free();
+
+    // -1 if Windows does not say.
+    in property <int> power: -1;
+    // Another setting of Windows decides, so choosing would do nothing.
+    in property <bool> power-fixed;
+    in property <string> power-note;
+    in property <string> power-back;
+    callback choose-power(int);
+    callback undo-power();
+}
+
+// One file that was asked about. An empty name means that no card is open.
+export global Ask {
+    in property <string> name;
+    in property <string> kind;
+    // Not empty when the name does not tell the truth.
+    in property <string> lies;
+    in property <bool> runs;
+    in property <string> place;
+    in property <[PartFact]> facts;
+    callback choose();
+    callback again();
+    callback show-place();
+    callback close();
+}
+
+export component FileCard inherits Panel {
+    VerticalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s3;
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Tokens.s1;
+                Strong { text: Ask.name; wrap: word-wrap; }
+                Body { text: Ask.kind; wrap: word-wrap; color: Tokens.c.text; accessible-live-region: polite; }
+                Caption { text: Ask.place; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+            VerticalLayout { alignment: start; Button { text: "Close"; accessible-label: "Close: " + Ask.name; kind: ButtonKind.quiet; clicked => { Ask.close(); } } }
+        }
+        if Ask.lies != "": VerticalLayout {
+            spacing: Tokens.s1;
+            StatusMark { status: Status.danger; text: "Be careful with this file"; }
+            Body { text: Ask.lies; wrap: word-wrap; color: Tokens.c.text; }
+        }
+        if Ask.lies == "" && Ask.runs: StatusMark { status: Status.unknown; text: "Opening it runs something. Only do that if you know where it came from"; }
+        VerticalLayout {
+            for item in Ask.facts: HorizontalLayout {
+                spacing: Tokens.s4;
+                padding-top: Tokens.s1;
+                padding-bottom: Tokens.s1;
+                accessible-role: list-item;
+                accessible-label: item.name + ", " + item.value + ". " + item.meaning;
+                Body { width: Tokens.value-column; text: item.name; }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Text { text: item.value; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; wrap: word-wrap; }
+                    Caption { text: item.meaning; font-weight: Tokens.regular; wrap: word-wrap; }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            Button { text: "Show in Windows"; clicked => { Ask.show-place(); } }
+            Button { text: "Look again"; kind: ButtonKind.quiet; clicked => { Ask.again(); } }
+        }
+    }
+}
+
+component Head inherits VerticalLayout {
+    in property <string> title;
+    in property <string> detail;
+    spacing: Tokens.s2;
+    Title { text: root.title; }
+    Body { text: root.detail; wrap: word-wrap; }
+}
+
+export component CommandCard inherits Panel {
+    in property <CommandRow> item;
+    property <bool> open;
+    property <bool> running: Tools.running == root.item.index;
+    property <bool> answered: Tools.answered == root.item.index;
+    copier := TextInput { visible: false; width: 0px; height: 0px; text: root.item.line; read-only: true; }
+    VerticalLayout {
+        padding: Tokens.pad;
+        spacing: Tokens.s2;
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            Strong { text: root.item.name; horizontal-stretch: 1; wrap: word-wrap; }
+            StatusMark { status: root.item.status; text: root.item.label; }
+        }
+        Body { text: root.item.when; wrap: word-wrap; }
+        if root.item.fit != "": StatusMark { status: root.item.needed ? Status.warning : Status.unknown; text: root.item.fit; }
+        if root.open: VerticalLayout {
+            spacing: Tokens.s2;
+            Body { text: root.item.what; wrap: word-wrap; }
+            Caption { text: "Takes " + root.item.time + ". " + root.item.undo + (root.item.admin ? " Windows asks for your permission first, and a window shows what happens." : ""); wrap: word-wrap; font-weight: Tokens.regular; }
+            Text { text: root.item.line; color: Tokens.c.text-2; font-family: Tokens.numbers; font-size: Tokens.caption; wrap: word-wrap; }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s2;
+            padding-top: Tokens.s1;
+            if !root.running && (root.open || !root.item.read-first): Button {
+                text: "Run for me";
+                kind: root.item.needed || root.item.read-first ? ButtonKind.primary : ButtonKind.secondary;
+                enabled: Tools.running < 0;
+                accessible-label: "Run: " + root.item.name;
+                clicked => { Tools.run(root.item.index); }
+            }
+            if root.running: Button { text: "Stop"; clicked => { Tools.stop(); } }
+            Button { text: root.open ? "Hide the explanation" : "What does this do?"; accessible-label: self.text + " " + root.item.name; clicked => { root.open = !root.open; } }
+            Button { text: "Copy the command"; kind: ButtonKind.quiet; accessible-label: "Copy the command: " + root.item.name; clicked => { copier.select-all(); copier.copy(); Tools.copied(); } }
+        }
+        if root.running: Caption { text: "Working. This takes " + root.item.time + "."; }
+        if root.answered: VerticalLayout {
+            spacing: Tokens.s2;
+            StatusMark { status: Tools.worked ? Status.good : Status.warning; text: Tools.said; }
+            if Tools.output != "": Rectangle {
+                background: Tokens.c.canvas;
+                border-radius: Tokens.r1;
+                VerticalLayout {
+                    padding: Tokens.s3;
+                    Text { text: Tools.output; color: Tokens.c.text; font-family: Tokens.numbers; font-size: Tokens.caption; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+}
+
+// Every tool in one list, for people who know what they want. Closed, it shows only what may help now.
+export component ToolsPart inherits VerticalLayout {
+    callback go-options();
+    in-out property <bool> open;
+    property <bool> all: root.open || Tools.search != "";
+    spacing: Tokens.s4;
+    Rule { }
+    HorizontalLayout {
+        spacing: Tokens.s2;
+        Strong { text: Tools.search != "" ? "Tools that fit" : "All " + Tools.all.length + " tools"; horizontal-stretch: 1; vertical-alignment: center; }
+        if Tools.search == "": Button { text: root.open ? "Close the list" : "Show all"; accessible-label: self.text + ", tools"; clicked => { root.open = !root.open; } }
+        Button { text: "Check again"; accessible-label: "Check again what this laptop needs"; clicked => { Tools.check(); } }
+        Button { text: "Windows settings"; clicked => { root.go-options(); } }
+    }
+    if Tools.search == "": Caption { text: Tools.checked; font-weight: Tokens.regular; wrap: word-wrap; }
+    if Tools.commands.length == 0: Body { text: "No tool fits these words."; }
+    // No spacing here: those that are hidden would leave gaps.
+    if root.all || Tools.commands[0].needed: VerticalLayout {
+        for item in Tools.commands: VerticalLayout {
+            if (root.all || item.needed) && item.heading != "": VerticalLayout { padding-top: Tokens.s3; Strong { text: item.heading; } }
+            if root.all || item.needed: VerticalLayout { padding-top: Tokens.s3; CommandCard { item: item; } }
+        }
+    }
+    Caption { text: "Tools are the commands people look up, explained and ready to press. None cleans the registry, switches off protection or updates, or runs something from the web. Those can break Windows."; font-weight: Tokens.regular; wrap: word-wrap; }
+}
+
+export component SizeLine inherits HorizontalLayout {
+    in property <SizeRow> item;
+    in property <bool> bar;
+    in property <bool> folder: true;
+    callback show();
+    spacing: Tokens.s4;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: Tokens.s1;
+        Text { text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+        if root.item.detail != "": Caption { text: root.item.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+        if root.bar: Meter { share: root.item.share; label: root.item.name + ", " + root.item.size; }
+    }
+    Number { width: Tokens.label-column; text: root.item.size; horizontal-alignment: right; vertical-alignment: center; }
+    if root.folder: VerticalLayout { alignment: center; Button { text: "Open folder"; accessible-label: "Open the folder of " + root.item.name; clicked => { root.show(); } } }
+}
+
+// One box of the map. The larger the box, the more space it takes.
+component BoxTile inherits Press {
+    in property <BoxRow> item;
+    in property <bool> marked;
+    property <bool> roomy: root.width > Tokens.core && root.height > Tokens.body * 3;
+    label: root.item.name + ", " + root.item.size + (root.item.opens ? ". Opens" : "");
+    enabled: root.item.index >= 0;
+    background: root.pressed ? Tokens.press : root.marked ? Tokens.c.accent.with-alpha(32%) : root.item.folder ? Tokens.c.accent.with-alpha(14%) : Tokens.c.surface;
+    border-width: Tokens.line;
+    border-color: root.marked ? Tokens.c.accent : Tokens.plain ? Tokens.c.control : Tokens.c.rule;
+    clip: true;
+    if root.width > Tokens.s7 && root.height > Tokens.body * 2: VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        alignment: start;
+        padding: Tokens.s2;
+        Text { text: root.item.name; color: Tokens.c.text; font-size: root.roomy ? Tokens.body : Tokens.caption; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+        if root.roomy: Text { text: root.item.size; color: Tokens.c.text-2; font-size: Tokens.caption; min-width: 0px; overflow: elide; }
+    }
+}
+
+component PlaceLine inherits Press {
+    in property <BoxRow> item;
+    in property <bool> marked;
+    label: root.item.name + ", " + root.item.size + (root.item.detail != "" ? ". " + root.item.detail : "") + (root.item.opens ? ". Opens" : ". Tells about it");
+    height: inner.preferred-height;
+    background: root.pressed ? Tokens.press : root.has-hover || root.marked ? Tokens.hover : transparent;
+    inner := HorizontalLayout {
+        x: 0px;
+        width: 100%;
+        padding: Tokens.s2;
+        spacing: Tokens.s4;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Tokens.s1;
+            Text { text: root.item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+            if root.item.detail != "": Caption { text: root.item.detail; font-weight: Tokens.regular; wrap: word-wrap; }
+            Meter { share: root.item.share; label: root.item.name + ", share of this folder"; }
+        }
+        Number { width: Tokens.label-column; text: root.item.size; horizontal-alignment: right; vertical-alignment: center; }
+        Caption { width: Tokens.core; text: root.item.opens ? "Open" : "About"; vertical-alignment: center; }
+    }
+}
+
+export component SpaceScreen inherits VerticalLayout {
+    callback leave();
+    callback go-clean();
+    callback go-programs();
+    // What the pointer is on, in the map or in the list.
+    property <int> marked: -2;
+    spacing: Tokens.s4;
+    Head { title: "What takes up space"; detail: "A map of your files or of a whole drive. The larger a box, the more it holds. Press a box to go into it, down to a single file and what it is. Headroom reads names and sizes only and deletes nothing."; }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        if Tools.roots.length > 0: Segmented { label: "Where to look"; options: Tools.roots; chosen: Tools.root; choose(index) => { Tools.choose-root(index); } }
+        if !Tools.looking: Button { text: Tools.boxes.length > 0 ? "Look again" : "Look now"; kind: ButtonKind.primary; clicked => { Tools.look(); } }
+        if Tools.looking: Button { text: "Stop"; clicked => { Tools.stop-look(); } }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        Button { text: "Old files"; clicked => { root.go-clean(); } }
+        Button { text: "Remove apps"; clicked => { root.go-programs(); } }
+        Button { text: "Back to Storage"; kind: ButtonKind.quiet; clicked => { root.leave(); } }
+    }
+    // What was counted falls in from above, like the file on the website.
+    if Tools.looking: Card {
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Tokens.s1;
+                Hero { text: Tools.counted == "" ? "Counting" : Tools.counted; }
+                Body { text: Tools.space-note; wrap: word-wrap; }
+            }
+            if Tools.pile-note != "" && Tools.pile > 0: Caption { text: Tools.pile-note; font-weight: Tokens.regular; vertical-alignment: bottom; }
+        }
+        Pile { put: Tools.pile; about: "Counted so far: " + Tools.counted; }
+    }
+    if !Tools.looking && Tools.space-note != "": Strong { text: Tools.space-note; wrap: word-wrap; }
+    if !Tools.looking && Tools.boxes.length > 0 && Tools.grown-note != "": Card {
+        Strong { text: "What changed"; }
+        Body { text: Tools.grown-note; wrap: word-wrap; }
+        for item in Tools.grown: SizeLine { item: item; bar: true; folder: false; }
+    }
+    if !Tools.looking && Tools.boxes.length > 0: Card {
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.s1;
+            for name[i] in Tools.way: Button {
+                text: (i > 0 ? "› " : "") + name;
+                kind: ButtonKind.quiet;
+                enabled: i < Tools.way.length - 1;
+                accessible-label: "Go back to " + name;
+                clicked => { Tools.up-to(i); }
+            }
+        }
+        Rectangle {
+            // The boxes grow up from the ground when the search is over.
+            property <float> grown;
+            init => { self.grown = 1; }
+            animate grown { duration: Tokens.still ? 0ms : 600ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            height: self.width / 2.2;
+            for item in Tools.boxes: Rectangle {
+                x: item.x * parent.width;
+                y: (1 - parent.grown) * parent.height + item.y * parent.height * parent.grown;
+                width: item.width * parent.width;
+                height: item.height * parent.height * parent.grown;
+                visible: item.width > 0;
+                if item.width > 0: BoxTile {
+                    x: Tokens.line;
+                    y: Tokens.line;
+                    width: max(0px, parent.width - 2 * Tokens.line);
+                    height: max(0px, parent.height - 2 * Tokens.line);
+                    item: item;
+                    marked: self.has-hover || root.marked == item.index;
+                    changed has-hover => { root.marked = self.has-hover ? item.index : -2; }
+                    clicked => { Tools.open-box(item.index); }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            Body { text: Tools.place-note; horizontal-stretch: 1; wrap: word-wrap; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Button { text: "Show in Windows"; clicked => { Tools.show-here(); } } }
+        }
+        if Ask.name != "": FileCard { }
+        VerticalLayout {
+            for item in Tools.boxes: VerticalLayout {
+                if item.index >= 0: PlaceLine {
+                    item: item;
+                    marked: root.marked == item.index;
+                    changed has-hover => { root.marked = self.has-hover ? item.index : -2; }
+                    clicked => { Tools.open-box(item.index); }
+                }
+            }
+        }
+    }
+    if Tools.caches.length > 0: Card {
+        Strong { text: "Copies that apps can make again"; }
+        Caption { text: "Emptying these frees space for a while. The app is slower at first, because it has to fetch everything again."; font-weight: Tokens.regular; wrap: word-wrap; }
+        for item[i] in Tools.caches: SizeLine { item: item; show => { Tools.show(2, i); } }
+    }
+    if Tools.boxes.length > 0: Card {
+        Strong { text: Tools.large.length > 0 ? "Large files" : "No files larger than 100 MB"; }
+        for item[i] in Tools.large: SizeLine { item: item; show => { Tools.show(1, i); } }
+    }
+}
+
+export component ProgramsScreen inherits VerticalLayout {
+    callback tab(int);
+    callback ask-uninstall(int);
+    spacing: Tokens.s4;
+    VerticalLayout {
+        spacing: Tokens.s3;
+        PageTitle { shape: Shape.apps; text: "Apps"; }
+        AppTabs { chosen: 1; go(index) => { root.tab(index); } }
+        Body { text: "Remove what you do not use, and update the rest. Apps from the Microsoft Store are in Windows Settings."; wrap: word-wrap; }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        Button { text: Tools.updates-busy ? "Looking for updates" : "Look for updates"; kind: ButtonKind.primary; enabled: !Tools.updates-busy; clicked => { Tools.find-updates(); } }
+    }
+    Caption { text: "Looking for updates uses the internet, through Windows' own package manager. It only happens when you press the button."; font-weight: Tokens.regular; wrap: word-wrap; }
+    if Tools.updates-note != "": Card {
+        title: Tools.updates-note;
+        for item[i] in Tools.updates: HorizontalLayout {
+            spacing: Tokens.s4;
+            VerticalLayout { alignment: center; AppPicture { key: item.name; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: Tokens.s1;
+                Text { text: item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+                Caption { text: item.detail; font-weight: Tokens.regular; }
+            }
+            VerticalLayout { alignment: center; Button { text: item.busy ? "Updating" : "Update"; enabled: !item.busy; accessible-label: "Update " + item.name; clicked => { Tools.update(i); } } }
+        }
+    }
+    Card {
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            VerticalLayout { horizontal-stretch: 1; alignment: center; Strong { text: Tools.programs-note; wrap: word-wrap; } }
+            VerticalLayout { alignment: center; Segmented { label: "Show"; options: ["All", "Not opened in 90 days"]; chosen: Tools.programs-only; choose(index) => { Tools.choose-programs(index); } } }
+        }
+        if Tools.programs-only == 1: Caption { text: "Windows counts what you open from the Start menu, the taskbar and the desktop. Apps that another program opens are not counted, so look twice before you remove one."; font-weight: Tokens.regular; wrap: word-wrap; }
+        for item[i] in Tools.programs: HorizontalLayout {
+            spacing: Tokens.s4;
+            VerticalLayout { alignment: center; AppPicture { key: item.name; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: Tokens.s1;
+                Text { text: item.name; color: Tokens.c.text; font-size: Tokens.body; font-weight: Tokens.medium; min-width: 0px; overflow: elide; }
+                Caption { text: item.detail; font-weight: Tokens.regular; min-width: 0px; overflow: elide; }
+            }
+            Number { width: Tokens.label-column; text: item.size; horizontal-alignment: right; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Button { text: "Remove"; accessible-label: "Remove " + item.name; clicked => { root.ask-uninstall(i); } } }
+        }
+    }
+}
+
+// One thing that was looked at. A trouble shows its advice at once, the rest is one quiet line.
+export component DeepLine inherits HorizontalLayout {
+    in property <DeepRow> item;
+    callback open();
+    spacing: Tokens.s4;
+    padding-top: Tokens.s2;
+    padding-bottom: Tokens.s2;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ", " + root.item.value + ". " + root.item.text;
+    VerticalLayout {
+        width: Tokens.value-column * 1.4;
+        alignment: start;
+        StatusMark { status: root.item.trouble ? Status.warning : Status.good; text: root.item.name; }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: Tokens.s1;
+        Strong { text: root.item.value; wrap: word-wrap; }
+        Caption { text: root.item.text; font-weight: Tokens.regular; wrap: word-wrap; }
+    }
+    if root.item.button != "": VerticalLayout {
+        alignment: start;
+        Button { text: root.item.button; clicked => { root.open(); } }
+    }
+}
+
+export component LaptopScreen inherits VerticalLayout {
+    in property <bool> advanced;
+    callback go-hands();
+    spacing: Tokens.s6;
+    HorizontalLayout {
+        spacing: Tokens.s3;
+        PageTitle { horizontal-stretch: 1; shape: Shape.laptop; text: "This laptop"; }
+        VerticalLayout { alignment: center; Button { text: "Copy as text"; enabled: Tools.laptop.length > 0; clicked => { copier.select-all(); copier.copy(); Tools.copied(); } } }
+    }
+    Group {
+    title: Tools.deep-title;
+    detail: "Settings, parts and programs that can quietly slow a laptop down. Headroom only looks, and tells you how to change it.";
+    if Tools.upgrade-title != "": Panel {
+        VerticalLayout {
+            padding: Tokens.pad;
+            spacing: Tokens.s1;
+            Strong { text: Tools.upgrade-title; }
+            Body { text: Tools.upgrade-text; wrap: word-wrap; }
+        }
+    }
+    if Tools.deep.length > 0: Panel { VerticalLayout {
+        padding-left: Tokens.s4;
+        padding-right: Tokens.s4;
+        for item[i] in Tools.deep: VerticalLayout {
+            if i > 0: Rule { }
+            DeepLine { item: item; open => { Tools.open-deep(i); } }
+        }
+    } }
+    }
+    Group {
+    title: "What is inside";
+    detail: "For when you buy a part, ask for help or sell it. Without serial numbers or names.";
+    Card {
+    if Tools.laptop.length == 0: Caption { text: "Asking Windows"; }
+    for item in Tools.laptop: VerticalLayout {
+        HorizontalLayout {
+            spacing: Tokens.s4;
+            Caption { width: Tokens.value-column; text: item.name; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Tokens.s1;
+                Strong { text: item.value; wrap: word-wrap; }
+                if item.meaning != "": Caption { text: item.meaning; font-weight: Tokens.regular; wrap: word-wrap; }
+            }
+        }
+    }
+    }
+    }
+    Group {
+    title: "Test it";
+    Card {
+    SettingRow {
+        name: "Does it slow down when it gets hot?";
+        detail: "Works at full power for one minute and compares the end with the start. The fan gets loud. Save your work first.";
+        if !Tools.cooling: Button { text: "Start the cooling check"; clicked => { Tools.cool(); } }
+        if Tools.cooling: Button { text: "Stop"; clicked => { Tools.stop-cool(); } }
+    }
+    SettingRow {
+        name: "Do the screen, the keys and the touchpad work?";
+        detail: "Two minutes. Worth it on a new or a used laptop, and after a drop or a spill.";
+        Button { text: "Test by hand"; clicked => { root.go-hands(); } }
+    }
+    }
+    if Tools.cooling: Meter { share: Tools.cooling-share; label: "Cooling check, " + round(Tools.cooling-share * 100) + "% done"; }
+    if !Tools.cooling && Tools.cooling-title != "": Panel {
+        VerticalLayout {
+            padding: Tokens.pad;
+            spacing: Tokens.s2;
+            Strong { text: Tools.cooling-title; }
+            Body { text: Tools.cooling-text; wrap: word-wrap; }
+        }
+    }
+    }
+    if root.advanced: Group { title: "For experts"; GoDeeper { about: "laptop"; name: "this laptop and Windows"; } }
+    copier := TextInput { visible: false; height: 0px; text: Tools.laptop-text; read-only: true; }
+}
+
+// On the Memory page.
+// On the Battery page.
+export component PowerPart inherits VerticalLayout {
+    spacing: Tokens.s2;
+    SettingRow {
+        name: "Power mode";
+        detail: Tools.power-note;
+        if !Tools.power-fixed: Segmented { label: "Power mode"; options: ["Save power", "Balanced", "Fast"]; chosen: Tools.power; choose(index) => { Tools.choose-power(index); } }
+    }
+    if Tools.power-back != "": HorizontalLayout {
+        alignment: start;
+        Button { text: Tools.power-back; clicked => { Tools.undo-power(); } }
+    }
+}
