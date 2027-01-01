@@ -20,7 +20,7 @@ use headroom_core::{
     foresee::{Foresight, Look, Proof, View},
     freeze::{self, Freezes, Recorder},
     growth::Gain,
-    guard::{Moment, Part, Refusal, check, standing_down, works_on},
+    guard::{Moment, Part, Refusal, WORKERS, check, standing_down, works_on},
     hold::{self, Hold},
     live::{Flips, Mark, Silence, Silent, Step, Why},
     missing::Missing,
@@ -3300,13 +3300,12 @@ impl Keeper {
         }
     }
 
-    /// Editors that may be working for the person while something else is in front.
+    /// Editors that may be working for the person while something else is in front. Right after the start nobody knows
+    /// when one was used last, so each counts as used then.
     fn working_on(&self, now: f64) -> Vec<String> {
-        let used = self
-            .used
-            .iter()
-            .filter(|(app, at)| works_on(app, now - **at));
-        used.map(|(app, _)| app.clone()).collect()
+        let away = |app: &str| now - self.used.get(app).unwrap_or(&0.0);
+        let working = WORKERS.into_iter().filter(|app| works_on(app, away(app)));
+        working.map(String::from).collect()
     }
 
     /// Apps that keep their speed, because the person waits for them.

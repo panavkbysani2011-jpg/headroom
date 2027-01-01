@@ -110,7 +110,7 @@ const SERVERS: [&str; 8] = [
     "tsserver",
 ];
 /// Editors that work on their own for a long time while somebody looks at something else.
-const WORKERS: [&str; 6] = ["antigravity", "claude", "code", "cursor", "windsurf", "zed"];
+pub const WORKERS: [&str; 6] = ["antigravity", "claude", "code", "cursor", "windsurf", "zed"];
 /// Seconds after the last look at one of them until Headroom may slow it down by itself.
 const WORKS_ON: f64 = 1800.0;
 const SETUP_WORDS: [&str; 4] = ["setup", "install", "update", "backup"];
