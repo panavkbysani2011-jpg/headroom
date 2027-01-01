@@ -65,8 +65,9 @@ if (-not $script:w) { Get-WinEvent -LogName Application -MaxEvents 10 | Format-L
 Test-That 'it is the one from the package' ((Get-Process headroom)[0].Path -eq $exe)
 Test-That 'the first page is there' ($null -ne (Wait-Named 'Find out what slows your laptop down'))
 Test-That 'start' (Push-Button 'Start'); Test-That 'next' (Push-Button 'Next')
-$share = Wait-Named 'Share a few numbers'; $p = $null
-$null = $share -and $share.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$p)
+$null = Wait-Named 'Share a few numbers'; $p = $null
+# The words beside the switch have the same name.
+foreach ($e in $script:w.FindAll('Descendants', (New-Object Windows.Automation.PropertyCondition ($A::NameProperty), 'Share a few numbers'))) { if ($e.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$p)) { break } }
 Test-That 'sharing starts switched off' ($p -and $p.Current.ToggleState -eq 'Off')
 Save-Picture 2
 Test-That 'the steps end' (Push-Button 'Check my laptop'); Start-Sleep 10; Save-Picture 3
