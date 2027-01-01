@@ -1,7 +1,7 @@
 //! Where space goes. Reads names and sizes of a folder or a whole drive. Opens no file and changes nothing.
 
 use std::{
-    fs,
+    fs, io,
     os::windows::fs::MetadataExt,
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
@@ -10,8 +10,8 @@ use windows_sys::Win32::System::Threading::{
     GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_MODE_BACKGROUND_END,
 };
 
-/// Links, and files that are only in the cloud. Counting those would be wrong, and opening them would download.
-const ELSEWHERE: u32 = 0x0000_0400 | 0x0000_1000 | 0x0004_0000 | 0x0040_0000;
+/// Files that are elsewhere, such as links and those only in the cloud, take no room here.
+pub(crate) const ELSEWHERE: u32 = 0x0000_0400 | 0x0000_1000 | 0x0004_0000 | 0x0040_0000;
 const LARGE: u64 = 100 << 20;
 const MOST: usize = 60;
 /// Smaller things are only counted.
@@ -124,35 +124,49 @@ impl Counted {
     }
 }
 
-fn walk(folder: &Path, stop: &AtomicBool, seen: &Counted, large: &mut Vec<(PathBuf, u64)>) -> u64 {
-    let mut size = 0;
+/// Gives every file below a folder with what the folder's own list says about it, so no file is opened. An error is a
+/// folder that stays closed. Ends early when `stop` is set.
+pub(crate) fn below(
+    folder: &Path,
+    stop: &AtomicBool,
+    mut each: impl FnMut(io::Result<(&fs::DirEntry, fs::Metadata)>),
+) {
     let mut todo = vec![folder.to_path_buf()];
     while let Some(folder) = todo.pop() {
-        let Ok(list) = fs::read_dir(&folder) else {
-            continue;
+        let list = match fs::read_dir(&folder) {
+            Ok(list) => list,
+            Err(error) => {
+                each(Err(error));
+                continue;
+            }
         };
         for entry in list.flatten() {
             if stop.load(Ordering::Relaxed) {
-                return size;
+                return;
             }
-            // From the folder's own list, so no file is opened.
-            let Ok(facts) = entry.metadata() else {
+            let facts = entry.metadata().ok();
+            let Some(facts) = facts.filter(|f| f.file_attributes() & ELSEWHERE == 0) else {
                 continue;
             };
-            if facts.file_attributes() & ELSEWHERE != 0 {
-                continue;
-            }
             if facts.is_dir() {
                 todo.push(entry.path());
             } else {
-                seen.add(facts.len());
-                size += facts.len();
-                if facts.len() >= LARGE {
-                    large.push((entry.path(), facts.len()));
-                }
+                each(Ok((&entry, facts)));
             }
         }
     }
+}
+
+fn walk(folder: &Path, stop: &AtomicBool, seen: &Counted, large: &mut Vec<(PathBuf, u64)>) -> u64 {
+    let mut size = 0;
+    below(folder, stop, |one| {
+        let Ok((entry, facts)) = one else { return };
+        seen.add(facts.len());
+        size += facts.len();
+        if facts.len() >= LARGE {
+            large.push((entry.path(), facts.len()));
+        }
+    });
     size
 }
 

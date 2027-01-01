@@ -1,6 +1,7 @@
 //! Asks Windows about everything in the list of `headroom_core::explore`, and reads folders, loaded files and logs.
 //! Read only, without administrator rights, and only when a person opens something. Every call here can take a second.
 
+use crate::space::{ELSEWHERE, below};
 use crate::{process, records, registry, startup, system::wide, tools};
 use headroom_core::{
     explore::{From, Meaning, Meanings, Row, Value, items, plain_class},
@@ -531,36 +532,17 @@ fn size(name: &str, value: u64) -> (String, Value) {
     (name.into(), Value::Number(value as f64))
 }
 
-/// Files that are elsewhere, such as links and those only in the cloud, take no room here.
-const ELSEWHERE: u32 = 0x0000_0400 | 0x0000_1000 | 0x0004_0000 | 0x0040_0000;
-
 fn inside(folder: &Path, stop: &AtomicBool, closed: &AtomicUsize) -> (u64, u64) {
     let (mut bytes, mut count) = (0, 0);
-    let mut todo = vec![folder.to_path_buf()];
-    while let Some(folder) = todo.pop() {
-        let Ok(list) = std::fs::read_dir(&folder) else {
-            closed.fetch_add(1, Ordering::Relaxed);
-            continue;
-        };
-        for entry in list.flatten() {
-            if stop.load(Ordering::Relaxed) {
-                return (bytes, count);
-            }
-            // From the folder's own list, so no file is opened.
-            let Ok(facts) = entry.metadata() else {
-                continue;
-            };
-            if facts.file_attributes() & ELSEWHERE != 0 {
-                continue;
-            }
-            if facts.is_dir() {
-                todo.push(entry.path());
-            } else {
-                bytes += facts.len();
-                count += 1;
-            }
+    below(folder, stop, |one| match one {
+        Ok((_, facts)) => {
+            bytes += facts.len();
+            count += 1;
         }
-    }
+        Err(_) => {
+            closed.fetch_add(1, Ordering::Relaxed);
+        }
+    });
     (bytes, count)
 }
 

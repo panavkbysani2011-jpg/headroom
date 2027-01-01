@@ -3,7 +3,7 @@
 //! The rule: work that somebody waits for is never slowed down. In doubt it counts as waited for.
 
 use crate::numbers::{Number, faded};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// One program as it was seen in one look. Times are in ten-millionths of a second.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -219,6 +219,14 @@ const SMALL: (f64, f64) = (0.25, 5e6);
 /// Starts everything the person opens, so being started by it says nothing about belonging together.
 const SHELL: [&str; 4] = ["explorer", "svchost", "services", "sihost"];
 
+/// A program without a window is needed for so long after somebody used the app that it works for.
+const SERVES: f64 = 600.0;
+/// Work that goes on like this by itself was left running on purpose: it began at most this long after the last touch,
+/// and never paused for longer.
+const PAUSES: f64 = 180.0;
+/// After this long it counts as forgotten.
+const LEFT_ALONE: f64 = 7200.0;
+
 /// Start, processor time, bytes and memory of a program at the last look.
 type Before = (u64, u64, u64, u64);
 /// A number that fades, and when it was last changed.
@@ -241,8 +249,12 @@ pub struct Aware {
     front: Option<(String, f64)>,
     /// Apps that were in front at some time, so they have a window.
     windows: HashSet<String>,
-    /// Programs that the app in front started, directly or not.
-    helpers: Vec<String>,
+    /// Programs that talk to each other over a connection inside the laptop, by their numbers.
+    pub links: Vec<(u32, u32)>,
+    /// Programs without a window, and the apps with one that they work for.
+    serves: BTreeMap<String, BTreeSet<String>>,
+    /// Since when the programs behind an app work, and when they last did.
+    at_work: BTreeMap<String, (f64, f64)>,
     /// Apps that open right now, or began to work just after a click. Too young to be judged as a job.
     opening: Vec<String>,
     /// Work that ended, until it is known whether somebody fetches the result.
@@ -308,7 +320,7 @@ impl Aware {
             self.learn(&app, false, clock);
         }
         let by_pid: HashMap<u32, &Seen> = seen.iter().map(|s| (s.pid, s)).collect();
-        self.helpers = self.belong_to_front(seen, &by_pid);
+        self.tie(seen);
         let new = seen
             .iter()
             .map(|s| (s.pid, (s.started, s.cpu_time, s.bytes, s.memory)))
@@ -345,6 +357,7 @@ impl Aware {
             *old += part * (one.grows - *old);
             one.grows = *old;
         }
+        self.see_work(now);
         self.opening = self.just_asked((now, then, clock), seen, &by_pid);
         self.follow_jobs((now, then, clock), idle, early, seen, &by_pid);
     }
@@ -540,29 +553,98 @@ impl Aware {
         let least = if felt { SURELY } else { WAITED_FOR };
         let work = self.work(now, clock, idle).into_iter();
         let mut all: Vec<String> = work.filter(|w| w.asked >= least).map(|w| w.app).collect();
-        all.extend(self.helpers.iter().chain(&self.opening).cloned());
+        all.extend(self.opening.iter().cloned());
+        all.extend(self.kept(now));
         all.sort();
         all.dedup();
         all
     }
 
-    fn belong_to_front(&self, seen: &[Seen], by_pid: &HashMap<u32, &Seen>) -> Vec<String> {
-        let Some((front, _)) = &self.front else {
-            return Vec::new();
-        };
-        if SHELL.contains(&front.as_str()) {
-            return Vec::new();
+    /// Finds out who works for whom. A program without a window works for the app that started it and for the app that
+    /// talks to it, and so does everything behind it. No name has to be known for that.
+    pub fn tie(&mut self, seen: &[Seen]) {
+        let by_pid: HashMap<u32, &Seen> = seen.iter().map(|s| (s.pid, s)).collect();
+        let mut next: HashMap<u32, Vec<u32>> = HashMap::new();
+        for s in seen {
+            if by_pid
+                .get(&s.parent)
+                .is_some_and(|p| p.started <= s.started)
+            {
+                next.entry(s.parent).or_default().push(s.pid);
+            }
         }
-        let mut all: Vec<String> = seen
+        for (a, b) in &self.links {
+            next.entry(*a).or_default().push(*b);
+            next.entry(*b).or_default().push(*a);
+        }
+        let stands = |app: &str| SHELL.contains(&app) || self.windows.contains(app);
+        let mut serves: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        let owners = |s: &&Seen| !SHELL.contains(&s.app.as_str()) && self.windows.contains(&s.app);
+        for owner in seen.iter().filter(owners) {
+            let mut ways = vec![owner.pid];
+            let mut known = HashSet::from([owner.pid]);
+            while let Some(pid) = ways.pop() {
+                for to in next.get(&pid).into_iter().flatten() {
+                    // An app with a window of its own stands for itself.
+                    let Some(part) = by_pid.get(to).filter(|p| !stands(&p.app)) else {
+                        continue;
+                    };
+                    if known.insert(*to) {
+                        ways.push(*to);
+                        let of = serves.entry(part.app.clone()).or_default();
+                        of.insert(owner.app.clone());
+                    }
+                }
+            }
+        }
+        self.serves = serves;
+    }
+
+    /// The apps with a window that this one works for.
+    pub fn works_for(&self, app: &str) -> impl Iterator<Item = &String> {
+        self.serves.get(app).into_iter().flatten()
+    }
+
+    fn see_work(&mut self, now: f64) {
+        let busy = { self.serves.iter() }
+            // The browser inside an app draws and ticks all the time.
+            .filter(|(app, _)| !INSIDE.contains(&app.as_str()))
+            .filter(|(app, _)| {
+                { self.uses.get(*app) }.is_some_and(|u| u.processor > SMALL.0 / 3.0)
+            });
+        for owner in busy.flat_map(|(_, owners)| owners) {
+            let (since, last) = self.at_work.entry(owner.clone()).or_insert((now, now));
+            if now - *last > PAUSES {
+                *since = now;
+            }
+            *last = now;
+        }
+        self.at_work.retain(|_, (_, last)| now - *last <= PAUSES);
+    }
+
+    /// The person left this app, and the programs behind it have worked on since then.
+    fn works_on(&self, app: &str, now: f64) -> bool {
+        let left = self.touched.get(app).copied();
+        left.zip(self.at_work.get(app))
+            .is_some_and(|(left, (since, last))| {
+                since - left <= PAUSES && now - last <= PAUSES && now - left <= LEFT_ALONE
+            })
+    }
+
+    /// Programs without a window whose app is used, and apps that were left working.
+    fn kept(&self, now: f64) -> impl Iterator<Item = String> {
+        let used = move |app: &String| {
+            self.touched.get(app).is_some_and(|at| now - at <= SERVES) || self.works_on(app, now)
+        };
+        let behind = self
+            .serves
             .iter()
-            // An app with a window of its own stands for itself.
-            .filter(|s| s.app != *front && !self.windows.contains(&s.app))
-            .filter(|s| parents(s, by_pid).contains(&front.as_str()))
-            .map(|s| s.app.clone())
-            .collect();
-        all.sort();
-        all.dedup();
-        all
+            .filter(move |(_, owners)| owners.iter().any(used));
+        let left = self
+            .at_work
+            .keys()
+            .filter(move |app| self.works_on(app, now));
+        behind.map(|(app, _)| app).chain(left).cloned()
     }
 
     /// What it learned about which work is waited for.
@@ -842,12 +924,58 @@ mod tests {
         world.start(10, 9, "linker");
         world.pass(8.0, true);
         assert_eq!(world.wanted(), ["compiler", "linker"]);
-        world.front("explorer");
+        world.front("browser");
+        world.pass(300.0, true);
+        assert_eq!(world.wanted(), ["compiler", "linker"], "a moment ago");
+        world.pass(400.0, true);
+        assert!(world.wanted().is_empty(), "nobody uses the editor any more");
+    }
+
+    #[test]
+    fn a_program_that_an_app_talks_to_works_for_it_whoever_started_it() {
+        let mut world = World::new();
+        world.start(9, 1, "zz brain");
+        world.start(10, 9, "zz hands");
+        world.start(11, 1, "zz other");
         world.pass(8.0, true);
-        assert!(
-            world.wanted().is_empty(),
-            "everything is started by the shell"
+        assert!(world.wanted().is_empty(), "the desktop started them");
+        world.aware.links = vec![(9, 2), (4, 1)];
+        world.pass(8.0, true);
+        assert_eq!(world.wanted(), ["zz brain", "zz hands"]);
+        assert_eq!(
+            world.aware.works_for("zz hands").collect::<Vec<_>>(),
+            ["editor"]
         );
+        // An app with a window stands for itself, even if the editor started it.
+        world.start(12, 2, "browser");
+        world.front("browser");
+        world.pass(8.0, true);
+        assert_eq!(world.aware.works_for("browser").count(), 0);
+    }
+
+    #[test]
+    fn an_app_that_was_left_working_keeps_its_speed_until_it_is_done() {
+        let mut world = World::new();
+        world.start(9, 2, "agent");
+        world.load(9, 0.5);
+        world.pass(40.0, true);
+        world.front("browser");
+        // It works in bursts, with a minute of waiting in between, for forty minutes.
+        for _ in 0..20 {
+            world.load(9, 0.0);
+            world.pass(60.0, true);
+            world.load(9, 0.5);
+            world.pass(60.0, true);
+            let wanted = world.wanted();
+            assert!(wanted.contains(&"editor".into()) && wanted.contains(&"agent".into()));
+        }
+        world.load(9, 0.0);
+        world.pass(200.0, true);
+        assert!(!world.wanted().contains(&"editor".to_string()), "done");
+        // Something that begins long after the person has left was not asked for.
+        world.load(9, 0.1);
+        world.pass(40.0, true);
+        assert!(!world.wanted().contains(&"editor".to_string()));
     }
 
     #[test]

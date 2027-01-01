@@ -1,6 +1,6 @@
 //! When Headroom may calm an app by itself. Every try is measured, and undone if it did not help.
 
-use crate::{App, fit::Fit, guard::Refusal, model::Own, smooth::Cause};
+use crate::{App, fit::Fit, guard::Refusal, model::Own, next::HARDLY, smooth::Cause};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -64,9 +64,9 @@ const QUIET: f64 = 30.0;
 const MINUTE: f64 = 60.0;
 /// Apps that may be calm by Headroom's own choice at the same time.
 const MOST: usize = 3;
-/// Of all apps that rested ten minutes on a real laptop, one in seven was used again within the next five. So no guess
-/// about the next app protects one that rested this long while memory is short.
-pub const RESTED: f64 = 600.0;
+/// Seconds without a look before an app counts as resting, and how likely it may be needed soon while stutter is felt.
+const RESTED: f64 = 60.0;
+const FELT_NEED: f64 = 0.3;
 /// Bytes a second. An app that takes this much more all the time fills a small laptop within minutes.
 pub const GROWS: f64 = 20e6;
 
@@ -151,6 +151,8 @@ pub struct Load {
     pub grows: f64,
     /// Seconds since it was last in front.
     pub away: f64,
+    /// How likely somebody needs it within ten minutes, 0 to 1.
+    pub need: f64,
 }
 
 /// Remembers what was seen. Times are seconds since Headroom started.
@@ -230,14 +232,18 @@ impl Helper {
             return Vec::new();
         }
         self.rests.retain(|_, until| *until > now);
-        // Someone who switches between two apps wants both of them ready.
-        let (large, long) = rules.fit.resting;
         let rested = |l: &Load| {
             // One that works needs its memory at once, for example a program that is being built.
             // While the person feels it, a browser that only ticks along behind other windows has to give too.
-            let (busy, moves) = if felt { (0.03, 4e6) } else { (0.01, 1e6) };
+            let (busy, moves, need) = if felt {
+                (0.03, 4e6, FELT_NEED)
+            } else {
+                (0.01, 1e6, HARDLY)
+            };
             let works = l.processor >= busy || l.traffic >= moves;
-            if l.memory >= large && l.away >= long && !works {
+            // Someone who switches between two apps wants both of them ready.
+            let rests = l.away >= RESTED && l.need < need;
+            if l.memory >= rules.fit.resting && rests && !works {
                 l.memory as f64
             } else if l.away > 0.0 && l.grows >= GROWS {
                 // It is what fills the memory. At the back of the line it gets its own old memory taken first, and not
@@ -268,7 +274,9 @@ impl Helper {
                     && !self.doubted(&l.app, now, l.processor, l.traffic)
             })
             .collect();
-        list.sort_by(|a, b| weight(b).total_cmp(&weight(a)));
+        // The same gain from an app that is less likely needed costs less.
+        let worth = |l: &Load| weight(l) * (1.0 - l.need);
+        list.sort_by(|a, b| worth(b).total_cmp(&worth(a)));
         list.truncate(most);
         list.iter().map(|l| l.app.clone()).collect()
     }
@@ -432,7 +440,7 @@ mod tests {
             traffic,
             memory: memory << 20,
             away,
-            grows: 0.0,
+            ..Load::default()
         };
         let loads = [
             load("video", 0.5, 0.0, 200, 10.0),
@@ -455,6 +463,17 @@ mod tests {
         (growing[3].grows, growing[4].grows, growing[4].away) = (90e6, 90e6, 0.0);
         let list = helper.relieve(&on(), 100.0, (Cause::Memory, true), &growing, &[]);
         assert_eq!(list, ["mail", "chat"]);
+        // An app that is probably opened again soon keeps its memory, and a small one nobody needs goes before it.
+        let mut needed = loads.to_vec();
+        needed.push(load("old", 0.0, 0.0, 200, 300.0));
+        let mut give = |need| {
+            needed[2].need = need;
+            helper.relieve(&on(), 100.0, (Cause::Memory, true), &needed, &[])
+        };
+        assert_eq!(
+            (give(0.6), give(0.2)),
+            (vec!["old".into()], vec!["chat".into(), "old".into()])
+        );
         let mut helper = Helper::default();
         helper.rest("copy", Rest::Undone, 100.0);
         let calm = ["mail".to_string()];

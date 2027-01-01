@@ -2,7 +2,7 @@
 //! on this laptop. So it fits people who always do the same, and people who jump around, without knowing who they are.
 
 use crate::numbers::{Number, faded};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 /// An app in front for less than this was only passed on the way to another one.
 const PASSED_BY: u64 = 2;
@@ -12,9 +12,23 @@ const PAIRS_KEPT: usize = 400;
 pub const GUESSES: usize = 4;
 /// A little trust goes back to every way after each guess, so one that was wrong for weeks can still come back.
 const SHARED: f64 = 0.02;
+/// Seconds ahead for which it says how likely somebody comes back to an app.
+const AHEAD: u64 = 600;
+/// An app that is needed less likely than this may give its memory. On 2,432 real switches between apps, 4 of 100 of these
+/// were needed within ten minutes, also when it began without knowing anything. Of those that had only rested for five
+/// minutes it were 12 of 100. `examples/needs.rs` counts it.
+pub const HARDLY: f64 = 0.15;
+/// A lesson at most this often, and how much each one counts.
+const LESSON_EVERY: u64 = 120;
+const RATE: f64 = 0.01;
+/// What each fact weighs before this laptop has taught anything: always, time away, how often it is used, and how often
+/// it comes after the app in front.
+const START: Facts = [-1.0, -0.4, 0.9, 0.4];
+type Facts = [f64; 4];
+
 /// Belongs to Windows and is only the way to another app. The desktop and the taskbar are Explorer, and on a real laptop
 /// that was every second switch: the guesses said little more than "Explorer comes next", which helps nobody.
-const PASSING: [&str; 8] = [
+pub const PASSING: [&str; 8] = [
     "explorer",
     "searchhost",
     "startmenuexperiencehost",
@@ -43,6 +57,17 @@ pub struct Next {
     right: Count,
     plain: Count,
     guessed: Count,
+    /// When each app was left.
+    left: BTreeMap<String, u64>,
+    weights: Option<Facts>,
+    /// Apps of which it is not known yet whether somebody comes back: since when, what was known then, and whether
+    /// somebody was there.
+    open: VecDeque<(String, u64, Facts, bool)>,
+}
+
+fn chance(weights: &Facts, facts: &Facts) -> f64 {
+    let sum: f64 = weights.iter().zip(facts).map(|(w, f)| w * f).sum();
+    1.0 / (1.0 + (-sum.clamp(-20.0, 20.0)).exp())
 }
 
 fn add(count: &mut Count, now: u64) {
@@ -75,12 +100,82 @@ impl Next {
             return None;
         }
         let came = (app.to_string(), now, hour);
+        self.judge(app, now);
         let (last, since, _) = self.front.replace(came)?;
+        self.left.insert(last.clone(), now);
+        if self
+            .open
+            .back()
+            .is_none_or(|(_, at, ..)| now - at >= LESSON_EVERY)
+        {
+            let facts = self.facts(now).into_iter();
+            self.open
+                .extend(facts.map(|(app, facts)| (app, now, facts, false)));
+        }
         if now.saturating_sub(since) < PASSED_BY {
             // It was not used. The app before it is not known any more, which only costs one lesson.
             return None;
         }
         self.learn(&last, app, now, hour)
+    }
+
+    /// Somebody came to this app. What was open for it is answered, and so is all that waited too long.
+    fn judge(&mut self, app: &str, now: u64) {
+        let mut weights = self.weights.unwrap_or(START);
+        let mut learn = |facts: &Facts, back: f64| {
+            let off = back - chance(&weights, facts);
+            for (weight, fact) in weights.iter_mut().zip(facts) {
+                *weight += RATE * off * fact;
+            }
+        };
+        self.open.retain_mut(|(name, at, facts, there)| {
+            let late = now.saturating_sub(*at) > AHEAD;
+            let back = name == app && !late;
+            // If nobody came to any app in that time, nobody was there, and that says nothing.
+            if back || (late && *there) {
+                learn(facts, f64::from(u8::from(back)));
+            }
+            *there = true;
+            !back && !late
+        });
+        self.weights = Some(weights);
+    }
+
+    /// What is known about each app that is not in front.
+    fn facts(&self, now: u64) -> Vec<(String, Facts)> {
+        let front = self.front.as_ref().map_or("", |(app, ..)| app);
+        let count = |count: &Count| faded(*count, now);
+        let all: f64 = self.often.values().map(count).sum();
+        let after: BTreeMap<&str, f64> = { self.after.iter() }
+            .filter(|((last, _), _)| last == front)
+            .map(|((_, app), c)| (app.as_str(), count(c)))
+            .collect();
+        let followed: f64 = after.values().sum();
+        { self.often.iter() }
+            .filter(|(app, _)| *app != front)
+            .map(|(app, often)| {
+                let left = self.left.get(app).unwrap_or(&often.1);
+                let away = now.saturating_sub(*left).max(60) as f64 / AHEAD as f64;
+                let next = after.get(app.as_str()).unwrap_or(&0.0) / (followed + 2.0);
+                let often = (count(often) / all.max(1.0) + 0.01).ln() + 3.0;
+                let facts = [1.0, away.ln(), often, (next + 0.02).ln() + 2.5];
+                (app.clone(), facts)
+            })
+            .collect()
+    }
+
+    /// For each app that is not in front: how likely somebody comes back to it within ten minutes.
+    pub fn needs(&self, now: u64) -> BTreeMap<String, f64> {
+        let weights = self.weights.unwrap_or(START);
+        let facts = self.facts(now).into_iter();
+        facts
+            .map(|(app, facts)| (app, chance(&weights, &facts)))
+            .collect()
+    }
+
+    /// What each fact weighs here by now.
+    pub fn weights(&self) -> Facts {
+        self.weights.unwrap_or(START)
     }
 
     fn learn(&mut self, last: &str, app: &str, now: u64, hour: u8) -> Option<(bool, bool)> {
@@ -116,6 +211,7 @@ impl Next {
         );
         add(self.hours.entry((hour, app.into())).or_default(), now);
         trim(&mut self.often, APPS_KEPT, now);
+        self.left.retain(|app, _| self.often.contains_key(app));
         trim(&mut self.after, PAIRS_KEPT, now);
         trim(&mut self.hours, PAIRS_KEPT, now);
         judged
@@ -200,6 +296,9 @@ impl Next {
         for (way, trust) in self.trust.iter().flatten().enumerate() {
             all.push(number("trust", &way.to_string(), "", (*trust, 0)));
         }
+        for (fact, weight) in self.weights.iter().flatten().enumerate() {
+            all.push(number("need", &fact.to_string(), "", (*weight, 0)));
+        }
         all.push(number("right", "", "", self.right));
         all.push(number("plain", "", "", self.plain));
         all.push(number("guessed", "", "", self.guessed));
@@ -233,6 +332,12 @@ impl Next {
                     let way = n.a.parse().ok().filter(|w: &usize| *w < 4);
                     if let Some(way) = way.filter(|_| n.value > 0.0 && n.value <= 1.0) {
                         next.trust.get_or_insert([0.25; 4])[way] = n.value;
+                    }
+                }
+                Some("need") => {
+                    let fact = n.a.parse().ok().filter(|f: &usize| *f < START.len());
+                    if let Some(fact) = fact.filter(|_| n.value.abs() < 20.0) {
+                        next.weights.get_or_insert(START)[fact] = n.value;
                     }
                 }
                 Some("right") => next.right = count,
@@ -380,7 +485,50 @@ mod tests {
         let mut back = Next::from_numbers(&next.numbers());
         assert!(back.front.is_none());
         back.front.clone_from(&next.front);
+        // These only make sense while it runs.
+        back.left.clone_from(&next.left);
+        back.open.clone_from(&next.open);
         assert_eq!(back, next);
         assert_eq!(Next::default().likely(0, 0), Vec::<String>::new());
+    }
+
+    #[test]
+    fn it_knows_to_which_app_somebody_comes_back() {
+        let mut next = Next::default();
+        let mut now = 0;
+        for day in 0..6 {
+            now = day * DAY;
+            now = play(&mut next, now, 9, &["editor", "browser"].repeat(20));
+            now = play(&mut next, now, 9, &["printer", "editor"]);
+        }
+        now = play(
+            &mut next,
+            now,
+            9,
+            &["printer", "editor", "browser", "editor"],
+        );
+        let needs = next.needs(now);
+        assert!(needs["browser"] > 0.5, "{needs:?}");
+        assert!(needs["printer"] < needs["browser"] / 2.0, "{needs:?}");
+        assert!(!needs.contains_key("editor"), "it is in front");
+        // Hours later nobody is expected back at once.
+        assert!(next.needs(now + 6 * 3600)["browser"] < needs["browser"]);
+        assert_eq!(
+            Next::from_numbers(&next.numbers()).weights(),
+            next.weights()
+        );
+        assert!(Next::default().needs(0).is_empty());
+    }
+
+    #[test]
+    fn time_without_anybody_teaches_nothing() {
+        let mut next = Next::default();
+        let now = play(&mut next, 0, 9, &["editor", "browser", "mail", "editor"]);
+        let before = next.weights();
+        // The next switch comes hours later.
+        next.front("browser", now + 9 * 3600, 18);
+        let after = next.weights();
+        let most = { before.iter().zip(after) }.map(|(b, a)| (b - a).abs());
+        assert!(most.fold(0.0, f64::max) < 0.1, "{before:?} {after:?}");
     }
 }
