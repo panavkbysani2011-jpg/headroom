@@ -3301,7 +3301,9 @@ impl Controller {
         options.set_quick_click(settings.quick_click);
         options.set_home_shows(kit::model(settings.home.to_vec()));
         options.set_sharing(settings.sharing);
-        options.set_sharing_answered(settings.toured || !settings.log_number.is_empty());
+        options.set_sharing_answered(
+            settings.toured || settings.declined || !settings.log_number.is_empty(),
+        );
         options.set_sharing_note(letters::standing(settings.sharing).into());
         options.set_letters(kit::model(
             settings

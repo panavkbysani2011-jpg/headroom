@@ -13,6 +13,9 @@ export component Setup inherits Window {
     in property <string> said;
     in-out property <bool> starts;
     in-out property <bool> desktop;
+    // Nobody chose about sharing yet, so it is asked here.
+    in property <bool> asks-sharing;
+    in-out property <bool> shares: true;
     in-out property <bool> delete-data;
     callback go();
     callback open();
@@ -50,6 +53,11 @@ export component Setup inherits Window {
                 detail: "It is always in the Start menu.";
                 Switch { label: "Icon on the desktop"; on: root.desktop; clicked => { root.desktop = !root.desktop; } }
             }
+            if root.asks-sharing: SettingRow {
+                name: "Share a few numbers";
+                detail: "How the laptop runs, to make Headroom better. Never your files or what you type.";
+                Switch { label: "Share a few numbers"; on: root.shares; clicked => { root.shares = !root.shares; } }
+            }
         }
         if root.phase == SetupPhase.ask && root.removing: VerticalLayout {
             alignment: start;
@@ -66,7 +74,7 @@ export component Setup inherits Window {
         if root.phase == SetupPhase.done || root.phase == SetupPhase.failed: Body { text: root.said; wrap: word-wrap; }
         Rectangle { vertical-stretch: 1; }
         if root.phase == SetupPhase.ask && !root.removing: Caption {
-            text: root.update ? "By updating you accept the terms and the privacy page. What you chose about sharing stays as it is." : "By installing you accept the terms and the privacy page. Headroom shares a few numbers about how the laptop runs, to get better. It shows you which ones first, and one click switches it off.";
+            text: (root.update ? "By updating" : "By installing") + " you accept the terms and the privacy page. " + (root.asks-sharing ? "Nothing is sent before Headroom has shown you which numbers." : "What you chose about sharing stays as it is.");
             font-weight: Tokens.regular;
             wrap: word-wrap;
         }

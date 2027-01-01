@@ -97,6 +97,19 @@ The screens are compiled into one large piece of code, so the first build takes 
 | [`website`](website) | headroom-windows.vercel.app |
 | [`film`](film) | the long video |
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+That is the plan. Until SignPath has accepted Headroom, the program is not signed.
+
+- **What is signed:** only the program that [GitHub builds and tests](.github/workflows/build.yml) from the source code of a
+  version in this repository. Nothing that was made on a laptop, and nothing by other people.
+- **Committer, reviewer and approver:** [the owner of this repository](https://github.com/panavkbysani2011-jpg/). Every signature is approved by hand.
+  Changes from others are read before they are taken in.
+- **Privacy policy:** [what Headroom sends, and how to switch it off](https://headroom-windows.vercel.app/privacy). The choice is
+  there while installing, and nothing is sent before the first start has shown which numbers it is.
+- **Changes to the laptop:** they are listed under Changes made, and can be taken back. Removing Headroom takes them back first.
+
 ## Licence
 
 [GPL 3.0](LICENSE), without a warranty. The window is made with [Slint](https://slint.dev). The letters are

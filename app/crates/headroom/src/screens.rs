@@ -2040,6 +2040,7 @@ fn setup_pictures() {
         screen.size(720.0, 520.0, 1.0);
         window.set_removing(remove);
         window.set_starts(true);
+        window.set_asks_sharing(true);
         let word = if remove { "remove" } else { "install" };
         screen.picture(&format!("setup-{word}"));
         window.set_phase(SetupPhase::Done);

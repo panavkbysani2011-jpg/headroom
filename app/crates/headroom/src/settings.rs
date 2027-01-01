@@ -235,6 +235,8 @@ pub struct Settings {
     /// Numbers go to the maker once an hour. Off until the person has finished the page that shows it,
     /// where the switch is on beforehand. Never carried to another laptop.
     pub sharing: bool,
+    /// Sharing was switched off while installing. Then the page that shows it starts with the switch off.
+    pub declined: bool,
     /// The random number under which they are sent. It stays after a no, so that what was sent can still be deleted.
     pub log_number: String,
     /// What this laptop is used for: school, games, pictures, code, browsing.
@@ -360,6 +362,7 @@ impl Default for Settings {
             power_battery: None,
             remember_switches: false,
             sharing: false,
+            declined: false,
             log_number: String::new(),
             uses: [false; 5],
             close_explained: false,
@@ -382,6 +385,7 @@ impl Settings {
             told_newer: own.told_newer.clone(),
             remember_switches: own.remember_switches,
             sharing: own.sharing,
+            declined: own.declined,
             log_number: own.log_number.clone(),
             uses: own.uses,
             visits: own.visits.clone(),

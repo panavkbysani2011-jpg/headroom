@@ -24,6 +24,8 @@ const NEEDED: u64 = 100 << 20;
 pub struct Choices {
     pub start_with_windows: bool,
     pub desktop: bool,
+    /// None if it was not asked, because it was chosen before.
+    pub shares: Option<bool>,
 }
 
 /// True if this file is the setup file: it was given that name.
@@ -140,7 +142,26 @@ pub fn install(choices: Choices) -> Result<PathBuf, String> {
         }
         return Err(format!("Windows did not accept it. {error}"));
     }
+    if let Some(shares) = choices.shares {
+        remember(shares)
+            .map_err(text("Headroom is installed, but your choice could not be saved."))?;
+    }
     Ok(program)
+}
+
+/// True if nobody has chosen about sharing on this laptop yet.
+fn asks_sharing(kept: &settings::Settings) -> bool {
+    !kept.toured && kept.log_number.is_empty()
+}
+
+/// Keeps a no for the first start. Nothing is ever sent before its last page, so a yes needs no more than that.
+fn remember(shares: bool) -> io::Result<()> {
+    let mut kept = settings::load();
+    if !asks_sharing(&kept) || kept.declined != shares {
+        return Ok(());
+    }
+    kept.declined = !shares;
+    settings::save(&kept)
 }
 
 /// Removes everything Windows knows about Headroom.
@@ -227,6 +248,7 @@ pub fn quietly(remove: bool, words: &[String]) -> bool {
         install(Choices {
             start_with_windows: has("--start-with-windows"),
             desktop: has("--desktop"),
+            shares: has("--no-sharing").then_some(false),
         })
         .is_ok()
     }
@@ -237,6 +259,9 @@ pub fn connect(window: &Setup, remove: bool) {
     let update = headroom_win::installed_at().is_some();
     window.set_update(update);
     window.set_starts(!update || headroom_win::starts_with_windows());
+    let kept = settings::load();
+    window.set_asks_sharing(asks_sharing(&kept));
+    window.set_shares(!kept.declined);
     let weak = window.as_weak();
     window.on_go(move || {
         let Some(window) = weak.upgrade() else {
@@ -246,6 +271,7 @@ pub fn connect(window: &Setup, remove: bool) {
         let choices = Choices {
             start_with_windows: window.get_starts(),
             desktop: window.get_desktop(),
+            shares: window.get_asks_sharing().then(|| window.get_shares()),
         };
         let delete_data = window.get_delete_data();
         let weak = weak.clone();
@@ -306,6 +332,17 @@ mod tests {
         assert!(is_setup_file(Path::new(r"C:\x\headroom-setup (1).exe")));
         assert!(!is_setup_file(Path::new(r"C:\x\headroom.exe")));
         assert!(!is_setup_file(Path::new(r"C:\headroom-setup\headroom.exe")));
+    }
+
+    #[test]
+    fn a_no_while_installing_is_kept_until_somebody_chooses() {
+        let mut kept = settings::Settings::default();
+        assert!(asks_sharing(&kept) && !kept.declined && !kept.sharing);
+        kept.toured = true;
+        assert!(!asks_sharing(&kept), "chosen on the first start");
+        kept = settings::Settings::default();
+        kept.log_number = "1".into();
+        assert!(!asks_sharing(&kept), "has shared before");
     }
 
     #[test]
