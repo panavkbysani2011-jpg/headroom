@@ -2973,6 +2973,7 @@ fn watchdog_pictures(app: &Controller, window: &Main, screen: &Screen) {
         traffic,
         memory: memory << 20,
         away: 90.0,
+        need: 0.0,
         grows: 0.0,
     };
     let loads = [

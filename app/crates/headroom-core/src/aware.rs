@@ -160,6 +160,32 @@ pub fn carried_text(seen: &[Seen], app: &str) -> Option<String> {
     })
 }
 
+/// For the page of one app: what Headroom thinks it is needed for. `owners` are the apps it works for, `need` is how
+/// likely it is opened again within ten minutes.
+pub fn needed_text(owners: &[String], need: Option<f64>) -> Option<String> {
+    let names: Vec<String> = owners.iter().map(|o| crate::diagnose::plain(o)).collect();
+    if let [all @ .., last] = &names[..] {
+        let all = if all.is_empty() {
+            last.clone()
+        } else {
+            format!("{} and {last}", all.join(", "))
+        };
+        return Some(format!(
+            "It works for {all}. While you use that, Headroom leaves it alone."
+        ));
+    }
+    let percent = (need? * 100.0).round();
+    Some(if need? < crate::next::HARDLY {
+        format!(
+            "You will hardly open it within ten minutes ({percent}% likely). When memory runs short, it gives some first."
+        )
+    } else {
+        format!(
+            "You may well open it again within ten minutes ({percent}% likely), so it keeps its memory."
+        )
+    })
+}
+
 /// What an app uses now.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Use {
@@ -605,6 +631,15 @@ impl Aware {
         self.serves.get(app).into_iter().flatten()
     }
 
+    /// Every program without a window, with the apps that it works for.
+    pub fn all_ties(&self) -> BTreeMap<String, Vec<String>> {
+        let list = |of: &BTreeSet<String>| of.iter().cloned().collect();
+        self.serves
+            .iter()
+            .map(|(app, of)| (app.clone(), list(of)))
+            .collect()
+    }
+
     fn see_work(&mut self, now: f64) {
         let busy = { self.serves.iter() }
             // The browser inside an app draws and ticks all the time.
@@ -769,6 +804,18 @@ mod tests {
         assert!(text("game").contains("has ended"));
         assert!(text("explorer").contains("starting itself"));
         assert_eq!(origin(&all, "nothing"), None);
+    }
+
+    #[test]
+    fn the_page_says_why_an_app_is_left_alone() {
+        let text = |owners: &[&str], need| {
+            let owners: Vec<String> = owners.iter().map(|o| o.to_string()).collect();
+            needed_text(&owners, need).unwrap_or_default()
+        };
+        assert!(text(&["editor"], Some(0.0)).starts_with("It works for Editor."));
+        assert!(text(&["chat", "editor", "mail"], None).contains("Chat, Editor and Mail"));
+        assert!(text(&[], Some(0.04)).contains("4%") && text(&[], Some(0.7)).contains("keeps"));
+        assert_eq!(text(&[], None), "");
     }
 
     /// A made up laptop: apps with how many processors they use.

@@ -9,7 +9,7 @@ use headroom_core::{
     again::{self, Thing},
     air::{self, Air},
     auto::{Eager, GROWS, Helper, Learned, Load, Rest, Rules, Verdict, judge, with_equals},
-    aware::{Aware, Seen},
+    aware::{self, Aware, Seen},
     before::{ARRIVES, Guess},
     blame::Alarm,
     budget::Budget,
@@ -45,7 +45,7 @@ use headroom_store::Store;
 use headroom_win::{Strain, Windows};
 use std::{
     cell::RefCell,
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     io,
     path::PathBuf,
     process::Child,
@@ -94,6 +94,17 @@ pub enum Order {
 
 /// Minutes that are over and not yet written down. The page that looks back needs them too.
 static FRESH: Mutex<Vec<Minute>> = Mutex::new(Vec::new());
+
+/// Who works for whom, and how likely each app is needed soon. Renewed every minute, for the page of one app.
+static NEEDS: Mutex<(BTreeMap<String, Vec<String>>, BTreeMap<String, f64>)> =
+    Mutex::new((BTreeMap::new(), BTreeMap::new()));
+
+/// What Headroom thinks this app is needed for.
+pub fn needed_text(app: &str) -> Option<String> {
+    let known = NEEDS.lock().ok()?;
+    let owners = known.0.get(app).map_or(&[][..], Vec::as_slice);
+    aware::needed_text(owners, known.1.get(app).copied())
+}
 
 /// Everything known about this time, hour by hour, the oldest first. Reads the drive, so never on the thread of the window.
 pub fn past_of(from: u64, to: u64, mut each: impl FnMut(Vec<Minute>)) {
@@ -2225,6 +2236,9 @@ impl Keeper {
         self.aware.links = headroom_win::talks();
         self.aware.tie(&seen);
         guard::need(self.wanted_apps(true));
+        if let Ok(mut known) = NEEDS.lock() {
+            *known = (self.aware.all_ties(), self.diary.needs(self::now()));
+        }
         self.ready.know(places);
         self.graphics = graphics;
         self.meter = meter;
@@ -2813,8 +2827,9 @@ impl Keeper {
         if let Some(names) = self.hold.to_judge(now) {
             self.hold.judge(now, free, &headroom_win::held(&names));
         }
-        // Whoever plays has no quiet moment. Room is made while the game loads, when nobody minds.
-        let game = self.played().filter(|app| play::is_game(app));
+        // Whoever plays has no quiet moment. Room is made while the game loads, when nobody minds. What fills the screen is
+        // treated like one, so a game that nobody has heard of gets the same.
+        let game = self.played();
         let tight = Foresight::tight(total);
         let opens = self.room.due(now, game.as_deref(), free, total, tight);
         let quiet = (2..AWAY).contains(&headroom_win::idle_seconds());

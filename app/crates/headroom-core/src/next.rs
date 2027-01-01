@@ -25,6 +25,9 @@ const RATE: f64 = 0.01;
 /// it comes after the app in front.
 const START: Facts = [-1.0, -0.4, 0.9, 0.4];
 type Facts = [f64; 4];
+/// Time away always counts at least this much against an app. Whoever comes back in the morning goes to the usual apps at
+/// once, and from that alone it would learn that a long rest makes an app needed.
+const AWAY_COUNTS: f64 = -0.1;
 
 /// Belongs to Windows and is only the way to another app. The desktop and the taskbar are Explorer, and on a real laptop
 /// that was every second switch: the guesses said little more than "Explorer comes next", which helps nobody.
@@ -138,6 +141,7 @@ impl Next {
             *there = true;
             !back && !late
         });
+        weights[1] = weights[1].min(AWAY_COUNTS);
         self.weights = Some(weights);
     }
 
