@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Headroom for the Microsoft Store. pack.ps1 puts in the version, and the name and publisher that Partner Center gives. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop desktop6 rescap">
+  <Identity Name="@NAME@" Publisher="@PUBLISHER@" Version="@VERSION@.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Headroom</DisplayName>
+    <PublisherDisplayName>@SHOWN@</PublisherDisplayName>
+    <Logo>pictures\StoreLogo.png</Logo>
+    <!-- What a person changes in Headroom, such as what starts with Windows, has to reach Windows itself and not a copy that only Headroom sees. -->
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19045.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="Headroom" Executable="headroom.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Headroom" Description="Finds out why a laptop is slow, and makes room." BackgroundColor="transparent" Square150x150Logo="pictures\Square150x150Logo.png" Square44x44Logo="pictures\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Off until the person switches it on. See headroom-win/src/store.rs. -->
+        <desktop:Extension Category="windows.startupTask" Executable="headroom.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="Headroom" Enabled="false" DisplayName="Headroom" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+  </Capabilities>
+</Package>

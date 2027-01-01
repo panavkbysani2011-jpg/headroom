@@ -99,13 +99,13 @@ export component Welcome inherits Rectangle {
     public function begin() { next-button.focus(); }
     property <bool> tight: root.width < Tokens.sidebar * 4.2;
     // On at the first start, where the switch is in plain sight. It only counts once this page was finished, and whoever has
-    // answered before keeps that answer.
-    property <bool> shares: Options.sharing || !Options.sharing-answered;
+    // answered before keeps that answer. The Store asks for a clear yes, so there it starts switched off.
+    property <bool> shares: Options.sharing || (!Options.sharing-answered && !Options.from-store);
     property <string> title: root.step == 0 ? "Find out what slows your laptop down" : root.step == 1 ? "Make it yours" : root.step == 2 ? "What do you use this laptop for?" : "Help make Headroom better";
     property <string> detail: root.step == 0 ? "This is your laptop right now. Three short steps, then Headroom looks at all of it."
         : root.step == 1 ? "You can change all of this later in Settings."
         : root.step == 2 ? "Choose as many as you like. Home starts with what matters for that, and learns the rest from what you open."
-        : "Headroom learns from real laptops. Once an hour it sends a few numbers, so that it gets better at finding what slows a laptop down. You can switch it off here, or later in Settings. If you are under 18, ask a parent first.";
+        : "Headroom learns from real laptops. Once an hour it sends a few numbers, so that it gets better at finding what slows a laptop down. You can switch it " + (Options.from-store ? "on" : "off") + " here, or later in Settings. If you are under 18, ask a parent first.";
     background: Tokens.c.canvas;
     accessible-role: groupbox;
     accessible-label: root.title + ". " + root.detail;

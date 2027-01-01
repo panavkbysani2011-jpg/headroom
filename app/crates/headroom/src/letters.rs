@@ -108,7 +108,7 @@ pub fn look_by_itself() {
     let mut next = NEXT_LOOK.lock().unwrap_or_else(PoisonError::into_inner);
     let now = Instant::now();
     // Starting comes first.
-    if now < *next.get_or_insert(now + FIRST) || cfg!(test) {
+    if now < *next.get_or_insert(now + FIRST) || cfg!(test) || headroom_core::store::from_store() {
         return;
     }
     *next = Some(now + LOOK_AGAIN);

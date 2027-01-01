@@ -3,6 +3,10 @@
 name: Build
 on:
   workflow_dispatch:
+    inputs:
+      program_from:
+        description: "Number of an earlier run. Its program is packed for the Store, and nothing is built again."
+        default: ""
   push:
     tags: ["v*"]
 permissions:
@@ -17,6 +21,7 @@ defaults:
 
 jobs:
   test:
+    if: inputs.program_from == ''
     runs-on: windows-2025
     timeout-minutes: 90
     strategy:
@@ -51,6 +56,7 @@ jobs:
           retention-days: 7
 
   program:
+    if: inputs.program_from == ''
     runs-on: windows-2025
     timeout-minutes: 90
     outputs:
@@ -78,6 +84,62 @@ jobs:
         with:
           name: unsigned
           path: out/Headroom-Setup.exe
+
+  # The same program as a package for the Microsoft Store. Microsoft signs it after its own check. The name and the publisher
+  # come from Partner Center; without them the package is only good for this test.
+  store:
+    needs: program
+    if: always() && (needs.program.result == 'success' || inputs.program_from != '')
+    runs-on: windows-2025
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [use, kit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          run-id: ${{ inputs.program_from || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Package for the test
+        shell: powershell
+        run: tools/store/pack.ps1 -Exe Headroom-Setup.exe -Out test
+      - name: Install it and use it
+        if: matrix.part == 'use'
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory pictures | Out-Null
+          tools/store/test.ps1 -Msix test/Headroom.msix -Out (Resolve-Path pictures).Path
+      - name: Microsoft's own check
+        if: matrix.part == 'kit'
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory pictures | Out-Null
+          tools/store/test.ps1 -Msix test/Headroom.msix -Out (Resolve-Path pictures).Path -Kit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: store-${{ matrix.part }}
+          path: pictures
+          retention-days: 7
+      - name: Package for Partner Center
+        if: matrix.part == 'use' && vars.STORE_NAME != ''
+        shell: powershell
+        env:
+          STORE_NAME: ${{ vars.STORE_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_SHOWN: ${{ vars.STORE_SHOWN }}
+        run: tools/store/pack.ps1 -Exe Headroom-Setup.exe -Out upload -Name $env:STORE_NAME -Publisher $env:STORE_PUBLISHER -Shown $env:STORE_SHOWN
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.part == 'use' && vars.STORE_NAME != ''
+        with:
+          name: for-partner-center
+          path: upload/Headroom.msix
 
   # Asks SignPath for a signature. It waits until a person approves it there. Left out as long as SignPath has not accepted Headroom.
   sign:

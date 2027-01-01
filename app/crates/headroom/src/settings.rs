@@ -561,6 +561,7 @@ pub fn folder() -> Option<PathBuf> {
     }
     std::env::var_os("HEADROOM_DATA")
         .map(PathBuf::from)
+        .or_else(headroom_win::store_folder)
         .or_else(|| Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Headroom")))
 }
 

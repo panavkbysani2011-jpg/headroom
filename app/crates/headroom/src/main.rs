@@ -64,6 +64,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     headroom_win::harden();
     settings::note_mistakes();
     let words: Vec<String> = std::env::args().collect();
+    let store = headroom_win::packaged();
+    headroom_core::store::came_from_store(store);
     match words.get(1).map(String::as_str) {
         Some(
             word @ ("--watch" | "--busy" | "--work" | "--time" | "--open" | "--read" | "--strain"),
@@ -92,6 +94,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             return Ok(());
+        }
+        // Windows installs and removes the one from the Store, and it never has administrator rights.
+        Some("--clear" | "--clear-on" | "--clear-off" | "--install" | "--uninstall") if store => {
+            std::process::exit(1);
         }
         // Only for the copy in "Program Files" and for the moment in which it is put there. See purge.rs.
         Some("--clear") => {
@@ -165,7 +171,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Started together with Windows: no window, only the icon.
     let hidden = words
         .iter()
-        .any(|word| word == "--hidden" || word == keeper::AGAIN);
+        .any(|word| word == "--hidden" || word == keeper::AGAIN)
+        || store && headroom_win::started_at_sign_in();
     let show = headroom_win::ShowSignal::new(r"Local\Headroom.show");
     // For somebody who thinks that Headroom itself is the trouble.
     let asked_careful = !hidden && shift;

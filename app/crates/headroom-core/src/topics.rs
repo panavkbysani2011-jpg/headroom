@@ -1,6 +1,6 @@
 //! Common problems in everyday words, with the safest first steps. Fixed text: nothing here changes the laptop.
 
-use crate::{commands::COMMANDS, diagnose::Place};
+use crate::{commands::COMMANDS, diagnose::Place, store::may_run};
 
 pub struct Topic {
     pub title: &'static str,
@@ -229,7 +229,7 @@ pub fn tools(title: &str) -> Vec<usize> {
     } else {
         &[]
     };
-    let number = |name: &&str| COMMANDS.iter().position(|c| c.name == *name);
+    let number = |name: &&str| COMMANDS.iter().position(|c| c.name == *name && may_run(c));
     names.iter().filter_map(number).collect()
 }
 

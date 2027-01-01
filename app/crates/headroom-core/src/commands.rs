@@ -1,6 +1,8 @@
 //! Commands people look up on the web. Fixed here, never downloaded or typed, and shown with a word about whether
 //! this laptop needs them now.
 
+use crate::store::may_run;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Topic {
     Internet,
@@ -585,6 +587,9 @@ pub fn matching(text: &str) -> Vec<usize> {
         .map(String::from)
         .collect();
     let fits = |c: &Command| {
+        if !may_run(c) {
+            return false;
+        }
         let all = format!("{} {} {} {}", c.name, c.when, c.what, c.text()).to_lowercase();
         words.iter().all(|w| all.contains(w.as_str()))
     };
@@ -595,7 +600,9 @@ pub fn matching(text: &str) -> Vec<usize> {
         return exact;
     }
     let texts: Vec<(&str, &str)> = COMMANDS.iter().map(|c| (c.name, c.when)).collect();
-    crate::words::rank(text, &texts)
+    let mut near = crate::words::rank(text, &texts);
+    near.retain(|i| may_run(&COMMANDS[*i]));
+    near
 }
 
 #[cfg(test)]

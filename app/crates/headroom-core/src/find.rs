@@ -2,7 +2,7 @@
 //! first steps in Headroom, and the details it can show. Not by the same letters but by the meaning of the sentence
 //! (`headroom-net`), so "my clock is wrong" finds "Set the clock" and "make the text bigger" finds "Larger text".
 
-use crate::{commands::COMMANDS, explore, options, topics::TOPICS};
+use crate::{commands::COMMANDS, explore, options, store::may_run, topics::TOPICS};
 use headroom_net as net;
 use std::sync::OnceLock;
 
@@ -74,7 +74,7 @@ pub fn things() -> &'static [Thing] {
             detail: c.detail,
             shows: c.detail,
         });
-        let commands = COMMANDS.iter().map(|c| Thing {
+        let commands = COMMANDS.iter().filter(|c| may_run(c)).map(|c| Thing {
             kind: Kind::Command,
             key: c.name,
             title: c.name,
