@@ -143,8 +143,9 @@ pub fn install(choices: Choices) -> Result<PathBuf, String> {
         return Err(format!("Windows did not accept it. {error}"));
     }
     if let Some(shares) = choices.shares {
-        remember(shares)
-            .map_err(text("Headroom is installed, but your choice could not be saved."))?;
+        remember(shares).map_err(text(
+            "Headroom is installed, but your choice could not be saved.",
+        ))?;
     }
     Ok(program)
 }

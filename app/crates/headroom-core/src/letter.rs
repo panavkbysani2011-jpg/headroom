@@ -220,6 +220,10 @@ pub struct Thing {
     /// Milliseconds of the same small task before and after.
     pub times: Option<(f64, f64)>,
     pub freed: Option<(u64, u64)>,
+    /// How many apps were touched together, or how often a game stuttered.
+    pub parts: Option<u32>,
+    /// One more app of the same thing, so it is not counted again.
+    pub also: bool,
 }
 
 /// What the record says about itself, as a line of the log. Things that were found come by their kind instead.
@@ -260,7 +264,7 @@ pub fn from_record(event: &crate::story::Event) -> Option<Thing> {
         place: None,
         lasted_ms: lasted,
         times: event.times,
-        freed: None,
+        ..Thing::default()
     })
 }
 
@@ -437,6 +441,9 @@ pub struct Post {
     /// What the battery still holds, 1 as when it was new.
     #[serde(default)]
     health: Option<f64>,
+    /// How full memory, processor and drive were at the last look.
+    #[serde(default)]
+    full: [Option<f64>; 3],
 }
 
 /// Sixteen bytes of chance in the usual way of writing them.
@@ -496,6 +503,7 @@ impl Post {
 
     pub fn look(&mut self, look: &Look) {
         self.turn(look.at);
+        self.full = [look.memory, look.processor, look.drive].map(|v| v.filter(|v| v.is_finite()));
         let (now, minute) = (&mut self.now, (look.at % 3600 / 60) as u8);
         now.helps = look.helps;
         now.minutes.insert(minute);
@@ -537,6 +545,7 @@ impl Post {
         self.turn(thing.at);
         let now = &mut self.now;
         match thing.what {
+            _ if thing.also => {}
             "stutter" | "hung" => {
                 now.stutters += 1;
                 now.hung += u32::from(thing.what == "hung");
@@ -589,8 +598,10 @@ impl Post {
             "after_ms": thing.times.map(|t| small(t.1)),
             "free_before_mb": thing.freed.map(|f| mb(f.0)),
             "free_after_mb": thing.freed.map(|f| mb(f.1)),
-            "memory": (self.now.memory.1 > 0).then(|| percent(self.now.memory)),
-            "processor": (self.now.processor.1 > 0).then(|| percent(self.now.processor)),
+            "parts": thing.parts.map(|n| n.min(1000)),
+            "memory": self.full[0].map(|v| whole(v * 100.0, 100.0)),
+            "processor": self.full[1].map(|v| whole(v * 100.0, 100.0)),
+            "drive": self.full[2].map(|v| whole(v * 100.0, 100.0)),
         });
         self.things.push((thing.at, line));
     }
@@ -857,6 +868,36 @@ mod tests {
         assert!(
             !text.contains("secret") && !text.contains("Users"),
             "{text}"
+        );
+    }
+
+    #[test]
+    fn a_line_says_how_full_it_was_then_and_one_more_app_is_not_counted_twice() {
+        let mut post = post();
+        let at = 1_798_600_000;
+        for (second, memory) in [(0, 0.5), (10, 0.9)] {
+            post.look(&Look {
+                at: at + second,
+                memory: Some(memory),
+                ..Look::default()
+            });
+        }
+        for (app, also) in [("opera", false), ("antigravity", true)] {
+            post.thing(&Thing {
+                at: at + 11,
+                what: "calmed",
+                app: Some(app.into()),
+                parts: Some(2),
+                also,
+                ..Thing::default()
+            });
+        }
+        assert_eq!(post.now.acted, 1);
+        let line = |n: usize| &post.things[n].1;
+        assert_eq!(line(0)["memory"], 90, "not the middle of the hour");
+        assert_eq!(
+            (&line(1)["app"], &line(1)["parts"]),
+            (&json!("antigravity"), &json!(2))
         );
     }
 

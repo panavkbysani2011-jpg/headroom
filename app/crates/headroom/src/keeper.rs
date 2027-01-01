@@ -20,7 +20,7 @@ use headroom_core::{
     foresee::{Foresight, Look, Proof, View},
     freeze::{self, Freezes, Recorder},
     growth::Gain,
-    guard::{Moment, Part, Refusal, check, standing_down},
+    guard::{Moment, Part, Refusal, check, standing_down, works_on},
     hold::{self, Hold},
     live::{Flips, Mark, Silence, Silent, Step, Why},
     missing::Missing,
@@ -29,6 +29,7 @@ use headroom_core::{
     numbers::{Day, Number, Opening},
     omens::{Omen, Omens},
     past::{self, Minute},
+    play::{self, Room, Session},
     promise::{self, Left},
     records::{self, Record, Trouble},
     risk::{Answer, LIMIT, Risk},
@@ -365,6 +366,13 @@ pub fn day_of(at: u64) -> String {
     headroom_core::today::date(at, ahead)
 }
 
+/// Whether it has a window at all. Without one nobody can open it, so nothing would wake it.
+fn has_window(app: &str) -> bool {
+    let windows = headroom_win::windowed();
+    let seen = |part: &Part| windows.iter().any(|(pid, _)| *pid == part.pid);
+    headroom_win::parts(app).is_ok_and(|parts| parts.iter().any(seen))
+}
+
 /// A person can see a window of this app right now.
 fn in_view(app: &str) -> bool {
     let windows = headroom_win::windowed();
@@ -546,6 +554,10 @@ pub struct Keeper {
     full_speed: HashMap<String, f64>,
     /// Keeps memory free, at a pace that pays. What each app gave comes from another thread.
     hold: Hold,
+    /// Makes room for a game when it opens.
+    room: Room,
+    /// How long a known game runs and how often it stutters, for the log.
+    session: Session,
     giving: Option<Receiver<HashMap<String, (u64, u64)>>>,
     /// How often it made room, and what came free the last time.
     made: (u64, u64),
@@ -750,6 +762,8 @@ impl Keeper {
             could_save: false,
             full_speed: Default::default(),
             hold: Hold::default(),
+            room: Room::default(),
+            session: Session::default(),
             giving: None,
             made: (0, 0),
             sleeping: HashMap::new(),
@@ -949,6 +963,19 @@ impl Keeper {
         let ends = { self.open.iter() }.filter(|c| c.how.holds_back() && which(c));
         let ends = ends.map(|c| (c.app.clone(), time));
         self.let_go.extend(ends);
+        // How long an app stood still. An app has many parts, and one line is enough.
+        let mut woken: Vec<&Change> = { self.open.iter() }
+            .filter(|c| c.how == How::Pause && which(c))
+            .collect();
+        woken.sort_by_key(|c| c.batch);
+        woken.dedup_by_key(|c| c.batch);
+        for change in woken {
+            crate::letters::note(&headroom_core::letter::Thing {
+                app: Some(change.app.clone()),
+                lasted_ms: Some(now().saturating_sub(change.at) as f64 * 1000.0),
+                ..crate::letters::thing("went-on")
+            });
+        }
         match undo(store, &Windows, now(), &which) {
             Ok(0) => {}
             Ok(_) => self.said = Some("Windows did not allow everything to be undone. It is still listed under Changes made, so you can try again.".into()),
@@ -1497,7 +1524,8 @@ impl Keeper {
             return;
         };
         // A window in view that stands still is called "Not responding" by Windows, and rightly so.
-        let rests = self.asked_rest.get(&app).is_some_and(|t| now < *t) || in_view(&app);
+        let rests = self.asked_rest.get(&app).is_some_and(|t| now < *t);
+        let rests = rests || in_view(&app) || !has_window(&app);
         if rests || !matches!(self.make(&app, How::Pause), Ok(Ok(1..))) {
             return;
         }
@@ -1662,7 +1690,7 @@ impl Keeper {
                 && self.by_hand.is_empty()
                 && self.first.is_none()
                 && self.fills.is_none()
-                && !(self.rules.on && headroom_win::full_screen()))
+                && self.played().is_none())
         {
             return;
         }
@@ -1728,16 +1756,28 @@ impl Keeper {
             return;
         }
         // A game, a film or a presentation. Every hiccup is seen there.
-        let fills = headroom_win::front().filter(|_| self.rules.on && headroom_win::full_screen());
+        let fills = self.played();
         if fills != self.fills {
             self.stop_waiting(|a| a.for_one);
             self.fills = fills;
         }
         if let Some(front) = self.fills.clone() {
             let busy = headroom_core::asked::for_one(&front, loads);
-            let why = format!("It waits, because {} fills the screen.", plain(&front));
+            let why = if play::is_game(&front) {
+                format!("It waits while you play {}.", plain(&front))
+            } else {
+                format!("It waits, because {} fills the screen.", plain(&front))
+            };
             self.hold_back(busy, &why);
         }
+    }
+
+    /// The app in front if it fills the screen, or a game that runs in a window.
+    fn played(&self) -> Option<String> {
+        if !self.rules.on {
+            return None;
+        }
+        headroom_win::front().filter(|app| play::is_game(app) || headroom_win::full_screen())
     }
 
     /// Lets these wait for the one app that the person chose or that fills the screen.
@@ -1849,8 +1889,23 @@ impl Keeper {
             // The page would miss one line. Nothing else depends on it.
             let _ = store.add_event(&event);
         }
-        if let Some(thing) = headroom_core::letter::from_record(&event) {
+        if event.what == What::Stutter {
+            self.session.stutter();
+        }
+        if let Some(mut thing) = headroom_core::letter::from_record(&event) {
+            let apps = event.apps.split(", ").filter(|app| !app.is_empty());
+            thing.parts = (event.what == What::Acted).then_some(apps.clone().count() as u32);
+            let plays = headroom_win::front().is_some_and(|app| play::is_game(&app));
+            thing.place = plays.then(|| "while-game".into());
             crate::letters::note(&thing);
+            // Each app that was touched, so that one that suffers from it can be found.
+            for app in apps.skip(1).take(4) {
+                crate::letters::note(&headroom_core::letter::Thing {
+                    app: Some(app.into()),
+                    also: true,
+                    ..thing.clone()
+                });
+            }
         }
         if let Some(events) = &mut self.events {
             events.insert(0, event);
@@ -2572,7 +2627,19 @@ impl Keeper {
     /// The signs of stutter. Nothing is asked of other windows while exam or anti-cheat software runs.
     fn look_out(&mut self, busy: Option<f64>) {
         let now = self.time();
-        if let Some(front) = headroom_win::front() {
+        let front = headroom_win::front();
+        let game = front.as_deref().filter(|app| play::is_game(app));
+        if let Some(played) = self.session.look(now, game) {
+            crate::letters::note(&headroom_core::letter::Thing {
+                app: Some(played.app),
+                by_itself: Some(self.rules.on),
+                place: Some("played".into()),
+                lasted_ms: Some(played.seconds * 1000.0),
+                parts: Some(played.stutters),
+                ..crate::letters::thing("opened")
+            });
+        }
+        if let Some(front) = front {
             self.used.insert(front, now);
         }
         if self.exam_looked.is_none_or(|t| now - t >= EXAM_EVERY) {
@@ -2735,19 +2802,29 @@ impl Keeper {
         if let Some(names) = self.hold.to_judge(now) {
             self.hold.judge(now, free, &headroom_win::held(&names));
         }
+        // Whoever plays has no quiet moment. Room is made while the game loads, when nobody minds.
+        let game = self.played().filter(|app| play::is_game(app));
+        let tight = Foresight::tight(total);
+        let opens = self.room.due(now, game.as_deref(), free, total, tight);
+        let quiet = (2..AWAY).contains(&headroom_win::idle_seconds());
         if self.trying.is_some()
             || self.clearing.is_some()
             || self.budget.pace() > 1
-            || !(2..AWAY).contains(&headroom_win::idle_seconds())
-            || !self.hold.due(now, free, total)
+            || !(opens || quiet && self.hold.due(now, free, total))
             || headroom_win::nearly_empty()
         {
             return;
         }
+        if opens {
+            self.room.done(now);
+        }
         let mut spared = self.rules.protected.clone();
         spared.extend(self.hold.spared(now));
         spared.extend(self.wanted_apps(false));
-        let lately = self.used.iter().filter(|(_, at)| now - **at < LATELY);
+        spared.extend(self.working_on(now));
+        // A game often starts from a browser, and that is then the largest one behind it.
+        let lately = if opens { 0.0 } else { LATELY };
+        let lately = self.used.iter().filter(|(_, at)| now - **at < lately);
         spared.extend(lately.map(|(app, _)| app.clone()));
         self.hold.begun(now, free);
         let (send, receive) = channel();
@@ -3223,6 +3300,15 @@ impl Keeper {
         }
     }
 
+    /// Editors that may be working for the person while something else is in front.
+    fn working_on(&self, now: f64) -> Vec<String> {
+        let used = self
+            .used
+            .iter()
+            .filter(|(app, at)| works_on(app, now - **at));
+        used.map(|(app, _)| app.clone()).collect()
+    }
+
     /// Apps that keep their speed, because the person waits for them.
     fn wanted_apps(&self, felt: bool) -> Vec<String> {
         let idle = headroom_win::idle_seconds() as f64;
@@ -3365,6 +3451,8 @@ impl Keeper {
             }
             self.end(&app, Rest::GivenBack, "It has finished its work.");
         }
+        // Editors that may be working for the person while another window is in front.
+        rules.protected.extend(self.working_on(now));
         // An app that froze while it was held back is never held back again as long as that counts.
         rules.protected.extend(self.freezes.alone(self::now()));
         // Somebody waits for what these do. Holding them up would make Headroom the cause of waiting.

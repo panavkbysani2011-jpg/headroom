@@ -215,7 +215,11 @@ pub fn left_alone(protected: &[String]) -> Vec<u32> {
     let all = processes().unwrap_or_default();
     all.iter()
         .filter(|p| {
-            sounding.contains(&p.pid) || names.contains(&headroom_core::plain_name(&p.name))
+            let name = headroom_core::plain_name(&p.name);
+            sounding.contains(&p.pid)
+                || names.contains(&name)
+                || headroom_core::play::guarded(&name)
+                || headroom_core::guard::serves(&name)
         })
         .map(|p| p.pid)
         .collect()

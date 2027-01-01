@@ -729,7 +729,7 @@ export component SettingsScreen inherits VerticalLayout {
                 title: "Help make Headroom better";
                 Row {
                     name: "Share a few numbers";
-                    detail: "Once an hour: what kind of laptop it is, how full, busy and warm it was, when it stuttered, what Headroom did and whether that helped, which of its pages were opened, and what you use the laptop for. Apps only by name if nearly everybody knows them. Never your name, files, windows, websites or what you type.";
+                    detail: "Once an hour: what kind of laptop it is, how full, busy and warm it was, when it stuttered, how long a well-known game ran, what Headroom did to which app and whether that helped, which of its pages were opened, and what you use the laptop for. Apps only by name if nearly everybody knows them. Never your name, files, windows, websites or what you type.";
                     Switch { label: "Share a few numbers"; on: Options.sharing; clicked => { Options.choose-sharing(!Options.sharing); } }
                 }
                 Row {

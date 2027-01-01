@@ -1,5 +1,6 @@
 //! Which apps Headroom may touch. When something is not known, the answer is no.
 
+use crate::play;
 use std::{collections::BTreeSet, sync::RwLock};
 
 /// What Windows says about one running part of an app. `None` means Windows did not answer.
@@ -43,6 +44,8 @@ pub enum Refusal {
     Sound,
     Helper,
     Busy,
+    Guarded,
+    Serves,
     NotKnown,
 }
 
@@ -61,6 +64,8 @@ impl Refusal {
             Refusal::Sound => "it is playing or recording sound",
             Refusal::Helper => "it helps someone read, see or type",
             Refusal::Busy => "it installs, updates or saves files",
+            Refusal::Serves => "another app talks to it all the time",
+            Refusal::Guarded => "this game watches what other programs do to it",
             Refusal::NotKnown => "Windows did not say enough about it",
         }
     }
@@ -92,6 +97,22 @@ const SAVERS: [&str; 5] = [
     "backblaze",
     "msiexec",
 ];
+/// Programs without a window that another app talks to all the time, such as the language server of a code editor. Nobody
+/// can open one to wake it, and the app loses its connection when it stands still.
+const SERVERS: [&str; 8] = [
+    "language_server",
+    "language-server",
+    "languageserver",
+    "rust-analyzer",
+    "clangd",
+    "gopls",
+    "pylsp",
+    "tsserver",
+];
+/// Editors that work on their own for a long time while somebody looks at something else.
+const WORKERS: [&str; 6] = ["antigravity", "claude", "code", "cursor", "windsurf", "zed"];
+/// Seconds after the last look at one of them until Headroom may slow it down by itself.
+const WORKS_ON: f64 = 1800.0;
 const SETUP_WORDS: [&str; 4] = ["setup", "install", "update", "backup"];
 
 /// Apps that Headroom may never touch, whatever the person does. Filled while it runs, so that no button is shown that
@@ -106,7 +127,9 @@ pub fn look_at(part: &Part) {
         || part.inside_windows == Some(true)
         || part.critical == Some(true)
         || part.shielded == Some(true)
-        || part.same_user == Some(false);
+        || part.same_user == Some(false)
+        || play::guarded(&part.app)
+        || serves(&part.app);
     if let Some(mut all) = NEVER.write().ok().filter(|_| never) {
         all.insert(part.app.clone());
     }
@@ -127,6 +150,16 @@ pub fn untouchable(app: &str) -> bool {
 /// It helps somebody read, see or type.
 pub fn helps(app: &str) -> bool {
     HELPERS.contains(&app)
+}
+
+/// Another app talks to it all the time.
+pub fn serves(app: &str) -> bool {
+    SERVERS.iter().any(|word| app.contains(word))
+}
+
+/// It may still be working for the person, who looked at it `away` seconds ago.
+pub fn works_on(app: &str, away: f64) -> bool {
+    WORKERS.contains(&app) && away < WORKS_ON
 }
 
 pub fn standing_down(running: &[String]) -> bool {
@@ -190,6 +223,12 @@ pub fn check(parts: &[Part], moment: &Moment) -> Result<(), Refusal> {
     }
     if SAVERS.contains(&app) || SETUP_WORDS.iter().any(|word| app.contains(word)) {
         return Err(Refusal::Busy);
+    }
+    if play::guarded(app) {
+        return Err(Refusal::Guarded);
+    }
+    if serves(app) {
+        return Err(Refusal::Serves);
     }
     if moment.front.as_deref() == Some(app) {
         return Err(Refusal::Front);
@@ -323,6 +362,18 @@ mod tests {
         moment.protected = vec!["notes".into()];
         assert_eq!(check(&[part("notes")], &moment), Err(Refusal::Protected));
         assert_eq!(check(&[part("nvda")], &quiet()), Err(Refusal::Helper));
+        for app in [
+            "language_server",
+            "language_server_windows_x64",
+            "rust-analyzer",
+        ] {
+            assert_eq!(check(&[part(app)], &quiet()), Err(Refusal::Serves), "{app}");
+        }
+        assert!(works_on("antigravity", 600.0) && !works_on("antigravity", 3600.0));
+        assert!(!works_on("opera", 0.0) && !serves("code"));
+        let game = [part("robloxplayerbeta")];
+        assert_eq!(check(&game, &quiet()), Err(Refusal::Guarded));
+        assert_eq!(may_close(&game), Ok(()), "the person may still close it");
         for app in ["onedrive", "game setup", "someupdater", "installer64"] {
             assert_eq!(check(&[part(app)], &quiet()), Err(Refusal::Busy), "{app}");
         }

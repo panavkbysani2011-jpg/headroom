@@ -65,6 +65,7 @@ pub mod pace;
 pub mod parts;
 pub mod past;
 pub mod pile;
+pub mod play;
 pub mod plugs;
 pub mod programs;
 pub mod promise;
