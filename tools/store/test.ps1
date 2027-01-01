@@ -7,7 +7,7 @@ $Msix = (Resolve-Path $Msix).Path
 $script:fail = 0
 function Test-That($what, $ok) { if ($ok) { "ok $what" } else { "FAIL $what"; $script:fail++ } }
 $own = New-SelfSignedCertificate -Type Custom -Subject 'CN=Headroom Test' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-$null = Export-Certificate $own -FilePath "$Out\test.cer"
+$null = Export-Certificate -Cert $own -FilePath "$Out\test.cer"
 $null = Import-Certificate "$Out\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 $sign = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
 & $sign.FullName sign /fd SHA256 /sha1 $own.Thumbprint $Msix
