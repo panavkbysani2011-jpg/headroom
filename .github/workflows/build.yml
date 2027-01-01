@@ -38,7 +38,10 @@ jobs:
       - name: All pages
         if: matrix.part == 'pages'
         working-directory: app
-        run: cargo test --locked --no-fail-fast -p headroom
+        # The usual folder there is written in the short form (RUNNER~1), which Headroom rightly does not trust when it puts files back.
+        run: |
+          mkdir -p /d/temp && export TMP='D:\temp' TEMP='D:\temp'
+          cargo test --locked --no-fail-fast -p headroom
       - name: Pictures of the pages
         if: always() && matrix.part == 'pages'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

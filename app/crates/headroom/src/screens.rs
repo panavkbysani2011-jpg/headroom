@@ -2273,7 +2273,8 @@ fn past_pictures(app: &Controller, window: &Main, screen: &Screen) {
     assert!(!ui.invoke_day_path(0, 600.0, 100.0, 0).is_empty());
     let known = (0..288).filter(|i| ui.invoke_spot(*i as f32 / 288.0, 0).known);
     assert!(
-        (12..=288).contains(&known.count()),
+        // Early in the morning it is only that one hour, and its edges may fall between two spots.
+        (10..=288).contains(&known.count()),
         "the hour is in the day"
     );
     screen.settle();
