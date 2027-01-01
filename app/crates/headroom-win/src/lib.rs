@@ -84,7 +84,8 @@ pub use desktop::{
     no_second_name, on_a_screen, title_bar, to_corner, work_height,
 };
 pub use develop::{
-    Built, Projects, end_port, path_entries, ports, projects, to_the_bin, tools as code_tools,
+    Built, Projects, end_port, path_entries, ports, projects, talks, to_the_bin,
+    tools as code_tools,
 };
 pub use display::displays;
 pub use drives::{Drive, drive_time, drives};

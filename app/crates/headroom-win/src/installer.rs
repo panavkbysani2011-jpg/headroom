@@ -1,5 +1,6 @@
 //! Installers in Downloads. Only looked at there, and moved to the Recycle Bin one by one when the person says so.
 
+use crate::space::ELSEWHERE;
 use crate::{about, clean};
 use headroom_core::installer::{is_installer, old};
 use std::{
@@ -9,9 +10,6 @@ use std::{
     time::UNIX_EPOCH,
 };
 use windows_sys::Win32::UI::Shell::FOLDERID_Downloads;
-
-/// Links, and what is only in the cloud.
-const ELSEWHERE: u32 = 0x0000_0400 | 0x0000_1000 | 0x0004_0000 | 0x0040_0000;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Installer {

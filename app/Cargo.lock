@@ -1863,7 +1863,7 @@ dependencies = [
 
 [[package]]
 name = "headroom"
-version = "0.7.2"
+version = "0.8.0"
 dependencies = [
  "headroom-core",
  "headroom-store",
@@ -1879,7 +1879,7 @@ dependencies = [
 
 [[package]]
 name = "headroom-core"
-version = "0.7.2"
+version = "0.8.0"
 dependencies = [
  "headroom-net",
  "serde",
@@ -1888,7 +1888,7 @@ dependencies = [
 
 [[package]]
 name = "headroom-lab"
-version = "0.7.2"
+version = "0.8.0"
 dependencies = [
  "headroom-core",
  "headroom-win",
@@ -1898,11 +1898,11 @@ dependencies = [
 
 [[package]]
 name = "headroom-net"
-version = "0.7.2"
+version = "0.8.0"
 
 [[package]]
 name = "headroom-store"
-version = "0.7.2"
+version = "0.8.0"
 dependencies = [
  "headroom-core",
  "headroom-win",
@@ -1919,7 +1919,7 @@ dependencies = [
 
 [[package]]
 name = "headroom-win"
-version = "0.7.2"
+version = "0.8.0"
 dependencies = [
  "headroom-core",
  "serde",

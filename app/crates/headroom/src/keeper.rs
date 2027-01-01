@@ -8,8 +8,8 @@ use headroom_core::{
     App, Process,
     again::{self, Thing},
     air::{self, Air},
-    auto::{Eager, GROWS, Helper, Learned, Load, RESTED, Rest, Rules, Verdict, judge, with_equals},
-    aware::{Aware, Seen},
+    auto::{Eager, GROWS, Helper, Learned, Load, Rest, Rules, Verdict, judge, with_equals},
+    aware::{self, Aware, Seen},
     before::{ARRIVES, Guess},
     blame::Alarm,
     budget::Budget,
@@ -20,12 +20,13 @@ use headroom_core::{
     foresee::{Foresight, Look, Proof, View},
     freeze::{self, Freezes, Recorder},
     growth::Gain,
-    guard::{Moment, Part, Refusal, check, standing_down, works_on},
+    guard::{self, Moment, Part, Refusal, check, standing_down},
     hold::{self, Hold},
     live::{Flips, Mark, Silence, Silent, Step, Why},
     missing::Missing,
     model::{Advice, Model, Own as Taught, advise},
     moment,
+    next::HARDLY,
     numbers::{Day, Number, Opening},
     omens::{Omen, Omens},
     past::{self, Minute},
@@ -44,7 +45,7 @@ use headroom_store::Store;
 use headroom_win::{Strain, Windows};
 use std::{
     cell::RefCell,
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     io,
     path::PathBuf,
     process::Child,
@@ -94,6 +95,17 @@ pub enum Order {
 /// Minutes that are over and not yet written down. The page that looks back needs them too.
 static FRESH: Mutex<Vec<Minute>> = Mutex::new(Vec::new());
 
+/// Who works for whom, and how likely each app is needed soon. Renewed every minute, for the page of one app.
+static NEEDS: Mutex<(BTreeMap<String, Vec<String>>, BTreeMap<String, f64>)> =
+    Mutex::new((BTreeMap::new(), BTreeMap::new()));
+
+/// What Headroom thinks this app is needed for.
+pub fn needed_text(app: &str) -> Option<String> {
+    let known = NEEDS.lock().ok()?;
+    let owners = known.0.get(app).map_or(&[][..], Vec::as_slice);
+    aware::needed_text(owners, known.1.get(app).copied())
+}
+
 /// Everything known about this time, hour by hour, the oldest first. Reads the drive, so never on the thread of the window.
 pub fn past_of(from: u64, to: u64, mut each: impl FnMut(Vec<Minute>)) {
     let (store, _) = match journal_file().and_then(|file| Store::open(&file)) {
@@ -123,6 +135,8 @@ struct Asked {
 
 /// How often it looks whether an app with a rule of its own runs.
 const ASKED_EVERY: f64 = 10.0;
+/// Seconds between two questions which programs talk to each other.
+const LINKS_EVERY: f64 = 10.0;
 /// Seconds without a key or a movement after which nobody counts as being there.
 const THERE: u64 = 60;
 /// Seconds after signing in in which it offers to open everything again.
@@ -181,8 +195,6 @@ const CLEARED: f64 = 8.0;
 const RESERVE_EVERY: f64 = 120.0;
 /// Less than this is no mark on the graph.
 const SHOWN: u64 = 50 << 20;
-/// Seconds after its last use in which an app keeps all its memory.
-const LATELY: f64 = 120.0;
 /// Seconds before the same app is asked for the reserve again.
 const GIVES_AGAIN: f64 = 900.0;
 /// Seconds between two glances at the processor, with and without the charger. One costs a few millionths of a second.
@@ -647,6 +659,8 @@ pub struct Keeper {
     slow_before: Option<(Instant, Vec<Process>)>,
     diary: Diary,
     aware: Aware,
+    /// When the connections between programs were last asked for.
+    linked: f64,
     aware_looked: f64,
     /// Windows that do not answer, and the one that the person has to decide about.
     silence: Silence,
@@ -824,6 +838,7 @@ impl Keeper {
             slow_before: None,
             diary: Diary::default(),
             aware: Aware::default(),
+            linked: -LINKS_EVERY,
             aware_looked: 0.0,
             silence: Silence::default(),
             stuck: None,
@@ -1565,7 +1580,7 @@ impl Keeper {
         };
         for app in promise::takers(&before, &all, now - at) {
             let rests = self.asked_rest.get(&app).is_some_and(|t| now < *t);
-            if rests || self.paused(&app) || in_view(&app) {
+            if rests || self.paused(&app) || in_view(&app) || !has_window(&app) {
                 continue;
             }
             if !matches!(self.make(&app, How::Pause), Ok(Ok(1..))) {
@@ -1752,7 +1767,7 @@ impl Keeper {
                 "It waits for {}, because you asked for that.",
                 plain(&first)
             );
-            self.hold_back(busy, &why);
+            self.hold_back(&first, busy, &why);
             return;
         }
         // A game, a film or a presentation. Every hiccup is seen there.
@@ -1768,7 +1783,7 @@ impl Keeper {
             } else {
                 format!("It waits, because {} fills the screen.", plain(&front))
             };
-            self.hold_back(busy, &why);
+            self.hold_back(&front, busy, &why);
         }
     }
 
@@ -1781,9 +1796,13 @@ impl Keeper {
     }
 
     /// Lets these wait for the one app that the person chose or that fills the screen.
-    fn hold_back(&mut self, busy: Vec<String>, why: &str) {
+    fn hold_back(&mut self, first: &str, busy: Vec<String>, why: &str) {
         let now = self.time();
         for app in busy {
+            // What works for the one itself must not wait for it.
+            if self.aware.works_for(&app).any(|owner| owner == first) {
+                continue;
+            }
             let resting = self.asked_rest.get(&app).is_some_and(|t| now < *t);
             // What waits already, for whatever reason, is fine.
             if resting || self.held(&app) {
@@ -2214,6 +2233,12 @@ impl Keeper {
             open,
             places,
         } = slow;
+        self.aware.links = headroom_win::talks();
+        self.aware.tie(&seen);
+        guard::need(self.wanted_apps(true));
+        if let Ok(mut known) = NEEDS.lock() {
+            *known = (self.aware.all_ties(), self.diary.needs(self::now()));
+        }
         self.ready.know(places);
         self.graphics = graphics;
         self.meter = meter;
@@ -2802,8 +2827,9 @@ impl Keeper {
         if let Some(names) = self.hold.to_judge(now) {
             self.hold.judge(now, free, &headroom_win::held(&names));
         }
-        // Whoever plays has no quiet moment. Room is made while the game loads, when nobody minds.
-        let game = self.played().filter(|app| play::is_game(app));
+        // Whoever plays has no quiet moment. Room is made while the game loads, when nobody minds. What fills the screen is
+        // treated like one, so a game that nobody has heard of gets the same.
+        let game = self.played();
         let tight = Foresight::tight(total);
         let opens = self.room.due(now, game.as_deref(), free, total, tight);
         let quiet = (2..AWAY).contains(&headroom_win::idle_seconds());
@@ -2821,11 +2847,10 @@ impl Keeper {
         let mut spared = self.rules.protected.clone();
         spared.extend(self.hold.spared(now));
         spared.extend(self.wanted_apps(false));
-        spared.extend(self.working_on(now));
         // A game often starts from a browser, and that is then the largest one behind it.
-        let lately = if opens { 0.0 } else { LATELY };
-        let lately = self.used.iter().filter(|(_, at)| now - **at < lately);
-        spared.extend(lately.map(|(app, _)| app.clone()));
+        let most = if opens { 0.5 } else { HARDLY };
+        let needs = self.diary.needs(self::now()).into_iter();
+        spared.extend(needs.filter(|(_, need)| *need >= most).map(|(app, _)| app));
         self.hold.begun(now, free);
         let (send, receive) = channel();
         self.giving = Some(receive);
@@ -3261,8 +3286,24 @@ impl Keeper {
             self.aware.front(&front, now, self::now());
         }
         let early = self.signed_in && now < SIGN_IN;
+        if now - self.linked >= LINKS_EVERY {
+            self.linked = now;
+            self.aware.links = headroom_win::talks();
+        }
         self.aware.look(now, self::now(), &seen, idle, early);
         self.aware_looked = now;
+        guard::need(self.wanted_apps(true));
+        let needs = self.diary.needs(self::now());
+        let front = headroom_win::front();
+        // A program without a window is needed as much as the app that it works for.
+        let need = |app: &String| {
+            let all = std::iter::once(app).chain(self.aware.works_for(app));
+            all.map(|app| match needs.get(app) {
+                _ if front.as_ref() == Some(app) => 1.0,
+                need => need.copied().unwrap_or(0.0),
+            })
+            .fold(0.0, f64::max)
+        };
         let all = f64::from(headroom_win::processors().max(1));
         let loads: Vec<Load> = self
             .aware
@@ -3276,6 +3317,7 @@ impl Keeper {
                 grows: one.grows,
                 // One that was never in front has been in the background since Headroom started.
                 away: now - self.used.get(app).unwrap_or(&0.0),
+                need: need(app),
             })
             .collect();
         if let Some(memory) = headroom_win::memory() {
@@ -3298,15 +3340,6 @@ impl Keeper {
         if store.keep_past(&fresh).is_ok() || fresh.len() > 600 {
             fresh.clear();
         }
-    }
-
-    /// Editors that may be working for the person while something else is in front.
-    fn working_on(&self, now: f64) -> Vec<String> {
-        let used = self
-            .used
-            .iter()
-            .filter(|(app, at)| works_on(app, now - **at));
-        used.map(|(app, _)| app.clone()).collect()
     }
 
     /// Apps that keep their speed, because the person waits for them.
@@ -3451,8 +3484,6 @@ impl Keeper {
             }
             self.end(&app, Rest::GivenBack, "It has finished its work.");
         }
-        // Editors that may be working for the person while another window is in front.
-        rules.protected.extend(self.working_on(now));
         // An app that froze while it was held back is never held back again as long as that counts.
         rules.protected.extend(self.freezes.alone(self::now()));
         // Somebody waits for what these do. Holding them up would make Headroom the cause of waiting.
@@ -3492,17 +3523,6 @@ impl Keeper {
             Some((cause, felt, _)) => {
                 if cause == Cause::Memory {
                     self.clear_everything();
-                    // Taking memory from the app that is opened next would only make that slow. But with a handful of
-                    // apps every one of them is likely, and then nothing at all could be done.
-                    let likely = self.diary.likely(time, headroom_win::local_hour());
-                    let soon = |app: &&String| {
-                        let load = loads.iter().find(|l| l.app == **app);
-                        load.is_some_and(|l| l.away < RESTED)
-                    };
-                    let most = if felt { 1 } else { 2 };
-                    rules
-                        .protected
-                        .extend(likely.iter().take(most).filter(soon).cloned());
                     // What grew back since the last reserve is needed there. Taking it again would only cost time.
                     if self.early.is_some() && now - self.reserved < 7.0 {
                         self.gave.retain(|_, at| now - *at < GIVES_AGAIN);

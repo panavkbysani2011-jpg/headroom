@@ -224,7 +224,8 @@ impl Controller {
                 headroom_win::parts(&app).map_or(Err(Refusal::NotKnown), |parts| may_close(&parts));
             let all = headroom_win::everything().unwrap_or_default();
             let from = origin(&all, &app);
-            let carries = carried_text(&all, &app).unwrap_or_default();
+            let texts = [carried_text(&all, &app), keeper::needed_text(&app)];
+            let carries = texts.into_iter().flatten().collect::<Vec<_>>().join(" ");
             // Fails only if the app is already closing.
             let _ = weak.upgrade_in_event_loop(move |window| {
                 let page = window.global::<OneApp>();

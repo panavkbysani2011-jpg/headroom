@@ -6,7 +6,7 @@ use crate::{
     running, sound,
 };
 use headroom_core::{
-    guard::{Moment, Part, check},
+    guard::{Moment, Part, check, needed},
     plain_name,
 };
 use std::collections::{BTreeMap, HashMap};
@@ -56,7 +56,7 @@ pub fn trim_apps(protected: &[String]) -> Vec<String> {
         running,
         front: front(),
         sound: sound(),
-        protected: protected.to_vec(),
+        protected: [protected, &needed()].concat(),
     };
     let mut asked = Vec::new();
     for (name, parts) in apps {

@@ -717,24 +717,29 @@ pub struct Room {
     flags: u32,
 }
 
-/// Lets a process keep no more memory at once than `most` bytes. It can still ask for more: Windows then moves what
-/// it used least out of the way, its own things and not those of others. None if that is not possible.
-pub fn fence(pid: u32, started: u64, most: u64) -> Option<Room> {
-    let process = open_same(pid, started, PROCESS_SET_QUOTA).ok()??;
-    let mut old = Room {
+/// What a process may hold now.
+fn room(process: &Handle) -> Option<Room> {
+    let mut now = Room {
         least: 0,
         most: 0,
         flags: 0,
     };
     // SAFETY: open handle; three numbers of ours are filled.
     let known = unsafe {
-        GetProcessWorkingSetSizeEx(process.0, &mut old.least, &mut old.most, &mut old.flags)
-    } != 0;
+        GetProcessWorkingSetSizeEx(process.0, &mut now.least, &mut now.most, &mut now.flags)
+    };
+    (known != 0).then_some(now)
+}
+
+/// Lets a process keep no more memory at once than `most` bytes. It can still ask for more: Windows then moves what
+/// it used least out of the way, its own things and not those of others. None if that is not possible.
+pub fn fence(pid: u32, started: u64, most: u64) -> Option<Room> {
+    let process = open_same(pid, started, PROCESS_SET_QUOTA).ok()??;
+    let old = room(&process)?;
     let most = usize::try_from(most).ok()?.max(old.least + (8 << 20));
     let flags = QUOTA_LIMITS_HARDWS_MIN_DISABLE | QUOTA_LIMITS_HARDWS_MAX_ENABLE;
     // SAFETY: open handle; plain numbers.
-    (known && unsafe { SetProcessWorkingSetSizeEx(process.0, old.least, most, flags) } != 0)
-        .then_some(old)
+    (unsafe { SetProcessWorkingSetSizeEx(process.0, old.least, most, flags) } != 0).then_some(old)
 }
 
 /// Windows lets a program reserve room only after it switched on a right that every person has. True if it is on.
@@ -780,17 +785,9 @@ pub fn shield(pid: u32, started: u64, least: u64) -> Option<Room> {
         return None;
     }
     let process = open_same(pid, started, PROCESS_SET_QUOTA).ok()??;
-    let mut old = Room {
-        least: 0,
-        most: 0,
-        flags: 0,
-    };
-    // SAFETY: open handle; three numbers of ours are filled.
-    let known = unsafe {
-        GetProcessWorkingSetSizeEx(process.0, &mut old.least, &mut old.most, &mut old.flags)
-    } != 0;
+    let old = room(&process)?;
     let least = usize::try_from(least).ok()?;
-    if !known || least <= old.least {
+    if least <= old.least {
         return None;
     }
     let most = old.most.max(least + (64 << 20));

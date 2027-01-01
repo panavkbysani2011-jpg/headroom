@@ -1,7 +1,10 @@
 //! What people who write code look for: ports, projects and PATH. Everything is read after a click, and nothing in a
 //! project is changed.
 
-use crate::{process, registry};
+use crate::{
+    process, registry,
+    space::{ELSEWHERE, below},
+};
 use headroom_core::develop::{Again, CACHES, Cache, Entry, Port, TOOLS, Work, again, path, places};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -15,8 +18,8 @@ use std::{
 use windows_sys::Win32::{
     Foundation::ERROR_INSUFFICIENT_BUFFER,
     NetworkManagement::IpHelper::{
-        GetExtendedTcpTable, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_CLASS,
-        TCP_TABLE_OWNER_PID_LISTENER,
+        GetExtendedTcpTable, MIB_TCP_STATE_ESTAB, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID,
+        TCP_TABLE_CLASS, TCP_TABLE_OWNER_PID_CONNECTIONS, TCP_TABLE_OWNER_PID_LISTENER,
     },
     Networking::WinSock::{AF_INET, AF_INET6},
     System::{
@@ -56,6 +59,30 @@ pub(crate) fn rows<T: Copy>(data: &[u8]) -> Vec<T> {
         // SAFETY: the row lies inside the data, as counted above, and is made only of numbers.
         .map(|i| unsafe { rest.as_ptr().cast::<T>().add(i).read_unaligned() })
         .collect()
+}
+
+/// Which programs talk to each other over a connection that stays inside this laptop, by their numbers.
+pub fn talks() -> Vec<(u32, u32)> {
+    const TALKING: u32 = MIB_TCP_STATE_ESTAB as u32;
+    let kind = TCP_TABLE_OWNER_PID_CONNECTIONS;
+    // Both ends are in the list, each with its own port and that of the other.
+    let old = rows::<MIB_TCPROW_OWNER_PID>(&table(u32::from(AF_INET), kind));
+    let old = old.iter().filter(|r| r.dwState == TALKING);
+    let old = old.filter(|r| r.dwLocalAddr.to_ne_bytes()[0] == 127);
+    let mut ends: HashMap<(u32, u32), u32> = old
+        .map(|r| ((r.dwLocalPort, r.dwRemotePort), r.dwOwningPid))
+        .collect();
+    let new = rows::<MIB_TCP6ROW_OWNER_PID>(&table(u32::from(AF_INET6), kind));
+    let new = new.iter().filter(|r| r.dwState == TALKING);
+    let new = new.filter(|r| std::net::Ipv6Addr::from(r.ucLocalAddr).is_loopback());
+    ends.extend(new.map(|r| ((r.dwLocalPort, r.dwRemotePort), r.dwOwningPid)));
+    let mut pairs: Vec<(u32, u32)> = { ends.iter() }
+        .filter_map(|((here, there), pid)| Some((*pid, *ends.get(&(*there, *here))?)))
+        .filter(|(a, b)| a < b)
+        .collect();
+    pairs.sort_unstable();
+    pairs.dedup();
+    pairs
 }
 
 /// Port, process, and whether others in the network can reach it.
@@ -170,8 +197,6 @@ pub(crate) fn bin(what: &Path, owner: isize) -> io::Result<()> {
     Ok(())
 }
 
-/// Links, and what is only in the cloud.
-const ELSEWHERE: u32 = 0x0000_0400 | 0x0000_1000 | 0x0004_0000 | 0x0040_0000;
 const HIDDEN: u32 = 2;
 const DEEPEST: usize = 7;
 
@@ -217,27 +242,13 @@ fn caches(
 /// Size, and when something in it was last written.
 fn measure(folder: &Path, stop: &AtomicBool, seen: &AtomicUsize) -> (u64, Option<SystemTime>) {
     let (mut size, mut last) = (0, None);
-    let mut todo = vec![folder.to_path_buf()];
-    while let Some(folder) = todo.pop() {
-        for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
-            if stop.load(Ordering::Relaxed) {
-                return (size, last);
-            }
-            let Ok(facts) = entry.metadata() else {
-                continue;
-            };
-            if facts.file_attributes() & ELSEWHERE != 0 {
-                continue;
-            }
-            if facts.is_dir() {
-                todo.push(entry.path());
-            } else {
-                seen.fetch_add(1, Ordering::Relaxed);
-                size += facts.len();
-                last = last.max(facts.modified().ok());
-            }
+    below(folder, stop, |one| {
+        if let Ok((_, facts)) = one {
+            seen.fetch_add(1, Ordering::Relaxed);
+            size += facts.len();
+            last = last.max(facts.modified().ok());
         }
-    }
+    });
     (size, last)
 }
 

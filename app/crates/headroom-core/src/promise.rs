@@ -78,10 +78,9 @@ mod tests {
         let load = |app: &str, memory: u64| Load {
             app: app.into(),
             processor: 0.2,
-            traffic: 0.0,
             memory,
-            grows: 0.0,
             away: 900.0,
+            ..Load::default()
         };
         let loads = [
             load("browser", 5 * GIB),

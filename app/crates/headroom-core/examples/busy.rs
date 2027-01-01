@@ -82,6 +82,7 @@ fn main() {
                 memory: a.memory,
                 grows: 0.0,
                 away: 60.0,
+                need: 0.0,
             })
             .collect();
         recorder.look(clock + u64::from(look) * 2, 0.7, &loads);

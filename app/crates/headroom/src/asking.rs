@@ -300,21 +300,8 @@ impl Controller {
     pub fn answer_past(&self, window: &Main, from: u64, to: u64, minutes: &[Minute]) {
         let asked = self.state().borrow().asking.asked.clone();
         let reply = self.past_reply(from, to, minutes, &asked);
-        let talk = window.global::<Talk>();
-        talk.set_asked(asked.into());
-        talk.set_answers(list(vec![row(&reply, false, false)]));
-        talk.set_next(words(reply.next.iter().copied()));
-        talk.set_others(ModelRc::default());
-        talk.set_found(ModelRc::default());
-        talk.set_unsure(false);
-        let page = &mut self.state().borrow_mut().asking;
-        page.others.clear();
-        page.found.clear();
-        page.got.clear();
-        page.before = None;
-        page.done = vec![false];
-        page.back = vec![Vec::new()];
-        page.replies = vec![reply];
+        self.state().borrow_mut().asking.before = None;
+        self.set_one(window, reply);
     }
 
     /// One answer that is certain. What was clearly asked for and disturbs nothing is carried out at once.

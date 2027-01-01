@@ -116,9 +116,9 @@ impl Diary {
         self.used.keys().cloned()
     }
 
-    /// The apps the person will probably open next. Their memory is not taken away.
-    pub fn likely(&self, now: u64, hour: u8) -> Vec<String> {
-        self.next.likely(now, hour)
+    /// How likely each app is needed within ten minutes.
+    pub fn needs(&self, now: u64) -> BTreeMap<String, f64> {
+        self.next.needs(now)
     }
 
     pub fn felt(&mut self, there: bool) {
@@ -279,11 +279,9 @@ mod tests {
         diary.look(Some(0.5));
         diary.save(&mut store, 9000, "2026-01-05", Some(7));
         let back = Diary::read(&store);
-        assert_eq!(back.likely(9000, 9), {
-            let mut plain = diary.next.clone();
-            plain = Next::from_numbers(&plain.numbers());
-            plain.likely(9000, 9)
-        });
+        let plain = Next::from_numbers(&diary.next.numbers());
+        assert_eq!(back.needs(9000), plain.needs(9000));
+        assert!(!back.needs(9000).is_empty());
         assert_eq!(back.openings, diary.openings);
         assert_eq!(back.used, diary.used);
         let day = store.numbers("day").expect("reads");

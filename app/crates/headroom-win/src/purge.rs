@@ -212,6 +212,7 @@ pub fn left_alone(protected: &[String]) -> Vec<u32> {
     let sounding = crate::sound().unwrap_or_default();
     let mut names = protected.to_vec();
     names.extend(crate::front());
+    names.extend(headroom_core::guard::needed());
     let all = processes().unwrap_or_default();
     all.iter()
         .filter(|p| {
@@ -219,7 +220,6 @@ pub fn left_alone(protected: &[String]) -> Vec<u32> {
             sounding.contains(&p.pid)
                 || names.contains(&name)
                 || headroom_core::play::guarded(&name)
-                || headroom_core::guard::serves(&name)
         })
         .map(|p| p.pid)
         .collect()
