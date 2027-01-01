@@ -156,6 +156,10 @@ pub fn find(text: &str, numbers: bool, automatic: bool) -> Vec<FoundSetting> {
     let (named, other): (Vec<_>, Vec<_>) = ALL
         .iter()
         .filter(|(name, _, words)| has(&format!("{name} {words}")))
+        // Not on the page there, see headroom-core/src/store.rs.
+        .filter(|(name, ..)| {
+            !(headroom_core::store::from_store() && *name == "Clear memory of Windows too")
+        })
         .partition(|(name, ..)| has(name));
     named
         .into_iter()

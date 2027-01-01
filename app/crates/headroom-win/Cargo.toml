@@ -13,7 +13,7 @@ headroom-core = { path = "../headroom-core" }
 serde = { version = "1", features = ["derive"] }
 wmi = "0.18"
 # Only for sound, which windows-sys cannot reach. Already here because of wmi.
-windows = { version = "0.62", features = ["Devices_Radios", "Foundation_Collections", "Win32_Devices_FunctionDiscovery", "Networking_Connectivity", "ApplicationModel", "Management_Deployment", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_Rpc", "Win32_System_TaskScheduler", "Win32_System_Variant", "Win32_System_Wmi", "Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem"] }
+windows = { version = "0.62", features = ["Devices_Radios", "Foundation_Collections", "Win32_Devices_FunctionDiscovery", "Networking_Connectivity", "ApplicationModel", "ApplicationModel_Activation", "Management_Deployment", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_Rpc", "Win32_System_TaskScheduler", "Win32_System_Variant", "Win32_System_Wmi", "Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem"] }
 
 [dependencies.windows-sys]
 version = "0.61"

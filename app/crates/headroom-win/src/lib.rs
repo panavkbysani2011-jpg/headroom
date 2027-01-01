@@ -61,6 +61,7 @@ mod small_window;
 mod sound;
 mod space;
 mod startup;
+mod store;
 mod strain;
 mod switches;
 mod system;
@@ -152,6 +153,7 @@ pub use startup::{
     StartupNotes, now_in_windows_time, start_item, start_with_windows, starts_with_windows,
     startup_items,
 };
+pub use store::{open_store_updates, packaged, started_at_sign_in, store_folder};
 pub use strain::{Strain, first_in_line, idle_seconds};
 pub use switches::{Switches, record_is_full, show_in_folder, switches_recorded};
 pub use system::{

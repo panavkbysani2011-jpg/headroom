@@ -193,7 +193,7 @@ component FreeMemory inherits Panel {
                 Caption { horizontal-stretch: 1; min-width: 0px; text: Tools.sleepy + " in the background will take memory back first. Asleep after ten unused minutes, nothing is lost, and it wakes when you point at it."; font-weight: Tokens.regular; wrap: word-wrap; vertical-alignment: center; }
                 VerticalLayout { alignment: center; Button { text: "Let it sleep"; accessible-label: "Let unused browsers sleep"; clicked => { Tools.let-sleep(); } } }
             }
-            if Tools.felt != 1 && Tools.sleepy == "" && !Tools.deeper && Tools.freed != "": HorizontalLayout {
+            if Tools.felt != 1 && Tools.sleepy == "" && !Tools.deeper && !Options.from-store && Tools.freed != "": HorizontalLayout {
                 spacing: Tokens.s3;
                 Caption { horizontal-stretch: 1; min-width: 0px; text: "Services of Windows and the file cache still hold memory. To clear those too, Windows asks you once."; font-weight: Tokens.regular; wrap: word-wrap; vertical-alignment: center; }
                 VerticalLayout { alignment: center; Button { text: Tools.deeper-asking ? "Waiting for your answer" : "Allow"; accessible-label: "Allow clearing the memory of Windows too"; enabled: !Tools.deeper-asking; clicked => { Tools.allow-deeper(true); } } }

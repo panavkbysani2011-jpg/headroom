@@ -11,7 +11,7 @@
 <link rel="preload" href="/files/geist-regular.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="/files/geist-semibold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/look.css">
 <style>
-.top{background:var(--blue);color:#fff;padding:0 var(--side);overflow:clip}
+.top{background:radial-gradient(70% 75% at 82% 48%,#3b86f7 0,transparent 70%),radial-gradient(60% 70% at 0 78%,#0c4cae 0,transparent 75%),var(--blue);color:#fff;padding:0 var(--side);overflow:clip}
 .top .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(32px,6vw,96px);min-height:min(800px,calc(100svh - 64px))}
 .say{align-self:center;padding:40px 0 72px}
 .say p{font-size:clamp(18px,1.6vw,21px);margin:22px 0 32px;max-width:34ch}
@@ -42,7 +42,7 @@
 .plot svg{width:100%;height:340px;overflow:visible}
 .plot text{fill:var(--soft);font-size:14px}.plot .name{font-weight:600;font-size:16px}
 .tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--ink);color:var(--paper);border-radius:10px;padding:9px 13px;font-size:14px;line-height:1.45;white-space:nowrap;opacity:0;transition:opacity .15s}
-.show{background:var(--night);color:#f2f1ed}
+.show{background:radial-gradient(60% 60% at 75% 50%,#16305f 0,transparent 75%),var(--night);color:#f2f1ed}
 .show .in{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,4vw,64px);align-items:center}
 .tabs{display:grid;margin-top:28px}
 .tabs button{font:inherit;text-align:left;color:#a6a9b3;background:none;border:0;border-top:1px solid #2b2e36;padding:16px 0;cursor:pointer;position:relative;transition:color .3s}
@@ -56,7 +56,7 @@
 .stage img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
 .stage img.on{opacity:1}
 .show small{display:block;color:#a6a9b3;font-size:14px;margin-top:12px}
-.care{background:var(--deep);color:#fff}
+.care{background:radial-gradient(70% 70% at 20% 30%,#1a5cc2 0,transparent 75%),var(--deep);color:#fff}
 .care svg{width:100%;height:auto;margin:clamp(28px,4vw,52px) 0 0;overflow:visible}
 .steps{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
 .steps p{color:var(--sky);font-size:16px;margin-top:6px}
@@ -67,19 +67,57 @@
 .map article{flex:var(--w) 1 0;padding:20px 22px 24px;border-radius:10px;min-height:172px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;transition:flex-grow .55s var(--ease)}
 .map article:hover{flex-grow:calc(var(--w) + 1.6)}
 .map h3{font-size:clamp(20px,1.9vw,25px);letter-spacing:-.02em;line-height:1.15}.map p{font-size:16px;line-height:1.45}
-.a{background:var(--blue);color:#fff}.b{background:var(--sky);color:#0d2c5e}.c{background:light-dark(#e9edf5,#1d212b);color:var(--ink)}
+.a{background:linear-gradient(135deg,#1a6cea,var(--deep));color:#fff}.b{background:linear-gradient(135deg,#d6e5fe,#a5c5fb);color:#0d2c5e}.d{background:linear-gradient(135deg,#ffd6b5,var(--warm));color:#4a1d00}.c{background:light-dark(#e9edf5,#1d212b);color:var(--ink)}
 @media(max-width:720px){.map>div{flex-direction:column}.map article{min-height:0;flex:none;gap:6px;padding:16px 18px 18px}}
+/* What it is for: on the left what people say, on the right what Headroom does about it, one line further in each time. */
+.why .lead{max-width:52ch;font-size:clamp(20px,2vw,26px);line-height:1.45;color:var(--ink)}
+.pairs{list-style:none;padding:0;margin:clamp(36px,5vw,64px) 0 0;display:grid;gap:14px}
+.pairs li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:6px;width:82%}
+.pairs li:nth-child(2){margin-left:9%}.pairs li:nth-child(3){margin-left:18%}
+.pairs p{padding:24px 26px;border-radius:12px;font-size:18px;line-height:1.4;max-width:none}
+.pairs p:first-child{background:linear-gradient(135deg,#ffcfa8,var(--warm));color:#4a1d00;font-weight:600}
+.pairs p:last-child{background:linear-gradient(120deg,#1a6cea,var(--deep));color:#fff;transition:clip-path .9s .25s var(--ease)}
+.moves .pairs li:not(.seen) p:last-child{clip-path:inset(0 100% 0 0 round 12px)}.moves .pairs li.seen p:last-child{clip-path:inset(0 0 0 0 round 12px)}
+.fine{color:var(--soft);margin-top:28px}
+/* After installing: four steps down, and with each there is more room above. */
+.after{background-color:light-dark(#e3edfd,#131b2c);background-image:linear-gradient(200deg,light-dark(#fff0e4,#2a2230) 0,transparent 45%)}
+.stairs{list-style:none;padding:0;margin:clamp(36px,4vw,56px) 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:end}
+.stairs li{padding:22px 22px 28px;border-radius:12px;display:flex;flex-direction:column;gap:12px;font-size:16px;line-height:1.5}
+.stairs b{font-size:clamp(21px,1.9vw,25px);letter-spacing:-.02em;line-height:1.15;font-weight:600}
+.stairs li:nth-child(1){min-height:460px;background:linear-gradient(#fff,#cfe0fd);color:#0d2c5e}
+.stairs li:nth-child(2){min-height:400px;background:linear-gradient(#cfe0fd,#9dc0fa);color:#0d2c5e}
+.stairs li:nth-child(3){min-height:340px;background:linear-gradient(#1f6fe8,var(--blue));color:#fff}
+.stairs li:nth-child(4){min-height:280px;background:linear-gradient(#1455b8,var(--deep));color:#fff}
+.moves .stairs li{transform:translateY(-40px);opacity:0;transition:transform .8s var(--ease),opacity .5s}.moves .stairs li.seen{transform:none;opacity:1}
+.stairs li:nth-child(2){transition-delay:.1s!important}.stairs li:nth-child(3){transition-delay:.2s!important}.stairs li:nth-child(4){transition-delay:.3s!important}
+/* The box that opens from a tile. */
+.map article{position:relative}.map h3 button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.map h3 button::after{content:"";position:absolute;inset:0;border-radius:10px}.map h3 button:focus-visible{outline:0}.map h3 button:focus-visible::after{outline:3px solid var(--ink);outline-offset:3px}
+.map article::after{content:"";position:absolute;right:18px;top:20px;width:20px;height:20px;pointer-events:none;background:linear-gradient(currentColor,currentColor) center/100% 2.5px no-repeat,linear-gradient(currentColor,currentColor) center/2.5px 100% no-repeat;transition:transform .4s var(--ease)}
+.map article:hover::after{transform:rotate(90deg)}.map h3{padding-right:34px}
+.more{border:0;padding:0;border-radius:20px;width:min(720px,calc(100vw - 32px));max-height:min(88svh,820px);background:var(--paper);color:var(--ink);box-shadow:0 30px 90px #04122e88;overscroll-behavior:contain}
+.more .get{border:0;font:600 16px/1 Geist,"Segoe UI",sans-serif;cursor:pointer}
+.more::backdrop{background:#0b1c3fb3}
+.more>div{padding:clamp(22px,4vw,36px)}.more h2{font-size:clamp(28px,3.4vw,40px)}
+.more img{width:100%;height:auto;aspect-ratio:1680/1050;max-height:40svh;object-fit:cover;object-position:top left;border-radius:12px;border:1px solid var(--line);margin-bottom:20px}
+#more-text{margin:20px 0 24px}#more-text p{max-width:none}
+#more-text .good{margin-top:16px;padding:14px 18px;border-radius:12px;background:linear-gradient(120deg,light-dark(#dfeafd,#17253f),light-dark(#fff0e4,#2a2230))}
+/* What it never does: four cards, two of them a little lower. */
+.nots{background-color:light-dark(#fff5ec,#1a1626)}
+.nots .in{display:grid;gap:clamp(28px,4vw,48px)}
+.nots .cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.cards li{background:var(--paper);border-radius:16px;padding:24px 22px 28px;display:grid;gap:10px;box-shadow:0 10px 30px light-dark(#8a4a1a1f,#0000)}
+.cards li:nth-child(even){margin-top:44px}
+.cards svg{width:44px;height:44px;padding:9px;border-radius:12px;background:linear-gradient(135deg,#ffcfa8,var(--warm));fill:none;stroke:#4a1d00;stroke-width:3;stroke-linecap:round}
+.cards b{font-size:21px;line-height:1.2;letter-spacing:-.02em}.cards span{color:var(--soft);font-size:16px}
+.moves .cards path{stroke-dasharray:1;stroke-dashoffset:1}.moves .cards .seen path{stroke-dashoffset:0;transition:stroke-dashoffset .5s .35s}.moves .cards .seen path+path{transition-delay:.7s}
+@media(max-width:1000px){.nots .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs li:nth-child(n){min-height:230px}}
+@media(max-width:620px){.pairs li,.pairs li:nth-child(n){width:100%;margin-left:0;grid-template-columns:minmax(0,1fr);gap:4px}.pairs li{margin-bottom:10px}.pairs p{padding:18px 20px}.stairs,.nots .cards{grid-template-columns:minmax(0,1fr)}.stairs li:nth-child(n){min-height:0}.cards li:nth-child(even){margin-top:0}}
 .never{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,9fr);gap:clamp(28px,5vw,72px)}
-.never ul{list-style:none;margin:0;padding:0}
-.never li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 14px;padding:22px 0;border-top:1px solid var(--line)}
-.never b{font-size:clamp(21px,2.2vw,28px);line-height:1.2;letter-spacing:-.02em}
-.never span{grid-column:2;color:var(--soft);font-size:16px;margin-top:4px}
-.never svg{width:30px;height:30px;fill:none;stroke:var(--link);stroke-width:2.6;stroke-linecap:round}
-.moves .never path{stroke-dasharray:1;stroke-dashoffset:1}.moves .never .seen path{stroke-dashoffset:0;transition:stroke-dashoffset .5s .35s}.moves .never .seen path+path{transition-delay:.7s}
 /* The film. Its page opens like everything here: under a line that lifts. */
-.film{background:var(--deep);color:#fff}.film .lead{color:var(--sky)}
+.film{background:radial-gradient(70% 70% at 85% 35%,#1a5cc2 0,transparent 75%),radial-gradient(40% 50% at 5% 70%,#4a3f86 0,transparent 75%),var(--deep);color:#fff}.film .lead{color:var(--sky)}
 .film video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:18px;background:var(--blue);margin-top:clamp(28px,4vw,48px)}
-.end{background:var(--blue);color:#fff;padding-bottom:0;overflow:clip}
+.end{background:radial-gradient(45% 75% at 82% 75%,#4b92fb 0,transparent 75%),radial-gradient(60% 70% at 0 70%,#0c4cae 0,transparent 75%),var(--blue);color:#fff;padding-bottom:0;overflow:clip}
 .end .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:end}
 .end .words{padding-bottom:clamp(72px,10vw,144px)}.end p{color:var(--sky);margin:16px 0 30px;font-size:19px}
 .end .mark{justify-self:end;width:min(100%,520px);margin-bottom:-9%}
@@ -91,14 +129,14 @@
 <body>
 <header class="bar"><nav aria-label="Pages">
 <a class="logo" href="/"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h26v4H3z" fill="#fff"/><rect x="3" y="15" width="26" height="14" rx="2" fill="#fff"/></svg>Headroom</a>
-<a class="text hide" href="/#can">What it can do</a><a class="text hide" href="/works">How it works</a><a class="text hide" href="/questions">Questions</a><a class="text hide" href="/privacy">Privacy</a><a class="text hide" href="/about">About us</a>
-<details class="menu"><summary>Menu</summary><div><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/questions">Questions</a><a href="/privacy">Privacy</a><a href="/about">About us</a></div></details>
+<a class="text hide" href="/#can">What it can do</a><a class="text hide" href="/works">How it works</a><a class="text hide" href="/questions">Questions</a><a class="text hide" href="/privacy">Privacy</a><a class="text hide" href="/about">About us</a><a class="text hide" href="https://github.com/panavkbysani2011-jpg/headroom">GitHub</a>
+<details class="menu"><summary>Menu</summary><div><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/questions">Questions</a><a href="/privacy">Privacy</a><a href="/about">About us</a><a href="https://github.com/panavkbysani2011-jpg/headroom">GitHub</a></div></details>
 <a class="get" href="/download"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fall" d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 21h16"/></svg>Download</a>
 </nav></header>
 <section class="top"><div class="in">
 <div class="say">
 <h1>Your laptop is slow. Headroom tells you why, and helps.</h1>
-<p>It gives memory back before everything stands still, and explains what happened in plain words.</p>
+<p>A free app for Windows laptops. It gives memory back before everything stands still, and explains what happened in plain words.</p>
 <a class="get big" href="/download?get"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fall" d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 21h16"/></svg>Download for Windows</a>
 <small><span class="soon">The first version is in its last tests, the download opens soon. </span>Free. For Windows 11, and Windows 10 version 22H2.</small>
 </div>
@@ -115,26 +153,32 @@
 </div></section>
 
 <main>
-<section class="band" id="proof"><div class="in">
-<div><h2>In our test, apps opened five times as fast.</h2>
-<p class="lead">If you say yes, Headroom learns which app you open when and gets it ready. This is the time from the click until the app answered, played at real speed.</p></div>
-<div class="lanes" id="race">
-<div class="lane with"><span>With Headroom</span><div class="track"><i style="--long:18.1%"></i></div><b data-ms="221">0.22 s</b></div>
-<div class="lane"><span>Without</span><div class="track"><i style="--long:100%"></i></div><b data-ms="1218">1.22 s</b></div>
-</div>
-<div class="under"><p>The middle one of 387 openings each, in 134 test sessions. Our test program used the laptop like a person who follows a habit four times of five. Real people are less regular, and it was one laptop with 8 GB, so yours will differ.</p><button class="quiet" id="again" type="button">Play it again</button></div>
-<figure class="graph">
-<h3>Not only the middle one</h3>
-<p>All 387 openings beside each other, from the quickest to the slowest. Lower is better.</p>
-<div class="plot" id="plot"><svg role="img" aria-label="Seconds until an app answered, from the quickest to the slowest opening. In the middle 0.22 seconds with Headroom and 1.22 without. At 9 of 10 openings 1.2 and 3.0 seconds."></svg><div class="tip" id="tip"></div></div>
-<div class="under"><p>The slowest 5 of 100 are left out here. They took up to 11 seconds with Headroom and up to 14 without.</p></div>
-</figure>
+<section class="band why" id="why"><div class="in">
+<h2>What is Headroom for?</h2>
+<p class="lead">It is for laptops that have become slow. Every open app takes a piece of the memory, and when nothing is left, everything waits. Headroom sees that coming, makes room, and tells you what was going on.</p>
+<ul class="pairs">
+<li class="watch"><p>With a few apps open, everything gets slow.</p><p>It gets back the memory that apps in the background do not use. Nothing is closed.</p></li>
+<li class="watch"><p>It freezes, and I have no idea why.</p><p>It names the cause in one sentence, says how sure it is, and what you can do.</p></li>
+<li class="watch"><p>The battery is empty before the day is over.</p><p>It shows what used it up, and holds back what works in the background.</p></li>
+</ul>
+<p class="fine">It helps most when the memory runs full. If your laptop has plenty of free memory, you will notice little.</p>
 </div></section>
 
 <section class="band film" id="film"><div class="in">
 <h2>The whole idea in 48 seconds.</h2>
 <p class="lead">What happens when memory fills up, and what Headroom does about it.</p>
 <video controls preload="none" playsinline poster="/files/film.webp" width="1920" height="1080" aria-label="Film: apps pile up on a small character made of dots until nothing is left, then Headroom makes room. It shows the button, the cause of a slow laptop, a plan in own words, and the measured times."><source src="/files/film.mp4" type="video/mp4"></video>
+</div></section>
+
+<section class="band after" id="after"><div class="in">
+<h2>What happens after you install it?</h2>
+<p class="lead">Your files stay as they are, and there is nothing you have to learn first.</p>
+<ol class="stairs">
+<li class="watch"><b>First minute</b><p>Three short steps: how it looks, what you use the laptop for, and whether you share a few numbers. Then it looks at the whole laptop and says what to do first.</p></li>
+<li class="watch"><b>From then on</b><p>It waits next to the clock. When the laptop starts to stutter, it makes room by itself. You can switch that off.</p></li>
+<li class="watch"><b>After some days</b><p>You can look back at what was behind a slow hour. If you allow it, it also gets your usual apps ready before you click.</p></li>
+<li class="watch"><b>Whenever you like</b><p>Undo everything with one click, or remove Headroom like any other app. What it changed is put back first.</p></li>
+</ol>
 </div></section>
 
 <section class="band show"><div class="in">
@@ -153,12 +197,13 @@
 </div><small>The real app with sample readings.</small></div>
 </div></section>
 
-<section class="band" id="can"><div class="in"><h2>What it can do</h2>
-<div class="map"><div><article class="a" style="--w:3"><h3>Free memory</h3><p>One button. Apps in the background give back what they do not use.</p></article><article class="b" style="--w:4"><h3>Why is it slow?</h3><p>Looks for ten seconds, then names the cause and what you can do.</p></article><article class="c" style="--w:3"><h3>Help by itself</h3><p>Steps in when the laptop starts to stutter. Gentle, balanced or strong, or not at all.</p></article></div>
-<div><article class="c" style="--w:4"><h3>Apps ready early</h3><p>Learns when you open what, and gets it ready before you click.</p></article><article class="b" style="--w:3"><h3>Look back</h3><p>What was behind that freeze yesterday at four? It is in here.</p></article><article class="a" style="--w:3"><h3>Pause an app</h3><p>It stands still and uses nothing until you need it again.</p></article></div>
-<div><article class="b" style="--w:3"><h3>Ask in your own words</h3><p>A question, or "save power and mute the music". Works without internet.</p></article><article class="a" style="--w:3"><h3>Check the laptop</h3><p>Speed, battery, space, internet and safety, with what to do first.</p></article><article class="c" style="--w:4"><h3>Clean up</h3><p>Old temporary files, kept for 7 days in case you want them back.</p></article></div>
-<div><article class="a" style="--w:3"><h3>Longer battery</h3><p>Holds back what works in the background while you are unplugged.</p></article><article class="c" style="--w:4"><h3>Your own rules</h3><p>When this happens, do that. For example: from 8 to 15 on school days, no messages.</p></article><article class="b" style="--w:3"><h3>Your own look</h3><p>Colours, letters, text size, spacing, and less movement.</p></article></div>
+<section class="band" id="can"><div class="in"><h2>What it can do</h2><p class="lead">Press a box to read more.</p>
+<div class="map"><div><article class="a" style="--w:3"><h3><button type="button" aria-haspopup="dialog">Free memory</button></h3><p>One button. Apps in the background give back what they do not use.</p><div hidden><img src="/files/app-home.webp" alt="Home with the button that frees memory" loading="lazy"><p>Every app keeps things in memory that it may not need again. Headroom asks the apps in the background to give that back. They stay open, and fetch what they need when you return to them.</p><p class="good">Windows, Alt and C opens a small window with the same button, in any app.</p></div></article><article class="d" style="--w:4"><h3><button type="button" aria-haspopup="dialog">Why is it slow?</button></h3><p>Looks for ten seconds, then names the cause and what you can do.</p><div hidden><img src="/files/app-why.webp" alt="The cause of a slow laptop with everything that was checked" loading="lazy"><p>It looks at memory, processor, drive, heat and battery at the same time. Then it says the most likely cause, how sure it is, and everything it checked.</p><p class="good">If nothing is wrong, it says that too.</p></div></article><article class="c" style="--w:3"><h3><button type="button" aria-haspopup="dialog">Help by itself</button></h3><p>Steps in when the laptop starts to stutter. Gentle, balanced or strong, or not at all.</p><div hidden><p>When the laptop starts to stutter, the app you use goes first and the others wait. Afterwards it measures whether that helped. If not, it takes it back.</p><p class="good">You choose how much it may do, and can switch it off completely.</p></div></article></div>
+<div><article class="b" style="--w:4"><h3><button type="button" aria-haspopup="dialog">Apps ready early</button></h3><p>Learns when you open what, and gets it ready before you click.</p><div hidden><p>It learns at which time and after which app you usually open something, and gets it ready in the background. This is learned on your laptop and stays there.</p><p class="good">Only works if you allow it. If it guessed wrong, it closes the app again.</p></div></article><article class="a" style="--w:3"><h3><button type="button" aria-haspopup="dialog">Look back</button></h3><p>What was behind that freeze yesterday at four? It is in here.</p><div hidden><img src="/files/app-past.webp" alt="One square for each hour of 30 days" loading="lazy"><p>One square for each hour of the last 30 days, brighter where memory was fuller. Press one to see its minutes and which apps were behind it.</p><p class="good">These readings stay on your laptop, and you can delete them.</p></div></article><article class="d" style="--w:3"><h3><button type="button" aria-haspopup="dialog">Pause an app</button></h3><p>It stands still and uses nothing until you need it again.</p><div hidden><p>A paused app stands still where it is. It uses no processor until you let it go on, and nothing in it is lost.</p><p class="good">Good for something large that you need again later today.</p></div></article></div>
+<div><article class="c" style="--w:3"><h3><button type="button" aria-haspopup="dialog">Ask in your own words</button></h3><p>A question, or "save power and mute the music". Works without internet.</p><div hidden><img src="/files/app-ask.webp" alt="One sentence became a plan with one button" loading="lazy"><p>Type it the way you would say it, for example "why was it slow yesterday at 4?". Headroom answers, or shows you every step before it does something.</p><p class="good">No question leaves your laptop.</p></div></article><article class="b" style="--w:3"><h3><button type="button" aria-haspopup="dialog">Check the laptop</button></h3><p>Speed, battery, space, internet and safety, with what to do first.</p><div hidden><img src="/files/app-check.webp" alt="Check of the whole laptop: what is worth doing" loading="lazy"><p>One look at speed, battery, space, internet and safety. At the end there is a short list, with the most useful thing first.</p><p class="good">It starts with this after you install it.</p></div></article><article class="a" style="--w:4"><h3><button type="button" aria-haspopup="dialog">Clean up</button></h3><p>Old temporary files, kept for 7 days in case you want them back.</p><div hidden><p>It finds old temporary files and shows how much they take. Your documents, pictures and downloads are not touched.</p><p class="good">What was cleaned is kept for 7 days, so you can bring it back.</p></div></article></div>
+<div><article class="d" style="--w:3"><h3><button type="button" aria-haspopup="dialog">Longer battery</button></h3><p>Holds back what works in the background while you are unplugged.</p><div hidden><img src="/files/app-battery.webp" alt="Battery: how full it is and what uses it" loading="lazy"><p>It shows which apps used the battery and how much it still holds. While you are unplugged, it holds back what works in the background.</p><p class="good">The app you are using is left alone.</p></div></article><article class="c" style="--w:4"><h3><button type="button" aria-haspopup="dialog">Your own rules</button></h3><p>When this happens, do that. For example: from 8 to 15 on school days, no messages.</p><div hidden><img src="/files/app-rules.webp" alt="A list of rules, each with a switch" loading="lazy"><p>Choose a moment and what should happen then. It can depend on the time, the day, the charger or an app.</p><p class="good">Every rule has a switch, and you can try it before you keep it.</p></div></article><article class="b" style="--w:3"><h3><button type="button" aria-haspopup="dialog">Your own look</button></h3><p>Colours, letters, text size, spacing, and less movement.</p><div hidden><img src="/files/app-look.webp" alt="Looks, colours, spacing and corners" loading="lazy"><p>Six looks, light and dark, with your own colours, letters, text size and corners.</p><p class="good">There is also a setting for less movement, and one for stronger lines.</p></div></article></div>
 </div></div></section>
+<dialog class="more" id="more" aria-labelledby="more-name"><div><h2 class="plain" id="more-name"></h2><div id="more-text"></div><form method="dialog"><button class="get blue">Close</button></form></div></dialog>
 
 <section class="band care"><div class="in">
 <h2>It checks its own help.</h2>
@@ -171,12 +216,28 @@
 </ol>
 </div></section>
 
-<section class="band"><div class="in never">
+<section class="band" id="proof"><div class="in">
+<div><h2>In our test, apps opened five times as fast.</h2>
+<p class="lead">If you say yes, Headroom learns which app you open when and gets it ready. This is the time from the click until the app answered, played at real speed.</p></div>
+<div class="lanes" id="race">
+<div class="lane with"><span>With Headroom</span><div class="track"><i style="--long:18.1%"></i></div><b data-ms="221">0.22 s</b></div>
+<div class="lane"><span>Without</span><div class="track"><i style="--long:100%"></i></div><b data-ms="1218">1.22 s</b></div>
+</div>
+<div class="under"><p>The middle one of 387 openings each, in 134 test sessions. Our test program used the laptop like a person who follows a habit four times of five. Real people are less regular, and it was one laptop with 8 GB, so yours will differ.</p><button class="quiet" id="again" type="button">Play it again</button></div>
+<figure class="graph">
+<h3>Not only the middle one</h3>
+<p>All 387 openings beside each other, from the quickest to the slowest. Lower is better.</p>
+<div class="plot" id="plot"><svg role="img" aria-label="Seconds until an app answered, from the quickest to the slowest opening. In the middle 0.22 seconds with Headroom and 1.22 without. At 9 of 10 openings 1.2 and 3.0 seconds."></svg><div class="tip" id="tip"></div></div>
+<div class="under"><p>The slowest 5 of 100 are left out here. They took up to 11 seconds with Headroom and up to 14 without.</p></div>
+</figure>
+</div></section>
+
+<section class="band nots"><div class="in">
 <h2>What it never does</h2>
-<ul>
+<ul class="cards">
 <li class="watch"><svg viewBox="0 0 30 30" aria-hidden="true"><path pathLength="1" d="M7 7l16 16"/><path pathLength="1" d="M23 7L7 23"/></svg><b>Open your files</b><span>It only looks into a file that you choose yourself.</span></li>
 <li class="watch"><svg viewBox="0 0 30 30" aria-hidden="true"><path pathLength="1" d="M7 7l16 16"/><path pathLength="1" d="M23 7L7 23"/></svg><b>Hide what it changed</b><span>Every change is written down, with a button to undo it. What cannot be undone says so first.</span></li>
-<li class="watch"><svg viewBox="0 0 30 30" aria-hidden="true"><path pathLength="1" d="M7 7l16 16"/><path pathLength="1" d="M23 7L7 23"/></svg><b>Show adverts or sell data</b><span>Sharing the log is a question, and no is a fine answer.</span></li>
+<li class="watch"><svg viewBox="0 0 30 30" aria-hidden="true"><path pathLength="1" d="M7 7l16 16"/><path pathLength="1" d="M23 7L7 23"/></svg><b>Show adverts or sell data</b><span>The few numbers it shares are shown to you first, and one click switches them off.</span></li>
 <li class="watch"><svg viewBox="0 0 30 30" aria-hidden="true"><path pathLength="1" d="M7 7l16 16"/><path pathLength="1" d="M23 7L7 23"/></svg><b>Need an account</b><span>Signing in only takes your settings along to another laptop.</span></li>
 </ul>
 </div></section>
@@ -198,7 +259,7 @@
 </div></section>
 </main>
 <footer><div class="in"><div><b>Headroom</b><p>Free software under the GPL 3.0 licence, without a warranty. Not connected to Microsoft.</p></div>
-<div><b>The app</b><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/#proof">Does it help?</a><a href="/download">Download</a><a class="ready" href="https://github.com/panavkbysani2011-jpg/headroom">Source code</a></div>
+<div><b>The app</b><a href="/#can">What it can do</a><a href="/works">How it works</a><a href="/#proof">Does it help?</a><a href="/download">Download</a><a class="ready" href="https://github.com/panavkbysani2011-jpg/headroom">Source code on GitHub</a></div>
 <div><b>Help</b><a href="/questions">All questions</a><a href="/questions#trouble">Something is wrong</a><a href="/download#fits">Does it fit my laptop?</a></div>
 <div><b>Small print</b><a href="/about">About us</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/download#signing">Code signing policy</a></div></div></footer>
 <script src="/move.js"></script>
@@ -263,6 +324,10 @@ const steps=all('#steps li'),slow=$('#slow'),better=$('#better'),dot=$('#dot');
 if(!still){for(const p of [slow,better]){p.style.strokeDasharray='1 2';p.style.strokeDashoffset=1.01}dot.style.opacity=0;
 seen($('#help'),()=>{const run=(p,ms,begin)=>{p.animate([{strokeDashoffset:1.01},{strokeDashoffset:0}],{duration:ms,delay:begin,fill:'forwards',easing:'linear'});
 const long=p.getTotalLength(),t0=performance.now()+begin,go=now=>{const t=Math.min(1,(now-t0)/ms);if(t>=0){const q=p.getPointAtLength(long*t);dot.setAttribute('cx',q.x);dot.setAttribute('cy',q.y);dot.style.opacity=1;steps.forEach((l,i)=>{if(q.x>i*295+20)l.classList.add('lit')})}if(t<1)requestAnimationFrame(go)};requestAnimationFrame(go)};run(slow,1100,200);run(better,2600,1300)},.5)}
+// The box that opens from a tile, and grows out of it.
+const box=$('#more');for(const t of all('.map article'))$('button',t).onclick=e=>{$('#more-name').textContent=e.target.textContent;$('#more-text').replaceChildren(...$('div',t).cloneNode(true).childNodes);box.showModal();box.scrollTop=0;
+if(!still){const a=t.getBoundingClientRect(),b=box.getBoundingClientRect();box.animate([{transform:`translate(${a.x+a.width/2-b.x-b.width/2}px,${a.y+a.height/2-b.y-b.height/2}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:.2},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.9,.25,1)'})}};
+box.onclick=e=>{if(e.target===box)box.close()};
 seen($('#mark'),()=>$('#mark').classList.add('seen'),.4);
 }
 </script>

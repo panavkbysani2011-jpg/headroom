@@ -84,6 +84,7 @@ pub mod signin;
 pub mod small;
 pub mod smooth;
 pub mod startup;
+pub mod store;
 pub mod story;
 pub mod suggest;
 pub mod terms;

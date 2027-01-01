@@ -106,7 +106,9 @@ fn task() -> Result<IRegisteredTask> {
 
 /// True if the person has said yes and everything is still in place.
 pub fn can_purge() -> bool {
-    place().is_some_and(|p| p.join(PROGRAM).is_file())
+    // The Store takes no app that needs an administrator for any part.
+    !headroom_core::store::from_store()
+        && place().is_some_and(|p| p.join(PROGRAM).is_file())
         && on_own_thread(|| task().map(|_| ())).is_some()
 }
 

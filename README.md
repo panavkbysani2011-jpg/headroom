@@ -99,8 +99,8 @@ The screens are compiled into one large piece of code, so the first build takes 
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-That is the plan. Until SignPath has accepted Headroom, the program is not signed.
+**The program is not signed yet.** [SignPath Foundation](https://signpath.org), which signs open source programs for free, said
+that Headroom is not known well enough yet, and that we may apply again later. Once there is a signature, these rules hold:
 
 - **What is signed:** only the program that [GitHub builds and tests](.github/workflows/build.yml) from the source code of a
   version in this repository. Nothing that was made on a laptop, and nothing by other people.

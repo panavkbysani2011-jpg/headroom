@@ -43,6 +43,8 @@ export global Options {
     in property <[FoundSetting]> found;
     callback find(string);
     callback copied-results();
+    // It came from the Microsoft Store: no administrator rights, and sharing starts switched off.
+    in property <bool> from-store;
     in property <bool> starts;
     callback choose-starts(bool);
     in property <int> spacing: 1;
@@ -507,7 +509,7 @@ export component SettingsScreen inherits VerticalLayout {
             }
             if Options.tab == 1: ListCard {
                 title: "More reach";
-                Row {
+                if !Options.from-store: Row {
                     name: "Clear memory of Windows too";
                     detail: "Also reaches services and the file cache, with a small helper in Program Files that can clear memory and nothing else. Windows asks you for permission.";
                     Switch { label: "Clear memory of Windows too"; enabled: !Tools.deeper-asking; on: Tools.deeper; clicked => { Tools.allow-deeper(!Tools.deeper); } }

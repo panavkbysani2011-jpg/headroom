@@ -290,12 +290,18 @@ pub fn start_item(place: Place, key: &str) -> io::Result<()> {
 
 /// True if Headroom starts together with Windows.
 pub fn starts_with_windows() -> bool {
+    if headroom_core::store::from_store() {
+        return crate::store::starts();
+    }
     let note = StartupNotes.read(Place::Mine, OWN);
     registry::text(HKEY_CURRENT_USER, RUN, OWN).is_some() && is_on(note.ok().flatten().as_deref())
 }
 
 /// Adds or removes Headroom's own entry. `program` is the file to start.
 pub fn start_with_windows(program: Option<&Path>) -> io::Result<()> {
+    if headroom_core::store::from_store() {
+        return crate::store::set_starts(program.is_some());
+    }
     // An old note would keep a new entry switched off, or be left behind.
     StartupNotes.write(Place::Mine, OWN, None)?;
     match program {

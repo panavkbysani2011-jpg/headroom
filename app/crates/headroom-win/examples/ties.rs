@@ -17,7 +17,7 @@ fn main() {
         let Some(seen) = headroom_win::everything() else {
             continue;
         };
-        let shown: BTreeSet<u32> = { headroom_win::windowed().iter() }.map(|w| w.0).collect();
+        let shown: BTreeSet<u32> = headroom_win::windowed().iter().map(|w| w.0).collect();
         let windowed = seen.iter().filter(|s| shown.contains(&s.pid));
         aware.know_windows(windowed.map(|s| s.app.clone()));
         if let Some(front) = headroom_win::front() {

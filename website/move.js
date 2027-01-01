@@ -18,7 +18,7 @@ function count(from, to, ms, show, done) {
   requestAnimationFrame(step);
 }
 // A covered heading counts as almost out of sight, so any bit of it is enough.
-for (const h of all('main h2')) { h.classList.add('room-for'); seen(h, () => h.classList.add('seen'), 0, 8); }
+for (const h of all('main h2:not(.plain)')) { h.classList.add('room-for'); seen(h, () => h.classList.add('seen'), 0, 8); }
 for (const w of all('.watch')) seen(w, () => w.classList.add('seen'), .4);
 // The menu on narrow screens closes after a choice, a press beside it, or Escape.
 const menu = $('.menu');

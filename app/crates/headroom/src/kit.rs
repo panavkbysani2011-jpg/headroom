@@ -21,6 +21,7 @@ use headroom_core::{
     guard,
     programs::{self, Cooling, Program, Update, freed_text},
     size_text, small_size_text,
+    store::may_run,
     story::Reading,
 };
 use headroom_win::{Installer, Place, PowerMode, Space};
@@ -761,6 +762,7 @@ impl Controller {
         let Some((at, card)) = usize::try_from(index)
             .ok()
             .and_then(|i| Some((i, COMMANDS.get(i)?)))
+            .filter(|(_, card)| may_run(card))
         else {
             return;
         };

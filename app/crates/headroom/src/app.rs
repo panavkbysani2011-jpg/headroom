@@ -2549,7 +2549,7 @@ impl Controller {
             } else {
                 this.toast(
                     &window,
-                    "Windows did not allow it. Nothing was changed.",
+                    "Windows did not allow it. Nothing was changed. You can choose it in Windows Settings under Apps, Startup.",
                     "",
                 );
             }
@@ -3109,6 +3109,12 @@ impl Controller {
         let this = self.clone();
         page.on_look_newer(move || {
             if let Some(window) = this.window.upgrade() {
+                if headroom_core::store::from_store() {
+                    let said = "The Microsoft Store brings new versions by itself. Its page for updates is open.";
+                    window.global::<Report>().set_looked(said.into());
+                    headroom_win::open_store_updates();
+                    return;
+                }
                 window.global::<Report>().set_looked("Looking".into());
                 this.apart(|tell| tell(kit::News::Looked(letters::look_newer())));
             }
@@ -3301,6 +3307,7 @@ impl Controller {
         options.set_quick_click(settings.quick_click);
         options.set_home_shows(kit::model(settings.home.to_vec()));
         options.set_sharing(settings.sharing);
+        options.set_from_store(headroom_core::store::from_store());
         options.set_sharing_answered(
             settings.toured || settings.declined || !settings.log_number.is_empty(),
         );
