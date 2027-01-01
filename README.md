@@ -13,10 +13,10 @@ written in Rust, and it works without an account.
 
 ## Everything it does, in 8 minutes
 
-<a href="film/headroom-explained.mp4"><img src="art/long-film.webp" width="100%" alt="Start the long video: every part of Headroom, one after the other"></a>
+<a href="https://panavkbysani2011-jpg.github.io/headroom/"><img src="art/long-film.webp" width="100%" alt="Start the long video: every part of Headroom, one after the other"></a>
 
 Why laptops get slow, what each part of Headroom does about it, how the parts that learn work, and what was measured. Press the
-picture to open the [video](film/headroom-explained.mp4). It shows the real pages with sample readings. Some of them look a little
+picture to [watch it](https://panavkbysani2011-jpg.github.io/headroom/). It shows the real pages with sample readings. Some of them look a little
 different by now.
 
 ## Say what you want
